@@ -17,7 +17,7 @@ const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', 
 const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED' };
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
-const DEF = { dv: 2, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green' };
+const DEF = { dv: 2, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
 const LIM = { dv: [2, 2], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
@@ -75,8 +75,6 @@ function start() {
   if (idle() && tm.mode === 'pomo') tm.len = st[tm.phase] * MIN;
   tm = T.start(tm, Date.now()); saveTm(); lastInput = Date.now();
   sync();
-  /* a moment later, so the resize doesn't stutter the button press */
-  if (st.full && document.documentElement.requestFullscreen && !document.fullscreenElement) setTimeout(() => { if (tm.run) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }, 260);
 }
 function pause() {
   if (!tm.run) return;
@@ -170,6 +168,8 @@ async function keepAwake() {
   lockBusy = false;
   if (!((tm.run || black) && st.awake)) keepAwake();
 }
+/* Only the black screen hides the status bar. Browsers may refuse when nobody touched the page for a few seconds. */
+const goFull = () => { const r = document.documentElement; if (st.full && r.requestFullscreen && !document.fullscreenElement) r.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (!black) leaveFull(); }).catch(() => {}); };
 const leaveFull = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 let battery = null;
 if (navigator.getBattery) navigator.getBattery().then(b => { battery = b; }).catch(() => {});
@@ -180,11 +180,11 @@ function enterBlack(preview) {
   if (black) return;
   black = true; previewing = !!preview; enterAt = Date.now(); $('#black').hidden = false; document.body.classList.add('isblack');
   $('meta[name=theme-color]').content = '#000000'; $('#fxpv') && Effects.stop();
-  shift(); draw(); Effects.start($('#fx'), fxNow()); Pals.enter(); keepAwake();
+  shift(); draw(); Effects.start($('#fx'), fxNow()); Pals.enter(); goFull(); keepAwake();
 }
 function leaveBlack() {
   if (!black) return;
-  black = false; Effects.stop(); Pals.leave(); $('#black').hidden = true; document.body.classList.remove('isblack');
+  black = false; leaveFull(); Effects.stop(); Pals.leave(); $('#black').hidden = true; document.body.classList.remove('isblack');
   $('meta[name=theme-color]').content = '#E5DED4'; lastInput = Date.now(); sync(); startPreview();
   if (noteFor) { const s = noteFor; noteFor = ''; if (sidMs(s) && !db.notes[s] && tm.run) askNote(s); }
 }
@@ -205,6 +205,19 @@ addEventListener('pointermove', e => {
 }, { passive: true });
 $('#black').addEventListener('click', leaveBlack);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && black) leaveBlack(); });
+/* ---------- haptics ----------
+   buzz() checks the switch, haptic() does it. The Android app replaces haptic() with the phone's own effects.
+   Kinds: tap, tick (each step), on, off, confirm, reject. */
+const BUZZ = { tap: 8, tick: 5, on: 12, off: 8, confirm: [10, 60, 14], reject: [18, 50, 18] };
+function haptic(kind) { if (navigator.vibrate) navigator.vibrate(BUZZ[kind] || BUZZ.tap); }
+function buzz(kind) { if (st.haptics) haptic(kind); }
+const canBuzz = () => typeof Native !== 'undefined' || !!navigator.vibrate && coarse;
+addEventListener('click', e => {
+  const b = e.isTrusted && e.target.closest && e.target.closest('button,a.btn'); if (!b || b.disabled) return;
+  buzz(b.id === 'play' && !tm.run ? 'confirm' : b.closest('.step') ? 'tick' : b.classList.contains('bad') ? 'reject' : 'tap');
+}, { capture: true, passive: true });
+addEventListener('change', e => { const t = e.target; if (e.isTrusted && t.type === 'checkbox' && !t.dataset.quiet) buzz(t.checked ? 'on' : 'off'); else if (e.isTrusted && t.tagName === 'SELECT') buzz('tick'); }, { capture: true, passive: true });
+addEventListener('input', e => { if (e.isTrusted && e.target.type === 'range') buzz('tick'); }, { capture: true, passive: true });
 let sizeT = 0;
 addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(resized, 120); });
 function resized() { if (black) { shift(); Pals.resize(); Effects.start($('#fx'), fxNow()); } else startPreview(); }
@@ -248,7 +261,9 @@ function examLine() {
   b.hidden = !x; if (x) { const n = Core.daysBetween(today, x.day); put(b, x.name + (n ? ` in ${n} day${n > 1 ? 's' : ''}` : ' is today')); }
 }
 /* Slides the white pill under the chosen button. */
-function pill(box, b) { const p = box.querySelector('.pill'), w = b.offsetWidth; if (!w) return; p.style.width = w + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`; }
+function pill(box, b) { const p = box.querySelector('.pill'), w = b.offsetWidth; if (!w) return; p.style.width = w + 'px'; const x = b.offsetLeft + 'px', was = p.style.translate; if (was === x) return; p.style.translate = x;
+  /* it stretches on the way, like a drop */
+  if (was && p.animate && !calm.matches) p.animate({ scale: ['1 1', '1.16 .9', '1 1'] }, { duration: 380, easing: 'ease-in-out' }); }
 /* Everything that changes on an action rather than every second. */
 function sync() {
   const r = document.documentElement, watch = tm.mode === 'watch';
@@ -257,7 +272,7 @@ function sync() {
   for (const b of $('#mode').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
   pill($('#mode'), $('#mode [aria-pressed=true]'));
   $('#subject').replaceChildren(el('i', { className: 'dot', style: 'background:' + subColor(tm.sub) }), el('span', {}, tm.sub ? subName(tm.sub) : 'Choose a subject'), svg(IC.down));
-  const play = $('#play'); if (play.dataset.r !== String(tm.run)) { play.dataset.r = tm.run; play.replaceChildren(svg(tm.run ? IC.pause : IC.play)); play.setAttribute('aria-label', tm.run ? 'Pause' : 'Start'); }
+  const play = $('#play'); if (play.dataset.r !== String(tm.run)) { play.dataset.r = tm.run; play.replaceChildren(svg(tm.run ? IC.pause : IC.play)); play.setAttribute('aria-label', tm.run ? 'Pause' : 'Start'); play.classList.add('pop'); }
   $('#skip').replaceChildren(svg(watch ? IC.done : IC.skip)); $('#skip').setAttribute('aria-label', watch ? 'Finish' : 'Skip');
   $('#reset').style.opacity = $('#skip').style.opacity = watch && idle() ? .45 : 1;
   put($('#phase'), watch ? (st.goal ? 'Daily goal' : 'Stopwatch') : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase]);
@@ -302,7 +317,7 @@ const sheetOpen = () => dlg.open;
 function sheet(title, kids, shut) {
   const old = onShut; onShut = null; if (old) old();
   dlg.firstElementChild.replaceChildren(el('div', { className: 'row' }, el('h2', { tabIndex: -1, autofocus: true, style: 'outline:0' }, title), el('button', { className: 'x', 'aria-label': 'Close', onclick: closeSheet }, svg(IC.x))), ...kids.flat().filter(Boolean));
-  dlg.setAttribute('aria-label', title); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; onShut = shut || null;
+  dlg.setAttribute('aria-label', title); if (!dlg.open) { $('#app').style.transformOrigin = `50% ${scrollY + innerHeight / 2 - $('#app').offsetTop}px`; dlg.showModal(); } dlg.scrollTop = 0; onShut = shut || null;
 }
 /* The browser sends its own close event a frame late, so what was typed is saved here first. */
 const shutNow = () => { const f = onShut; onShut = null; lastInput = Date.now(); if (f) f(); };
@@ -432,6 +447,8 @@ function stepper(v, lo, hi, by, fn) {
   const jump = s => () => go(by === 1 ? v + s : s > 0 ? (Math.floor(v / by) + 1) * by : (Math.ceil(v / by) - 1) * by);
   return el('span', { className: 'step' }, el('button', { type: 'button', 'aria-label': 'Less', onclick: jump(-1) }, '−'), i, el('button', { type: 'button', 'aria-label': 'More', onclick: jump(1) }, '+'));
 }
+/* Turning it on is felt too, turning it off is silent. */
+function hapticSwitch() { const t = toggle('Haptics', 'Small taps you can feel when you use the app', st.haptics, v => { put1('haptics', v); buzz('on'); }); t.lastChild.dataset.quiet = 1; return t; }
 const setRow = (name, hint, ctl) => el('div', { className: 'set' }, el('span', {}, name, hint && el('span', { className: 'sub' }, hint)), ctl);
 const choice = (opts, v, fn, label) => { const s = el('select', { 'aria-label': label, onchange() { fn(this.value); } }, Object.entries(opts).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s; };
 const put1 = (k, v) => { st[k] = v; saveSt(); if (['focus', 'short', 'long'].includes(k) && idle() && tm.mode === 'pomo') { tm.len = st[tm.phase] * MIN; saveTm(); } sync(); };
@@ -451,9 +468,10 @@ function settingsSheet() {
   sheet('Settings', [install, H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
-    el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', '', st.vibrate, v => put1('vibrate', v)) : null),
+    el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', 'With the ring', st.vibrate, v => put1('vibrate', v)) : null),
+    canBuzz() && el('div', { className: 'box' }, hapticSwitch()),
     Bell.row(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
-    H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen while running', '', st.full, v => put1('full', v)) : null),
+    H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen when black', 'Hides the status bar, where the browser allows it', st.full, v => put1('full', v)) : null),
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
     H('Sync'), Sync.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
@@ -479,12 +497,15 @@ function eraseSheet() {
 
 /* ---------- style page ---------- */
 let pv = null;
-function startPreview() { const c = $('#fxpv'); if (c && page === 'style' && !black && !document.hidden) { Effects.start(c, fxNow()); Pals.openView(); } }
+/* The moving previews run only while they are on the screen. */
+let pvSeen = true;
+const watch = (e, fn) => new IntersectionObserver(l => fn(l[l.length - 1].isIntersecting)).observe(e);
+function startPreview() { const c = $('#fxpv'); if (c && page === 'style' && !black && !document.hidden) { if (pvSeen) Effects.start(c, fxNow()); Pals.openView(); } }
 function stylePage() {
   const box = el('div'), S = (k, v) => { put1(k, v); stylePage(); };
   const custom = !Object.values(COLORS).includes(st.color);
   const old = $('#fxpv'), pvEl = old ? old.parentNode : el('div', { className: 'pv' }, el('canvas', { id: 'fxpv' }), el('div', {}, box));
-  if (!old) pv = new Clock(box);
+  if (!old) { pv = new Clock(box); pvSeen = true; watch(pvEl, on => { if (pvEl !== ($('#fxpv') || {}).parentNode || on === pvSeen) return; pvSeen = on; if (on) startPreview(); else if (!black) Effects.stop(); }); }
   pv.set('24:59', st.font, false);
   const y = scrollY, foc = document.activeElement && document.activeElement.dataset.k;
   const why = st.fx !== 'none' && (calm.matches ? 'Your device asks for less motion, so effects are off.' : lowBat() ? 'Battery is low, so effects are resting.' : '');
@@ -496,18 +517,28 @@ function stylePage() {
     Pals.section(),
     el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', el('input', { type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
   );
-  scrollTo(0, y); if (foc) { const f = document.querySelector(`[data-k="${foc}"]`); if (f) f.focus({ preventScroll: true }); }
+  scrollTo(0, y); if (foc) { const f = document.querySelector(`[data-k="${foc}"]`); if (f) { f.focus({ preventScroll: true }); spring(f); } }
 }
+/* The page is built again after a choice, so the button's bounce is carried on here. */
+const spring = e => { if (e.animate && !calm.matches) e.animate({ scale: [.93, 1] }, { duration: 500, easing: CSS.supports('transition-timing-function', 'linear(0,1)') ? getComputedStyle(document.documentElement).getPropertyValue('--spring') : 'ease-out' }); };
 
 /* ---------- pages and buttons ---------- */
 function go(p) {
-  if (p === 'style' || page === 'style') { Effects.stop(); Pals.close(); }
-  page = p; for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
+  const tabs = ['timer', 'stats', 'style', 'friends'], first = !$('#nav [aria-current]'), side = Math.sign(tabs.indexOf(p) - tabs.indexOf(page)); if (page === 'style' && !black) Effects.stop(); page = p;
   for (const b of $('#nav').querySelectorAll('button')) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-  pill($('#nav'), $('#nav [aria-current]')); if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
+  pill($('#nav'), $('#nav [aria-current]'));
+  /* The bar answers the tap at once; the page itself is built right after, so the slide never waits for it. */
+  clearTimeout(goT); if (first) show(p); else goT = setTimeout(show, 24, p, side);
+}
+let goT = 0, enterT = 0;
+function show(p, side) {
+  Pals.close(); for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
+  if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
   if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
   if (p === 'friends') Friends.show();
   if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
+  const q = $('#p-' + p); [...q.querySelectorAll('.g')].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 6))); q.style.setProperty('--from', side || 0);
+  for (const x of document.querySelectorAll('.enter')) x.classList.remove('enter'); void q.offsetWidth; q.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => q.classList.remove('enter'), 1000);
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.p); });
 $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
@@ -525,6 +556,8 @@ addEventListener('keydown', e => {
   if (e.key === ' ' && !onBtn) { e.preventDefault(); tm.run ? pause() : start(); }
   else if (e.key.toLowerCase() === 'b') enterBlack(!tm.run);
 });
+/* iPhones ignore the page's own setting against pinch zoom. */
+addEventListener('gesturestart', e => e.preventDefault());
 let asked = false;
 function askPersist() { if (asked) return; asked = true; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
 

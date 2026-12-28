@@ -12,12 +12,12 @@ await p.click('#subject');await p.click('text=+ Chemistry');await p.clock.runFor
 await p.click('#play');await p.clock.runFor(5100);a.match(await p.getAttribute('#clock','aria-label'),/^24:5[45]/);await shot(p,'1-run');
 await p.clock.runFor(6500);a(await p.isVisible('#black'));await p.clock.runFor(2000);await shot(p,'2-black');
 a.match(await p.getAttribute('#bclock','aria-label'),/^24:4/);
-await p.click('#black');await p.clock.runFor(300);a(!(await p.isVisible('#black')));a((await D('timer')).run);
+await p.click('#black');await p.clock.runFor(300);a(!(await p.evaluate(()=>black)));a((await D('timer')).run);
 // reload mid-run
 await p.reload();await p.clock.runFor(300);a.match(await p.getAttribute('#clock','aria-label'),/^24:4/);
 // ends in black screen, across midnight
 await p.clock.runFor(15000);a(await p.isVisible('#black'));await p.clock.runFor(25*60000);
-a(!(await p.isVisible('#black')));a(await p.isVisible('text=Focus done.'));await shot(p,'3-done');
+a(!(await p.evaluate(()=>black)));a(await p.isVisible('text=Focus done.'));await shot(p,'3-done');
 let db=await D('data');a.equal(db.sessions.length,1);a.equal(db.sessions[0].e-db.sessions[0].s,25*60000);
 await p.fill('#sheet input','Benzene <img src=x onerror=alert(1)>');await p.click('text=Start break');await p.clock.runFor(1000);
 db=await D('data');a.equal(Object.values(db.notes)[0].slice(0,7),'Benzene');a.equal((await D('timer')).phase,'short');
@@ -52,9 +52,9 @@ await p.evaluate(()=>{for(const [k,v] of [['focus',2],['short',1],['long',1],['c
 // old saved "off" becomes the new default, a choice made since then stays
 a.deepEqual(await p.evaluate(()=>[readSet({autoBreak:false,autoFocus:false,goal:60}),readSet({dv:2,autoBreak:false,autoFocus:true}),readSet(null)].map(s=>[s.autoBreak,s.autoFocus,s.goal])),[[true,true,60],[false,true,120],[true,true,120]]);await p.context().close();
 }if(part=='3'){// two tabs finishing the same round
-{const c=await b.newContext({timezoneId:'Asia/Dhaka',serviceWorkers:'block'});await c.addInitScript(()=>{localStorage['midfocus.settings']='{"dv":2,"autoBreak":false,"fx":"none"}'});p=await c.newPage();const q=await c.newPage();await c.clock.install({time:new Date('2026-12-28T10:00:00+06:00')});await p.goto(U);await q.goto(U);await p.click('#play');await p.clock.runFor(26*60000);await q.clock.runFor(26*60000);const x=await D('data');a.equal(x.sessions.length,1);await c.close()}
+{const c=await b.newContext({timezoneId:'Asia/Dhaka',serviceWorkers:'block'});await c.addInitScript(()=>{const o={mount:()=>({set(){},time(){},stop(){},resize(){},color(){}})};Object.defineProperty(window,'Companions',{get:()=>new Proxy({},{get:()=>o,set:()=>true}),set(){}})});await c.addInitScript(()=>{localStorage['midfocus.settings']='{"dv":2,"autoBreak":false,"fx":"none"}'});p=await c.newPage();const q=await c.newPage();await c.clock.install({time:new Date('2026-12-28T10:00:00+06:00')});await p.goto(U);await q.goto(U);await p.click('#play');await p.clock.runFor(26*60000);await q.clock.runFor(26*60000);const x=await D('data');a.equal(x.sessions.length,1);await c.close()}
 }if(part=='4'){// desktop, small phone, landscape
-p=await mk({viewport:{width:1280,height:800},isMobile:false,hasTouch:false,deviceScaleFactor:1});await p.goto(U);await p.keyboard.press(' ');await p.waitForTimeout(500);await shot(p,'14-desktop');await p.keyboard.press('b');await p.waitForTimeout(500);await shot(p,'15-desktop-black');await p.mouse.move(100,100);await p.waitForTimeout(700);await p.mouse.move(110,110);await p.mouse.move(200,200);a(!(await p.isVisible('#black')));await p.context().close();
+p=await mk({viewport:{width:1280,height:800},isMobile:false,hasTouch:false,deviceScaleFactor:1});await p.goto(U);await p.keyboard.press(' ');await p.waitForTimeout(500);await shot(p,'14-desktop');await p.keyboard.press('b');await p.waitForTimeout(500);await shot(p,'15-desktop-black');await p.mouse.move(100,100);await p.waitForTimeout(700);await p.mouse.move(110,110);await p.mouse.move(200,200);a(!(await p.evaluate(()=>black)));await p.context().close();
 p=await mk({viewport:{width:320,height:568}});await p.goto(U);await p.waitForTimeout(400);await shot(p,'16-small');a.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);await p.setViewportSize({width:740,height:340});await p.click('#play');await p.keyboard.press('b');await p.waitForTimeout(400);await shot(p,'17-land');await p.context().close();
 // real service worker: offline reload under a sub-path
 p=await mk({serviceWorkers:'allow'});await p.goto(U);await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await p.waitForTimeout(500);await p.context().setOffline(true);await p.goto(U+'?utm=1');a.equal(await p.getAttribute('#clock','aria-label'),'25:00');
