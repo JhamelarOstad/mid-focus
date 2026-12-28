@@ -475,10 +475,12 @@ function apkLink() {
   }).catch(() => {});
   return box;
 }
+/* Every version, for every browser, for example to fetch it on a computer. */
+const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
 function settingsSheet() {
   const H = t => el('h3', { style: 'margin-top:8px' }, t), imp = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange() { if (this.files[0]) importData(this.files[0]); this.value = ''; } });
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
-  sheet('Settings', [apkLink(), install, H('Timer'), lengths(), lenHint(),
+  sheet('Settings', [apkLink(), releases(), install, H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
     el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', 'With the ring', st.vibrate, v => put1('vibrate', v)) : null),
