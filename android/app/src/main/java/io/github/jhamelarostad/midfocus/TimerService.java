@@ -42,7 +42,8 @@ public class TimerService extends Service {
         JSONObject p = plan();
         boolean want = p.optBoolean("run") || p.optBoolean("paused") && running && !MainActivity.visible;
         Intent i = new Intent(App.it, TimerService.class);
-        if (!want) { App.it.stopService(i); return; }
+        /* The service itself stops a moment later. If a new round starts before that, it has to be started again. */
+        if (!want) { running = false; App.it.stopService(i); return; }
         if (running) { manager().notify(LIVE, live()); return; }
         /* Android refuses this only from the background; the alarm still rings then. */
         try { App.it.startForegroundService(i); } catch (IllegalStateException | SecurityException e) { manager().notify(LIVE, live()); }
@@ -121,12 +122,12 @@ public class TimerService extends Service {
     @Override public int onStartCommand(Intent i, int flags, int id) {
         running = true;
         try { if (Build.VERSION.SDK_INT >= 34) startForeground(LIVE, live(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(LIVE, live()); }
-        catch (IllegalStateException e) { stopSelf(); return START_NOT_STICKY; }
-        if (!plan().optBoolean("run") && !plan().optBoolean("paused")) { stopSelf(); return START_NOT_STICKY; }
+        catch (IllegalStateException e) { running = false; stopSelf(); return START_NOT_STICKY; }
+        if (!plan().optBoolean("run") && !plan().optBoolean("paused")) { running = false; stopSelf(); return START_NOT_STICKY; }
         Web.get(); /* after the system restarted us there is no page yet */
         return START_STICKY;
     }
 
-    @Override public void onDestroy() { running = false; stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy(); }
+    @Override public void onDestroy() { stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy(); }
     @Override public IBinder onBind(Intent i) { return null; }
 }

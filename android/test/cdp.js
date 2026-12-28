@@ -23,7 +23,7 @@ const js = async code => { const id = ++n, d = await Promise.race([new Promise(r
 const shot = name => fs.writeFileSync(path.join(out, `${SDK}-${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 27 }));
 const is = (name, ok, more) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok && !more ? '' : ' ' + (more === undefined ? '' : JSON.stringify(more)).slice(0, 900))); if (!ok) bad++; };
 const test = async (name, fn) => { try { await fn(); } catch (e) { is(name, false, e.message); try { shot('fail-' + name.replace(/\W+/g, '-')); } catch (x) {} } };
-const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter(x => x.includes('pkg=' + PKG)).map(x => ({ up: /channel=up|mId='up'/.test(x), live: /channel=timer|mId='timer'/.test(x), title: (x.match(/android\.title=String \(([^)]*)/) || [])[1], text: (x.match(/android\.text=String \(([^)]*)/) || [])[1], promoted: /PROMOTED_ONGOING/.test(x), chrono: /android\.chronometerCountDown=Boolean \(true/.test(x) }));
+const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter(x => x.includes('pkg=' + PKG)).map(x => ({ up: /Notification\(channel=up /.test(x), live: /Notification\(channel=timer /.test(x), title: (x.match(/android\.title=String \(([^)]*)/) || [])[1], text: (x.match(/android\.text=String \(([^)]*)/) || [])[1], promoted: /PROMOTED_ONGOING/.test(x), chrono: /android\.chronometerCountDown=Boolean \(true/.test(x) }));
 const open = () => sh(`am start -W -n ${PKG}/.MainActivity`), home = () => sh('input keyevent HOME');
 /* A round that ends in ms. */
 const round = (phase, ms) => js(`(() => { if (sheetOpen()) closeSheet(); if (black) leaveBlack(); if (!idle()) stopEarly(false); setPhase('${phase}', 0); start(); tm.len = ${ms}; saveTm(); sync(); return tm.run; })()`);
@@ -31,7 +31,7 @@ const state = () => js(`({ run: tm.run, phase: tm.phase, idle: idle(), n: db.ses
 const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name="rang" value="(\d+)"/) || [0, 0])[1];
 
 (async () => {
-  sh('input keyevent WAKEUP; wm dismiss-keyguard; settings put system screen_off_timeout 600000'); adb('logcat', '-c'); open(); await connect();
+  sh('input keyevent WAKEUP; wm dismiss-keyguard; settings put system screen_off_timeout 600000; settings put secure immersive_mode_confirmations confirmed'); adb('logcat', '-c'); open(); await connect();
   await test('first launch', async () => {
     await nap(2500); shot('1-setup'); is('setup sheet opens', (await js(`dlg.getAttribute('aria-label')`)) === 'Before you start.');
     const s = JSON.parse(await js('MidNative.setup()')); is('setup state', s.alarm === true && s.battery === false, s);
@@ -50,6 +50,7 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     home(); await nap(2500); const l = notes(); is('countdown notification', l.some(x => x.live && x.title === 'Focus' && x.chrono), l); if (SDK >= 36) console.log('live update promoted:', l.some(x => x.promoted));
     sh('cmd statusbar expand-notifications'); await nap(2500); shot('9-notification');
     let ui = ''; for (let i = 0; i < 3 && !/text="Pause"/i.test(ui); i++) { try { sh('uiautomator dump /sdcard/u.xml'); ui = sh('cat /sdcard/u.xml'); } catch (e) {} }
+    if (!/text="Pause"/i.test(ui)) { const h = ui.match(/text="Focus"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (h) { sh(`input swipe 500 ${+h[2]} 500 ${+h[2] + 500} 400`); await nap(1500); shot('9b-opened'); sh('uiautomator dump /sdcard/u.xml'); ui = sh('cat /sdcard/u.xml'); } }
     const m = ui.match(/text="Pause"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i); if (!m) { is('Pause button found', false); }
     else { sh(`input tap ${(+m[1] + +m[3]) / 2} ${(+m[2] + +m[4]) / 2}`); await nap(2000); is('Pause button pauses', !(await state()).run); is('stays as Paused', notes().some(x => x.live && /^Paused/.test(x.text || '')), notes()); shot('10-paused'); }
     sh('cmd statusbar collapse'); open(); await nap(1500); is('paused notification leaves in the app', !notes().some(x => x.live), notes());
@@ -60,7 +61,7 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     is('audio not blocked', !/AudioHardening.*midfocus|midfocus.*AudioHardening/.test(adb('logcat', '-d')));
   });
   await test('end in deep sleep', async () => {
-    open(); await nap(1000); const before = rang(); await round('focus', 40000); const end = await js('T.endAt(tm)'), off = Date.now() - +sh('date +%s%3N'); home(); sh('dumpsys battery unplug; input keyevent SLEEP'); await nap(2000); sh('dumpsys deviceidle force-idle'); console.log('idle:', sh('dumpsys deviceidle get deep')); await nap(Math.max(0, end + off - Date.now()) + 9000);
+    open(); await nap(1000); const before = rang(); await round('focus', 40000); const end = await js('T.endAt(tm)'), off = Date.now() - +sh('date +%s%3N'); home(); sh('dumpsys battery unplug; input keyevent SLEEP'); await nap(2000); console.log(sh('dumpsys deviceidle force-idle')); console.log('idle:', sh('dumpsys deviceidle get deep')); await nap(Math.max(0, end + off - Date.now()) + 9000);
     const r = rang(); is('rings on time in deep sleep', r > before && r - end < 1500, { late: r - end }); sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent WAKEUP; wm dismiss-keyguard'); await nap(1500);
   });
   await test('swiped away', async () => {
@@ -72,7 +73,7 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
   });
   await test('animal download', async () => { await js(`(async () => { if (!idle()) stopEarly(false); go('style'); [...document.querySelectorAll('#p-style .chip')].find(b => b.textContent === 'Dog').click(); })()`); await nap(5000); await js(`[...document.querySelectorAll('#p-style button')].find(b => /^Download/.test(b.textContent)).click()`); await nap(5000); is('dog downloaded', (await js('st.pal')) === 'dog', await js(`$('#p-style .pi').textContent.slice(0,200)`)); await js(`$('#p-style .stage').scrollIntoView()`); await nap(1500); shot('12-dog'); });
   await test('files and updates', async () => { await js('exportData()'); await nap(2500); is('backup in Downloads', sh('ls /sdcard/Download').includes('mid-focus-'), sh('ls /sdcard/Download')); is('update check answers', (await js(`Native.check(true).then(() => $('#toast').textContent)`)).length > 5, await js(`$('#toast').textContent`)); });
-  await test('sign-in link', async () => { await js(`window.__got = null; window.AppSignIn = Object.assign(window.AppSignIn || {}, { returned: (c, s) => { window.__got = c + '|' + s; } })`); sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'midfocus://signin?code=4%2Fab%22c\\&state=p.x'`); await nap(2000); is('code reaches the page', (await js('window.__got')) === '4/ab"c|p.x', await js('window.__got')); });
+  await test('sign-in link', async () => { await js(`window.__got = null; window.AppSignIn = Object.assign(window.AppSignIn || {}, { returned: (c, s) => { window.__got = c + '|' + s; } })`); sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'midfocus://signin?code=4%2Fab%22c&state=p.x'`); await nap(2000); is('code reaches the page', (await js('window.__got')) === '4/ab"c|p.x', await js('window.__got')); });
   fs.writeFileSync(path.join(out, SDK + '-logcat.txt'), adb('logcat', '-d').split('\n').filter(l => /midfocus|AndroidRuntime|AudioHardening|chromium/i.test(l)).slice(-1500).join('\n'));
   is('no crashes', !new RegExp('FATAL EXCEPTION[\\s\\S]{0,300}' + PKG).test(adb('logcat', '-d')));
   console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);

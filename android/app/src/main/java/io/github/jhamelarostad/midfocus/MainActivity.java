@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
         Uri u = i == null ? null : i.getData();
         if (u == null || !"midfocus".equals(u.getScheme()) || !"signin".equals(u.getHost())) return;
         String code = u.getQueryParameter("code"), state = u.getQueryParameter("state");
-        Web.js("window.AppSignIn&&AppSignIn.returned(" + JSONObject.quote(code == null ? "" : code) + "," + JSONObject.quote(state == null ? "" : state) + ")");
+        Web.js("window.AppSignIn&&!AppSignIn.returned(" + JSONObject.quote(code == null ? "" : code) + "," + JSONObject.quote(state == null ? "" : state) + ")&&toast('That sign-in is too old. Try again.')");
     }
 
     /** The page draws behind the bars and keeps its own distance; the keyboard and side cutouts shrink it. */
