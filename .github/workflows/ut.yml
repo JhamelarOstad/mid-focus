@@ -1,0 +1,60 @@
+name: Update test
+on: { push: { branches: [update-test] } }
+permissions: { contents: write }
+jobs:
+  build:
+    if: contains(github.event.head_commit.message, 'build old')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: ./gradlew --no-daemon assembleRelease -PappVersion=0.9.9
+        working-directory: android
+      - run: |
+          mkdir out && cp android/app/build/outputs/apk/*/release/*.apk out/ && cd out && git init -q -b update-test-out && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Old builds, unsigned"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" update-test-out
+  test:
+    if: contains(github.event.head_commit.message, 'test update')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: p31, api: 31, target: google_apis, arch: x86_64, profile: pixel_6, pkg: io.github.jhamelarostad.midfocus, apk: ut/phone.apk }
+          - { tag: p36, api: 36, target: google_apis, arch: x86_64, profile: pixel_6, pkg: io.github.jhamelarostad.midfocus, apk: ut/phone.apk }
+          - { tag: t28, api: 28, target: android-tv, arch: x86, profile: tv_1080p, pkg: io.github.jhamelarostad.midfocus.tv, apk: ut/tv.apk }
+          - { tag: t34, api: 34, target: android-tv, arch: x86, profile: tv_1080p, pkg: io.github.jhamelarostad.midfocus.tv, apk: ut/tv.apk }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir shots
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-boot-timeout: 900
+          disable-animations: false
+          script: sleep 75 && node ut/run.js ${{ matrix.pkg }} ${{ matrix.apk }} ${{ matrix.tag }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.tag }}', path: shots }
+  publish:
+    needs: test
+    if: always() && needs.test.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - run: |
+          cd out && git init -q -b update-test-out && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Update test results"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" update-test-out
