@@ -17,7 +17,7 @@ const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', 
 const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED' };
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
-const DEF = { focus: 25, short: 5, long: 15, cycles: 4, autoBreak: false, autoFocus: false, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, lite: false, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80 };
+const DEF = { focus: 25, short: 5, long: 15, cycles: 4, autoBreak: false, autoFocus: false, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80 };
 const LIM = { focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100] };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
@@ -69,8 +69,9 @@ function start() {
   unlockAudio(); askPersist();
   if (idle() && tm.mode === 'pomo') tm.len = st[tm.phase] * MIN;
   tm = T.start(tm, Date.now()); saveTm(); lastInput = Date.now();
-  if (st.full && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   sync();
+  /* a moment later, so the resize doesn't stutter the button press */
+  if (st.full && document.documentElement.requestFullscreen && !document.fullscreenElement) setTimeout(() => { if (tm.run) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }, 260);
 }
 function pause() {
   if (!tm.run) return;
@@ -194,7 +195,9 @@ addEventListener('pointermove', e => {
 }, { passive: true });
 $('#black').addEventListener('click', leaveBlack);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && black) leaveBlack(); });
-addEventListener('resize', () => { if (black) { shift(); Effects.start($('#fx'), fxNow()); } else startPreview(); });
+let sizeT = 0;
+addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(resized, 120); });
+function resized() { if (black) { shift(); Effects.start($('#fx'), fxNow()); } else startPreview(); }
 
 /* ---------- drawing ---------- */
 const clk = new Clock($('#clock')), bclk = new Clock($('#bclock'));
@@ -234,12 +237,15 @@ function examLine() {
   const today = Core.dayKey(Date.now()), x = db.exams.filter(e => e.day >= today).sort((a, b) => a.day < b.day ? -1 : 1)[0], b = $('#exam');
   b.hidden = !x; if (x) { const n = Core.daysBetween(today, x.day); put(b, x.name + (n ? ` in ${n} day${n > 1 ? 's' : ''}` : ' is today')); }
 }
+/* Slides the white pill under the chosen button. */
+function pill(box, b) { const p = box.querySelector('.pill'), w = b.offsetWidth; if (!w) return; p.style.width = w + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`; }
 /* Everything that changes on an action rather than every second. */
 function sync() {
   const r = document.documentElement, watch = tm.mode === 'watch';
   r.style.setProperty('--tc', Core.onGlass(st.color)); r.style.setProperty('--tb', Core.onBlack(st.color)); r.style.setProperty('--dim', st.bright / 100);
-  r.classList.toggle('shadow', st.shadow); r.classList.toggle('glow', st.glow); r.classList.toggle('lite', st.lite);
-  for (const b of $('#mode').children) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
+  r.classList.toggle('shadow', st.shadow); r.classList.toggle('glow', st.glow);
+  for (const b of $('#mode').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
+  pill($('#mode'), $('#mode [aria-pressed=true]'));
   $('#subject').replaceChildren(el('i', { className: 'dot', style: 'background:' + subColor(tm.sub) }), el('span', {}, tm.sub ? subName(tm.sub) : 'Choose a subject'), svg(IC.down));
   const play = $('#play'); if (play.dataset.r !== String(tm.run)) { play.dataset.r = tm.run; play.replaceChildren(svg(tm.run ? IC.pause : IC.play)); play.setAttribute('aria-label', tm.run ? 'Pause' : 'Start'); }
   $('#skip').replaceChildren(svg(watch ? IC.done : IC.skip)); $('#skip').setAttribute('aria-label', watch ? 'Finish' : 'Skip');
@@ -345,7 +351,15 @@ function examSheet() {
   sheet('Exam countdown', [list.length > 0 && el('div', { className: 'box list' }, list.map(x => { const k = Core.daysBetween(today, x.day); return el('div', { className: 'row' }, el('span', { style: 'min-width:0' }, el('b', { style: 'overflow-wrap:anywhere' }, x.name), el('div', { className: 'sub' }, `${niceDay(x.day, true)}, ${k > 0 ? k + (k === 1 ? ' day left' : ' days left') : k ? 'finished' : 'today'}`)), el('button', { className: 'x', 'aria-label': 'Remove ' + x.name, onclick() { editDb(q => { q.exams = q.exams.filter(e => e.id !== x.id); }); redo(); toast('Exam removed.', 'Undo', () => { editDb(q => q.exams.push(x)); sync(); if (sheetOpen()) examSheet(); }); } }, svg(IC.x))); })),
     n, d, btn('Add exam', () => { const name = Core.str(n.value, 40) || 'Exam'; if (!d.value) return toast('Pick a date first.'); editDb(q => q.exams.push({ id: Core.newId(), name, day: d.value })); redo(); }, 'pri')]);
 }
-const niceDay = (k, year) => Core.keyDate(k).toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short' }, year ? { year: 'numeric' } : {}));
+/* made once: building these is slow on phones */
+const fDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }), fDayY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), fTime = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+const niceDay = (k, year) => (year ? fDayY : fDay).format(Core.keyDate(k));
+let groupsOf = null, groupList = [];
+function groups() {
+  if (groupsOf === days) return groupList;
+  const m = {}; for (const x of db.sessions) { const g = m[x.sid] || (m[x.sid] = { sid: x.sid, s: x.s, e: x.e, ms: 0, sub: x.sub }); g.s = Math.min(g.s, x.s); if (x.e >= g.e) { g.e = x.e; g.sub = x.sub; } g.ms += x.e - x.s; }
+  groupsOf = days; return groupList = Object.values(m).sort((a, b) => b.s - a.s);
+}
 
 /* ---------- stats ---------- */
 let wkOff = 0, selDay = '', range = 'week', showN = 12;
@@ -356,10 +370,9 @@ function statsPage() {
   const month = today.slice(0, 7), inR = k => range === 'week' ? keys.includes(k) : range === 'month' ? k.startsWith(month) : true, by = {};
   for (const k in d) if (inR(k)) for (const s in d[k].by) by[s] = (by[s] || 0) + d[k].by[s];
   const subs = Object.entries(by).sort((a, b) => b[1] - a[1]), top = subs.length ? subs[0][1] : 1, sum = subs.reduce((a, s) => a + s[1], 0);
-  const groups = {}; for (const x of db.sessions) { const g = groups[x.sid] || (groups[x.sid] = { sid: x.sid, s: x.s, e: x.e, ms: 0, sub: x.sub }); g.s = Math.min(g.s, x.s); if (x.e >= g.e) { g.e = x.e; g.sub = x.sub; } g.ms += x.e - x.s; }
-  const all = Object.values(groups).filter(g => g.sid !== tm.sid || idle()).filter(g => !sel || Core.dayKey(g.s) === sel || Core.dayKey(g.e - 1) === sel).sort((a, b) => b.s - a.s);
+  const all = groups().filter(g => g.sid !== tm.sid || idle()).filter(g => !sel || Core.dayKey(g.s) === sel || Core.dayKey(g.e - 1) === sel);
   const past = Object.keys(d).length, exam = db.exams.filter(e => e.day >= today).sort((a, b) => a.day < b.day ? -1 : 1)[0], xn = exam && Core.daysBetween(today, exam.day);
-  const hm = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const hm = ms => fTime.format(ms);
   $('#p-stats').replaceChildren(
     el('section', { className: 'g card big3' }, el('div', {}, el('h3', {}, 'Today'), el('strong', {}, Core.dur(dayT(d, today))), goal ? el('span', { className: 'sub' }, 'of ' + Core.dur(goal)) : ''), el('div', {}, el('h3', {}, 'Streak'), el('strong', {}, Core.streak(d, today) + ' d'), el('span', { className: 'sub' }, 'best ' + Core.bestStreak(d) + ' d')), el('div', {}, el('h3', {}, 'All time'), el('strong', {}, Core.dur(Object.values(d).reduce((a, x) => a + x.t, 0))), el('span', { className: 'sub' }, past + (past === 1 ? ' day' : ' days')))),
     el('section', { className: 'g card' }, el('div', { className: 'row' }, el('button', { className: 'arrow', 'aria-label': 'Week before', disabled: keys[0] <= first, onclick() { wkOff--; selDay = ''; statsPage(); } }, svg(IC.left)), el('div', { style: 'text-align:center' }, el('h3', {}, sel ? `${DN[Core.keyDate(sel).getDay()]}, ${niceDay(sel)}` : wname), el('b', { style: 'font-size:20px' }, Core.dur(sel ? dayT(d, sel) : total))), el('button', { className: 'arrow', 'aria-label': 'Week after', disabled: wkOff >= 0, onclick() { wkOff++; selDay = ''; statsPage(); } }, svg(IC.right))),
@@ -430,7 +443,7 @@ function settingsSheet() {
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
     el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', '', st.vibrate, v => put1('vibrate', v)) : null),
     el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
-    H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen while running', '', st.full, v => put1('full', v)) : null, toggle('Lighter glass', 'For slower phones', st.lite, v => put1('lite', v))),
+    H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen while running', '', st.full, v => put1('full', v)) : null),
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
     H('Your data'), el('p', { className: 'sub' }, 'Everything stays on this device. Clearing your browser’s data erases it, so export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
     H('About'), el('p', { className: 'sub' }, 'Just a Mid Focus App, by JhOst. Free, no ads, no sign-in.'), el('p', { className: 'sub' }, 'The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display and DSEG, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
@@ -478,7 +491,8 @@ function stylePage() {
 function go(p) {
   if (p === 'style' || page === 'style') Effects.stop();
   page = p; for (const n of ['timer', 'stats', 'style']) $('#p-' + n).hidden = n !== p;
-  for (const b of $('#nav').children) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  for (const b of $('#nav').querySelectorAll('button')) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  pill($('#nav'), $('#nav [aria-current]')); if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
   if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
   if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
 }
