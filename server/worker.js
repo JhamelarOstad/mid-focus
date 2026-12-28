@@ -6,7 +6,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 const CLIENT_ID = '852281006837-uoiju0d14f6mjd2j7nv29jda7md0htut.apps.googleusercontent.com';
 /* The client the Android phone and TV apps sign in with. Its secret is the Worker secret GOOGLE_CLIENT_SECRET. */
-const APP_CLIENT = '';
+const APP_CLIENT = '852281006837-m7ndfs8jf879t8svtof2nf0ujrvbasn0.apps.googleusercontent.com';
 const SITE = 'https://jhamelarostad.github.io', DAY = 864e5, MAX_FRIENDS = 100, MAX_ASKS = 50;
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
 const enc = new TextEncoder();
