@@ -14,11 +14,7 @@ const Native = (() => {
   delete Navigator.prototype.serviceWorker; /* the files are in the APK already */
   define(navigator, 'standalone', { value: true });
   define(navigator, 'wakeLock', { value: { async request() { N.awake(true); const l = new EventTarget(); l.release = async () => { N.awake(false); l.dispatchEvent(new Event('release')); }; return l; } } });
-  let full = false;
-  const setFull = v => { if (full === v) return; full = v; N.full(v); document.dispatchEvent(new Event('fullscreenchange')); };
-  define(document, 'fullscreenElement', { get: () => full ? document.documentElement : null });
-  define(document.documentElement, 'requestFullscreen', { value: async () => setFull(true) });
-  define(document, 'exitFullscreen', { value: async () => setFull(false) });
+  define(document.documentElement, 'requestFullscreen', { value: undefined }); /* the bars stay until the black screen, which hides them itself */
   define(navigator, 'canShare', { value: () => true });
   define(navigator, 'share', { value: async d => { const f = d.files && d.files[0]; N.share(f ? f.name : '', f ? f.type : '', f ? await b64(f) : '', [d.text, d.url].filter(Boolean).join(' ')); } });
 
@@ -134,7 +130,7 @@ const Native = (() => {
     init, answer, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); renew(); check(); },
-    back() { if (black) leaveBlack(); else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else if (full) setFull(false); else return false; return true; },
+    back() { if (black) leaveBlack(); else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
     installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }
   };

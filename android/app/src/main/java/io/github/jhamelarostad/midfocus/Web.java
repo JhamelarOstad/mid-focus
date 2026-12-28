@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.MutableContextWrapper;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -84,7 +83,7 @@ final class Web {
         context = new MutableContextWrapper(App.it);
         view = new WebView(context);
         loaded = false;
-        view.setBackgroundColor(Color.TRANSPARENT);
+        view.setBackgroundColor(App.it.getColor(R.color.page)); /* a see-through page would cost a blend on every frame */
         view.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         view.setHapticFeedbackEnabled(false);
         WebSettings s = view.getSettings();
@@ -94,6 +93,8 @@ final class Web {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true); /* for files picked with Import */
         s.setTextZoom(100);
+        s.setSupportZoom(false); /* no pinching */
+        s.setBuiltInZoomControls(false);
         /* Without this mark the page would think it is inside Facebook or Instagram. */
         s.setUserAgentString(s.getUserAgentString().replace("; wv)", ")"));
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);

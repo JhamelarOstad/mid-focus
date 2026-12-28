@@ -24,7 +24,6 @@ final class Bridge {
     @JavascriptInterface public void timeUp(String title, String text) { ui(() -> TimerService.alert(title, text)); }
     @JavascriptInterface public void hush() { ui(Ringer::stop); }
 
-    @JavascriptInterface public void full(boolean on) { ui(() -> MainActivity.full = on); look(); }
     @JavascriptInterface public void awake(boolean on) { ui(() -> MainActivity.awake = on); look(); }
     @JavascriptInterface public void black(boolean on, boolean dim) { ui(() -> { MainActivity.black = on; MainActivity.dim = dim; }); look(); }
 

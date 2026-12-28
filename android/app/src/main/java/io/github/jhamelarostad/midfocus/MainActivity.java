@@ -25,7 +25,8 @@ public class MainActivity extends Activity {
     static boolean visible;
 
     /* What the page last asked for. Kept here so a new screen starts the same way. */
-    static boolean full, awake, black, dim;
+    static boolean awake, black, dim;
+    private String sentInsets = "";
 
     protected FrameLayout box;
 
@@ -55,34 +56,50 @@ public class MainActivity extends Activity {
         Web.js("window.AppSignIn&&!AppSignIn.returned(" + JSONObject.quote(code == null ? "" : code) + "," + JSONObject.quote(state == null ? "" : state) + ")&&toast('That sign-in is too old. Try again.')");
     }
 
-    /** The page draws behind the bars and keeps its own distance; the keyboard and side cutouts shrink it. */
+    /** The page draws behind the bars and keeps its own distance; the keyboard and side cutouts shrink it.
+        The distance stays the same while the bars are hidden, so nothing jumps when the black screen comes and goes. */
     private void insets(WindowInsets in) {
         if (Build.VERSION.SDK_INT < 30) return;
-        Insets bars = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()), ime = in.getInsets(WindowInsets.Type.ime());
-        boolean typing = ime.bottom > bars.bottom, hide = full || black;
-        box.setPadding(hide ? 0 : bars.left, 0, hide ? 0 : bars.right, typing ? ime.bottom : 0);
+        Insets bars = Insets.max(in.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()), in.getInsets(WindowInsets.Type.displayCutout())), ime = in.getInsets(WindowInsets.Type.ime());
+        boolean typing = ime.bottom > bars.bottom;
+        box.setPadding(black ? 0 : bars.left, 0, black ? 0 : bars.right, typing ? ime.bottom : 0);
         float d = getResources().getDisplayMetrics().density;
-        Web.js("Native.insets(" + bars.top / d + "," + (typing ? 0 : bars.bottom / d) + ")");
+        String s = Math.round(bars.top / d) + "," + (typing ? 0 : Math.round(bars.bottom / d));
+        /* Android calls this for every step of a bar or keyboard animation. Each message makes the page lay itself out again, so only send news. */
+        if (!s.equals(sentInsets)) { sentInsets = s; Web.js("Native.insets(" + s + ")"); }
     }
 
-    /** Applies full screen, black mode, screen-on and dimming to the window. */
+    /** Applies black mode, screen-on and dimming to the window. The bars hide only for the black screen. */
     void look() {
         Window w = getWindow();
-        if (awake) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         box.setBackgroundColor(black ? Color.BLACK : getColor(R.color.page));
         WindowManager.LayoutParams p = w.getAttributes();
-        p.screenBrightness = black && dim ? .04f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-        w.setAttributes(p);
+        float light = black && dim ? .04f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE, rate = black ? 0 : fastest();
+        int keep = awake ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0;
+        if (p.screenBrightness != light || p.preferredRefreshRate != rate || (p.flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != keep) {
+            p.screenBrightness = light;
+            p.preferredRefreshRate = rate;
+            p.flags = p.flags & ~WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | keep;
+            w.setAttributes(p);
+        }
         if (Build.VERSION.SDK_INT < 30) {
-            box.setSystemUiVisibility(full || black ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : 0);
+            box.setSystemUiVisibility(black ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : 0);
             return;
         }
         WindowInsetsController c = w.getInsetsController();
         if (c == null) return;
-        int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-        c.setSystemBarsAppearance(black ? 0 : light, light);
+        int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        c.setSystemBarsAppearance(black ? 0 : dark, dark);
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        if (full || black) c.hide(WindowInsets.Type.systemBars()); else c.show(WindowInsets.Type.systemBars());
+        if (black) c.hide(WindowInsets.Type.systemBars()); else c.show(WindowInsets.Type.systemBars());
+    }
+
+    /** Many phones leave web pages at 60 Hz. Ask for the screen's best rate; the black screen goes back to the normal one to save power. */
+    @SuppressWarnings("deprecation")
+    private float fastest() {
+        float best = 0;
+        for (float r : getWindowManager().getDefaultDisplay().getSupportedRefreshRates()) best = Math.max(best, r);
+        return best;
     }
 
     @Override protected void onStart() {
