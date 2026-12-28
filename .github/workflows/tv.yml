@@ -4,6 +4,7 @@ on:
   push:
     paths: ['android/app/src/tv/**', '.github/workflows/tv.yml', 'android/tv-test.sh']
   workflow_dispatch:
+concurrency: { group: 'tv-${{ github.ref }}', cancel-in-progress: true }
 permissions:
   contents: read
 jobs:
@@ -25,3 +26,16 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'tv-${{ matrix.api }}', path: shots }
+  # Puts the screenshots on the throwaway branch "android-tv-shots", where they can be looked at.
+  publish:
+    needs: tv
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - run: |
+          cd out && echo "$GITHUB_SHA" > commit.txt && git init -q -b android-tv-shots && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Screenshots of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" android-tv-shots
