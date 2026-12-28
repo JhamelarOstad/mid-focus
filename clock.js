@@ -48,7 +48,7 @@
           if (build || !anim || still.matches || was[i] === ch) return paint(k, lit(ch));
           for (const [ms, px] of (many ? blink : stutter)(lit(was[i]), lit(ch))) ms ? this.jobs.push(setTimeout(paint, ms, k, px)) : paint(k, px);
         }
-        else if (build || was[i] !== ch) { k.textContent = ch; if (!build && anim && font !== 'led') { k.classList.remove('sw'); void k.offsetWidth; k.classList.add('sw'); } }
+        else if (build || was[i] !== ch) { k.textContent = ch; if (!build && anim && font !== 'led') { k.classList.remove('chg'); void k.offsetWidth; k.classList.add('chg'); } }
       });
       this.text = text; this.el.setAttribute('aria-label', text);
     }

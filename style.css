@@ -165,8 +165,8 @@ dialog[open]{transform:none}dialog[open]::backdrop{opacity:1}
 .f-clean .cl b,.f-thin .cl b,.f-round .cl b{transform:translateY(-.06em)}
 .f-led{font-family:MLed}
 .f-led .dg::before{content:"8";position:absolute;opacity:.09}
-.clk b.sw{animation:sw .2s ease-out}
-@keyframes sw{from{opacity:.25;transform:translateY(.05em)}}
+.clk b.chg{animation:chg .2s ease-out}
+@keyframes chg{from{opacity:.25;transform:translateY(.05em)}}
 
 /* black focus screen */
 #black{position:fixed;inset:0;z-index:50;background:#000;cursor:none;touch-action:none;user-select:none;-webkit-user-select:none}
