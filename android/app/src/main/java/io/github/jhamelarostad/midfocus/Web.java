@@ -143,6 +143,7 @@ final class Web {
         try {
             return new WebResourceResponse(type, charset, 200, "OK", Map.of("Cache-Control", "no-store"), App.it.getAssets().open("www/" + p));
         } catch (IOException e) {
+            if (p.startsWith("companions/")) return null; /* a download: let it go to the website */
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
         }
     }

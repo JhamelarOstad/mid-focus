@@ -40,7 +40,9 @@ abstract class WebAssets extends DefaultTask {
 
     @TaskAction void run() {
         def www = new File(out.get().asFile, 'www')
-        fs.sync { from(site) { exclude 'android/**', 'server/**', 'tools/**', '.git*/**', '.git*', '.nojekyll', 'README.md', 'sw.js', 'manifest.webmanifest' }; into www }
+        fs.sync { from(site) { exclude 'android/**', '.github/**', 'server/**', 'tools/**', '.git*/**', '.git*', '.nojekyll', 'README.md', 'sw.js', 'manifest.webmanifest' }; into www }
+        /* Animals are downloads: people fetch the ones they want from the website. Only Zimi comes with the app. */
+        new File(www, 'companions').listFiles().findAll { it.name != 'zimi.js' }*.delete()
         fs.copy { from(extra.files); into www }
         def edit = { String name, Map<String, String> swaps -> def f = new File(www, name); def t = f.getText('UTF-8'); swaps.each { a, b -> t = swap(t, a, b, name) }; f.setText(t, 'UTF-8') }
         edit('index.html', ['<script src="core.js">': '<script src="native.js"></script><script src="core.js">', '<link rel="manifest" href="manifest.webmanifest">': ''])

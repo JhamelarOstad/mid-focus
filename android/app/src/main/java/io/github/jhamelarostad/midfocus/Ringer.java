@@ -22,6 +22,7 @@ final class Ringer {
     static void play(String name, int vol, boolean vibrate) {
         stop();
         last = System.currentTimeMillis();
+        App.prefs().edit().putLong("rang", last).apply();
         if (vibrate) App.it.getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(new long[] { 0, 220, 140, 220 }, -1));
         if (vol <= 0) return;
         boolean alarm = !"0".equals(App.prefs().getString("js.alarm", "1"));
