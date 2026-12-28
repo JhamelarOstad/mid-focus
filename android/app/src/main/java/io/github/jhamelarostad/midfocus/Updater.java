@@ -38,8 +38,8 @@ final class Updater {
 
     private Updater() {}
 
-    /** Phone files are mid-focus-1.2.3.apk, TV files mid-focus-tv-1.2.3.apk. */
-    private static final Pattern NAME = Pattern.compile("mid-focus-" + (BuildConfig.FLAVOR.equals("tv") ? "tv-" : "") + "(\\d+)\\.(\\d+)\\.(\\d+)\\.apk");
+    /** Phone files are mid-focus-1.2.3.apk, TV files mid-focus-tv-1.2.3.apk. Capitals don't matter: 1.0.1 was uploaded as mid-focus-TV. */
+    private static final Pattern NAME = Pattern.compile("mid-focus-" + (BuildConfig.FLAVOR.equals("tv") ? "tv-" : "") + "(\\d+)\\.(\\d+)\\.(\\d+)\\.apk", Pattern.CASE_INSENSITIVE);
 
     private static int code(Matcher m) { return Integer.parseInt(m.group(1)) * 10000 + Integer.parseInt(m.group(2)) * 100 + Integer.parseInt(m.group(3)); }
 
