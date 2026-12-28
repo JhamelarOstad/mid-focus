@@ -44,3 +44,5 @@ h2:focus{outline:0!important}
 #black{cursor:none}
 .pick .name{text-align:left}
 .set .btn{flex:none}
+/* older TV WebViews don't stretch what is inside a button */
+.week{align-items:stretch}.week .row,.week .bars{width:100%}.week .bars .col{min-height:0}

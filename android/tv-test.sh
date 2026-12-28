@@ -14,7 +14,9 @@ key MEDIA_PLAY_PAUSE; sleep 1; shot 5-paused
 key DPAD_UP; sleep 1; key DPAD_CENTER; sleep 2; shot 6-subject
 key BACK DPAD_UP DPAD_UP DPAD_UP DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 2; shot 7-style
 key BACK; sleep 1; key DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 2; shot 8-settings
-key BACK BACK; sleep 2; shot 9-left
+key BACK; sleep 1; key DPAD_LEFT DPAD_CENTER; sleep 3; shot 9-friends; key DPAD_CENTER; sleep 8; shot 10-scan
+key BACK BACK BACK; sleep 2; shot 11-left
 adb logcat -d > shots/log.txt
 grep -E "FATAL EXCEPTION|chromium.*(Uncaught|Error)" shots/log.txt | tee shots/errors.txt
-if grep -q "FATAL EXCEPTION" shots/errors.txt; then exit 1; fi
+# Only our own crashes count: the emulator's other apps crash by themselves now and then.
+if grep -q "Process: $P" shots/log.txt; then exit 1; fi
