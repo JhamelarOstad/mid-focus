@@ -1,5 +1,5 @@
 /* Offline copy of the whole app. Made by tools/build.sh, do not edit. */
-const VERSION = '14c72e0e09', FILES = ['app.js','clock.js','core.js','effects.js','fonts/dseg.woff2','fonts/inter.woff2','fonts/nunito.woff2','fonts/outfit.woff2','fonts/playfair.woff2','icons/apple.png','icons/icon-192.png','icons/icon-512.png','icons/mask-512.png','./','manifest.webmanifest','rings/bloom.mp3','rings/bowl.mp3','rings/drops.mp3','rings/hassium.mp3','rings/knock.mp3','rings/rise.mp3','rings/tide.mp3','share.js','style.css'], NAME = 'midfocus-' + VERSION;
+const VERSION = 'f2667b4016', FILES = ['app.js','clock.js','config.js','core.js','effects.js','fonts/dseg.woff2','fonts/inter.woff2','fonts/nunito.woff2','fonts/outfit.woff2','fonts/playfair.woff2','friends.js','icons/apple.png','icons/icon-192.png','icons/icon-512.png','icons/mask-512.png','./','manifest.webmanifest','rings/bloom.mp3','rings/bowl.mp3','rings/drops.mp3','rings/hassium.mp3','rings/knock.mp3','rings/rise.mp3','rings/tide.mp3','share.js','style.css','sync.js'], NAME = 'midfocus-' + VERSION;
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('midfocus-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });
@@ -9,3 +9,11 @@ self.addEventListener('fetch', e => {
   const home = u.pathname === new URL(self.registration.scope).pathname;
   e.respondWith(caches.open(NAME).then(c => c.match(home ? './' : e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
 });
+/* "Time's up" from the server. The message itself carries nothing; the words come from this device. */
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const w = await self.clients.matchAll({ type: 'window' });
+  if (w.some(c => c.visibilityState === 'visible' && c.url.startsWith(self.registration.scope))) return;
+  let t = ''; try { const r = await (await caches.open('mfbell')).match('./bell'); if (r) t = await r.text(); } catch (x) {}
+  await self.registration.showNotification('Time’s up.', { body: t, tag: 'midfocus', renotify: true, requireInteraction: true, icon: 'icons/icon-192.png', vibrate: [220, 140, 220] });
+})()));
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(w => { const c = w.find(c => c.url.startsWith(self.registration.scope)); return c ? c.focus() : self.clients.openWindow('./'); })); });

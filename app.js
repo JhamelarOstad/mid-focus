@@ -30,7 +30,7 @@ const store = {
   }
 };
 let st, db, tm, days, lastSub;
-const freshDb = () => ({ sessions: [], subjects: [], exams: [], notes: {} });
+const freshDb = () => ({ sessions: [], subjects: [], exams: [], notes: {}, gone: {}, nu: {} });
 function loadDb() {
   const v = store.get('data');
   try { db = v ? Core.clean(Object.assign({ app: 'midfocus' }, v), Infinity) : freshDb(); } catch (e) { db = freshDb(); }
@@ -44,8 +44,11 @@ function load() {
   if (idle()) tm.sub = lastSub;
 }
 /* Another tab may have saved something since: always re-read before changing the history. */
-function editDb(fn) { if (storageOk) loadDb(); fn(db); days = Core.buildDays(db.sessions); store.set('data', db); }
-const saveSt = () => store.set('settings', st);
+function editDb(fn) { if (storageOk) loadDb(); fn(db); days = Core.buildDays(db.sessions); store.set('data', db); changed(); }
+const changed = () => dispatchEvent(new Event('midfocus-change'));
+const saveSt = () => { store.set('settings', st); store.set('setAt', Date.now()); changed(); };
+/* Changes and deletions carry their time, so synced devices agree on the newest. */
+const stamp = x => { x.u = Date.now(); return x; }, bury = (d, id) => { d.gone[id] = Date.now(); }, unbury = (d, x) => { delete d.gone[x.id]; return stamp(x); };
 const saveTm = () => store.set('timer', tm);
 const idle = () => !tm.run && tm.acc === 0;
 const subj = id => db.subjects.find(s => s.id === id);
@@ -91,8 +94,8 @@ function stopEarly(next) {
 }
 function dropSid(sid) {
   const gone = db.sessions.filter(x => x.sid === sid), note = db.notes[sid];
-  editDb(d => { d.sessions = d.sessions.filter(x => x.sid !== sid); delete d.notes[sid]; });
-  return () => { editDb(d => { d.sessions.push(...gone.filter(g => !d.sessions.some(x => x.id === g.id))); d.sessions.sort((a, b) => a.s - b.s); if (note) d.notes[sid] = note; }); sync(); };
+  editDb(d => { d.sessions = d.sessions.filter(x => x.sid !== sid || bury(d, x.id)); if (d.notes[sid]) { delete d.notes[sid]; d.nu[sid] = Date.now(); } });
+  return () => { editDb(d => { d.sessions.push(...gone.filter(g => !d.sessions.some(x => x.id === g.id)).map(g => unbury(d, g))); d.sessions.sort((a, b) => a.s - b.s); if (note) { d.notes[sid] = note; d.nu[sid] = Date.now(); } }); sync(); };
 }
 /* The countdown reached zero, maybe while the app was asleep or closed. */
 function complete() {
@@ -253,7 +256,7 @@ function sync() {
   put($('#phase'), watch ? (st.goal ? 'Daily goal' : 'Stopwatch') : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase]);
   put($('#cycle'), watch ? (st.goal ? Core.dur(st.goal * MIN) : '') : `Cycle ${Math.min(st.cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${st.cycles}`);
   $('#bar').style.visibility = watch && !st.goal ? 'hidden' : '';
-  examLine(); sideKey = ''; draw(); if (page === 'stats') statsPage(); keepAwake(); schedule();
+  examLine(); sideKey = ''; draw(); if (page === 'stats') statsPage(); keepAwake(); schedule(); dispatchEvent(new Event('midfocus-sync'));
 }
 /* One wake-up a second, lined up with the moment the digits change. */
 const worker = (() => { try { const w = new Worker(URL.createObjectURL(new Blob(['let t;onmessage=e=>{clearTimeout(t);if(e.data>=0)t=setTimeout(()=>postMessage(0),Math.min(e.data,2e9))}'], { type: 'text/javascript' }))); w.onmessage = tick; return w; } catch (e) { return null; } })();
@@ -301,7 +304,7 @@ dlg.addEventListener('close', () => { if (!dlg.open) shutNow(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) closeSheet(); });
 const btn = (t, fn, c) => el('button', { className: 'btn ' + (c || ''), onclick: fn }, t);
 
-const saveNote = (sid, v) => { v = Core.str(v, 140); if ((db.notes[sid] || '') !== v) { editDb(d => { if (v) d.notes[sid] = v; else delete d.notes[sid]; }); if (page === 'stats') statsPage(); } };
+const saveNote = (sid, v) => { v = Core.str(v, 140); if ((db.notes[sid] || '') !== v) { editDb(d => { if (v) d.notes[sid] = v; else delete d.notes[sid]; d.nu[sid] = Date.now(); }); if (page === 'stats') statsPage(); } };
 const noteField = sid => el('input', { className: 'field', maxLength: 140, placeholder: 'What did you work on?', value: db.notes[sid] || '', 'aria-label': 'Session note', enterKeyHint: 'done', on: { keydown(e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); saveNote(sid, this.value); } } } });
 function noteSheet(sid) { const f = noteField(sid); sheet('Session note', [f, btn('Save', closeSheet, 'pri')], () => saveNote(sid, f.value)); }
 function finishSheet({ sid, ms, away, grew, watch }) {
@@ -321,8 +324,8 @@ const SUGGEST = ['Physics', 'Chemistry', 'Higher Math', 'Biology', 'Bangla', 'En
 function addSubject(name) {
   name = Core.str(name, 30); if (!name) return null;
   let s = db.subjects.find(x => x.name.toLowerCase() === name.toLowerCase());
-  if (s) { const id = s.id; if (s.gone) editDb(d => { delete d.subjects.find(x => x.id === id).gone; }); return id; }
-  s = { id: Core.newId(), name, color: PAL[db.subjects.length % PAL.length] }; editDb(d => d.subjects.push(s)); return s.id;
+  if (s) { const id = s.id; if (s.gone) editDb(d => { delete stamp(d.subjects.find(x => x.id === id)).gone; }); return id; }
+  s = { id: Core.newId(), name, color: PAL[db.subjects.length % PAL.length], u: Date.now() }; editDb(d => d.subjects.push(s)); return s.id;
 }
 /* pick(id) is called with the choice; without it the choice goes to the timer */
 function subjectSheet(pick, current) {
@@ -339,8 +342,8 @@ function subjectSheet(pick, current) {
 function editSubject(id) {
   const s = subj(id), f = el('input', { className: 'field', maxLength: 30, value: s.name, 'aria-label': 'Name' }); let color = s.color, dead = false;
   const sw = el('div', { className: 'sws' }, PAL.map(c => el('button', { className: 'sw', style: 'background:' + c, 'aria-label': c, 'aria-pressed': c === color, onclick() { color = c; for (const b of sw.children) b.setAttribute('aria-pressed', b === this); } })));
-  const save = () => { if (dead) return; const n = Core.str(f.value, 30); editDb(d => { const x = d.subjects.find(y => y.id === id); if (x) { if (n) x.name = n; x.color = color; } }); sync(); };
-  sheet('Edit subject', [f, sw, el('div', { className: 'btns' }, btn('Remove', () => { dead = true; editDb(d => { const x = d.subjects.find(y => y.id === id); if (x) x.gone = 1; }); if (tm.sub === id || lastSub === id) setSubject(''); closeSheet(); sync(); toast('Removed. Past sessions keep their subject.', 'Undo', () => { editDb(d => { delete d.subjects.find(y => y.id === id).gone; }); sync(); }); }, 'bad'), btn('Save', closeSheet, 'pri'))], save);
+  const save = () => { if (dead) return; const n = Core.str(f.value, 30); editDb(d => { const x = d.subjects.find(y => y.id === id); if (x && (x.color !== color || (n && n !== x.name))) { if (n) x.name = n; x.color = color; stamp(x); } }); sync(); };
+  sheet('Edit subject', [f, sw, el('div', { className: 'btns' }, btn('Remove', () => { dead = true; editDb(d => { const x = d.subjects.find(y => y.id === id); if (x) stamp(x).gone = 1; }); if (tm.sub === id || lastSub === id) setSubject(''); closeSheet(); sync(); toast('Removed. Past sessions keep their subject.', 'Undo', () => { editDb(d => { delete stamp(d.subjects.find(y => y.id === id)).gone; }); sync(); }); }, 'bad'), btn('Save', closeSheet, 'pri'))], save);
 }
 
 /* exams */
@@ -348,8 +351,8 @@ function examSheet() {
   const today = Core.dayKey(Date.now()), n = el('input', { className: 'field', maxLength: 40, placeholder: 'Exam name', 'aria-label': 'Exam name' }), d = el('input', { className: 'field', type: 'date', min: today, 'aria-label': 'Exam date' });
   const list = db.exams.slice().sort((a, b) => a.day < b.day ? -1 : 1);
   const redo = () => { sync(); examSheet(); };
-  sheet('Exam countdown', [list.length > 0 && el('div', { className: 'box list' }, list.map(x => { const k = Core.daysBetween(today, x.day); return el('div', { className: 'row' }, el('span', { style: 'min-width:0' }, el('b', { style: 'overflow-wrap:anywhere' }, x.name), el('div', { className: 'sub' }, `${niceDay(x.day, true)}, ${k > 0 ? k + (k === 1 ? ' day left' : ' days left') : k ? 'finished' : 'today'}`)), el('button', { className: 'x', 'aria-label': 'Remove ' + x.name, onclick() { editDb(q => { q.exams = q.exams.filter(e => e.id !== x.id); }); redo(); toast('Exam removed.', 'Undo', () => { editDb(q => q.exams.push(x)); sync(); if (sheetOpen()) examSheet(); }); } }, svg(IC.x))); })),
-    n, d, btn('Add exam', () => { const name = Core.str(n.value, 40) || 'Exam'; if (!d.value) return toast('Pick a date first.'); editDb(q => q.exams.push({ id: Core.newId(), name, day: d.value })); redo(); }, 'pri')]);
+  sheet('Exam countdown', [list.length > 0 && el('div', { className: 'box list' }, list.map(x => { const k = Core.daysBetween(today, x.day); return el('div', { className: 'row' }, el('span', { style: 'min-width:0' }, el('b', { style: 'overflow-wrap:anywhere' }, x.name), el('div', { className: 'sub' }, `${niceDay(x.day, true)}, ${k > 0 ? k + (k === 1 ? ' day left' : ' days left') : k ? 'finished' : 'today'}`)), el('button', { className: 'x', 'aria-label': 'Remove ' + x.name, onclick() { editDb(q => { q.exams = q.exams.filter(e => e.id !== x.id); bury(q, x.id); }); redo(); toast('Exam removed.', 'Undo', () => { editDb(q => q.exams.push(unbury(q, x))); sync(); if (sheetOpen()) examSheet(); }); } }, svg(IC.x))); })),
+    n, d, btn('Add exam', () => { const name = Core.str(n.value, 40) || 'Exam'; if (!d.value) return toast('Pick a date first.'); editDb(q => q.exams.push({ id: Core.newId(), name, day: d.value, u: Date.now() })); redo(); }, 'pri')]);
 }
 /* made once: building these is slow on phones */
 const fDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }), fDayY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), fTime = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
@@ -391,8 +394,8 @@ function editSession(g) {
     if (dead) return; saveNote(g.sid, f.value);
     if (sub === g.sub && m === was) return;
     editDb(d => {
-      if (sub !== g.sub) for (const x of d.sessions) if (x.sid === g.sid) x.sub = sub;
-      if (m < was) { let over = d.sessions.reduce((a, x) => a + (x.sid === g.sid ? x.e - x.s : 0), 0) - m * MIN; for (let i = d.sessions.length - 1; i >= 0 && over > 0; i--) { const x = d.sessions[i]; if (x.sid !== g.sid) continue; const c = Math.min(over, x.e - x.s); x.e -= c; over -= c; if (x.e <= x.s) d.sessions.splice(i, 1); } }
+      if (sub !== g.sub) for (const x of d.sessions) if (x.sid === g.sid) stamp(x).sub = sub;
+      if (m < was) { let over = d.sessions.reduce((a, x) => a + (x.sid === g.sid ? x.e - x.s : 0), 0) - m * MIN; for (let i = d.sessions.length - 1; i >= 0 && over > 0; i--) { const x = d.sessions[i]; if (x.sid !== g.sid) continue; const c = Math.min(over, x.e - x.s); x.e -= c; over -= c; stamp(x); if (x.e <= x.s) { d.sessions.splice(i, 1); bury(d, x.id); } } }
     }); sync();
   }
   sheet('Session', [f, el('div', { className: 'box' }, sb, el('div', { className: 'set' }, el('span', {}, 'Minutes', el('span', { className: 'sub' }, 'Shorten it if you left it running.')), stepper(m, 1, was, 1, v => { m = v; }))),
@@ -442,28 +445,29 @@ function settingsSheet() {
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', '', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
     el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', '', st.vibrate, v => put1('vibrate', v)) : null),
-    el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
+    Bell.row(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
     H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen while running', '', st.full, v => put1('full', v)) : null),
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
-    H('Your data'), el('p', { className: 'sub' }, 'Everything stays on this device. Clearing your browser’s data erases it, so export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
-    H('About'), el('p', { className: 'sub' }, 'Just a Mid Focus App, by JhOst. Free, no ads, no sign-in.'), el('p', { className: 'sub' }, 'The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display and DSEG, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
+    H('Sync'), Sync.section(),
+    H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
+    H('About'), el('p', { className: 'sub' }, 'Just a Mid Focus App, by JhOst. Free, no ads, no sign-in.'), el('p', { className: 'sub' }, '', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display and DSEG, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
   ]);
 }
 function exportData() {
-  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, settings: st };
+  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st };
   download(new File([JSON.stringify(o)], `mid-focus-${Core.dayKey(Date.now())}.json`, { type: 'application/json' })); toast('Backup saved to your downloads.');
 }
 async function importData(f) {
   try {
     if (f.size > 3e7) throw 0;
     const c = Core.clean(JSON.parse(await f.text()), Date.now()), before = db.sessions.length, empty = !before && !db.subjects.length;
-    editDb(d => Object.assign(d, Core.merge(d, c)));
+    editDb(d => { const had = d.notes; Object.assign(d, Core.merge(d, c)); for (const x of [...d.sessions, ...d.exams, ...d.subjects]) if (d.gone[x.id]) unbury(d, x); for (const k in d.notes) if (!had[k]) d.nu[k] = Date.now(); });
     if (empty && c.settings) { st = Core.settings(c.settings, DEF, LIM); saveSt(); if (idle()) setPhase('focus', 0); }
     const n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n ? 'Backup added.' : 'Nothing new in that backup.');
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { for (const k of ['data', 'settings', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
@@ -490,10 +494,11 @@ function stylePage() {
 /* ---------- pages and buttons ---------- */
 function go(p) {
   if (p === 'style' || page === 'style') Effects.stop();
-  page = p; for (const n of ['timer', 'stats', 'style']) $('#p-' + n).hidden = n !== p;
+  page = p; for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
   for (const b of $('#nav').querySelectorAll('button')) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   pill($('#nav'), $('#nav [aria-current]')); if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
   if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
+  if (p === 'friends') Friends.show();
   if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.p); });

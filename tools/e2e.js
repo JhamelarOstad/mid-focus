@@ -2,7 +2,7 @@
 const {chromium}=require('/opt/node22/lib/node_modules/playwright'),a=require('assert'),fs=require('fs');
 const U='http://localhost:8123/mid/';
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
-const errs=[];const mk=async(o={})=>{const c=await b.newContext({viewport:{width:412,height:780},deviceScaleFactor:2,hasTouch:true,isMobile:true,timezoneId:'Asia/Dhaka',serviceWorkers:'block',...o});if(!o.fx)await c.addInitScript(()=>{if(location.protocol[0]=='h'&&!localStorage['midfocus.settings'])localStorage['midfocus.settings']='{"fx":"none","full":false}'});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));return p};
+const errs=[];const mk=async(o={})=>{const c=await b.newContext({viewport:{width:412,height:780},deviceScaleFactor:2,hasTouch:true,isMobile:true,timezoneId:'Asia/Dhaka',serviceWorkers:'block',...o});if(!o.fx)await c.addInitScript(()=>{if(location.protocol[0]=='h'&&!localStorage['midfocus.settings'])localStorage['midfocus.settings']='{"fx":"none","full":false,"anim":false}'});await c.route('https://mid-focus.jhost.workers.dev/**',r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));return p};
 const shot=(p,n)=>p.screenshot({path:'/tmp/midfocus/shots/'+n+'.png'});fs.mkdirSync('/tmp/midfocus/shots',{recursive:true});
 const D=k=>p.evaluate(k=>JSON.parse(localStorage.getItem('midfocus.'+k)),k);
 const part=process.argv[2];let p;
@@ -44,7 +44,7 @@ const [dl]=await Promise.all([p.waitForEvent('download'),p.click('.btn >> text="
 await p.click('text=Erase everything');await p.click('.btns >> text="Erase"');a.equal(await D('data'),null);await p.clock.runFor(400);await p.click('#settings');await p.setInputFiles('input[type=file]','/tmp/midfocus/bk.json');await p.waitForFunction(n=>JSON.parse(localStorage['midfocus.data']||'{}').sessions?.length===n,n0);a.equal((await D('settings')).font,'serif');
 await p.clock.runFor(400);await p.click('#settings');fs.writeFileSync('/tmp/midfocus/bad.json','{"a":1}');await p.setInputFiles('input[type=file]','/tmp/midfocus/bad.json');await p.waitForSelector('text=That file isn’t');}
 if(part=='2'){// auto-start chain while away must not count focus time
-p=await mk();await p.clock.install({time:new Date('2026-12-28T10:00:00+06:00')});await p.goto(U);await p.evaluate(()=>localStorage['midfocus.settings']=JSON.stringify({fx:'none',full:false,autoBreak:true,autoFocus:true}));await p.reload();await p.click('#play');await p.goto('about:blank');await p.clock.fastForward(5*3600e3);await p.goto(U);await p.clock.runFor(300);a.equal((await D('data')).sessions.length,1);a.equal((await D('timer')).run,false);
+p=await mk();await p.clock.install({time:new Date('2026-12-28T10:00:00+06:00')});await p.goto(U);await p.evaluate(()=>localStorage['midfocus.settings']=JSON.stringify({fx:"none",full:false,anim:false,autoBreak:true,autoFocus:true}));await p.reload();await p.click('#play');await p.goto('about:blank');await p.clock.fastForward(5*3600e3);await p.goto(U);await p.clock.runFor(300);a.equal((await D('data')).sessions.length,1);a.equal((await D('timer')).run,false);
 // live auto chain
 await p.keyboard.press('Escape');await p.click('#play');await p.clock.runFor(56*60000);a.equal((await D('data')).sessions.length,3);a.equal((await D('timer')).phase,'short');a(await p.isVisible('#black'));await p.context().close();
 }if(part=='3'){// two tabs finishing the same round

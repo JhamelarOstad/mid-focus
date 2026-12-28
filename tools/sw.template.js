@@ -9,3 +9,11 @@ self.addEventListener('fetch', e => {
   const home = u.pathname === new URL(self.registration.scope).pathname;
   e.respondWith(caches.open(NAME).then(c => c.match(home ? './' : e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
 });
+/* "Time's up" from the server. The message itself carries nothing; the words come from this device. */
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const w = await self.clients.matchAll({ type: 'window' });
+  if (w.some(c => c.visibilityState === 'visible' && c.url.startsWith(self.registration.scope))) return;
+  let t = ''; try { const r = await (await caches.open('mfbell')).match('./bell'); if (r) t = await r.text(); } catch (x) {}
+  await self.registration.showNotification('Time’s up.', { body: t, tag: 'midfocus', renotify: true, requireInteraction: true, icon: 'icons/icon-192.png', vibrate: [220, 140, 220] });
+})()));
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then(w => { const c = w.find(c => c.url.startsWith(self.registration.scope)); return c ? c.focus() : self.clients.openWindow('./'); })); });

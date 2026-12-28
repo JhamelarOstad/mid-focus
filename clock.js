@@ -10,11 +10,22 @@
   function dotCell(ch) {
     const s = document.createElementNS(NS, 'svg');
     if (ch === ':') { s.setAttribute('viewBox', '0 0 2 7'); for (const y of [1, 4]) for (const p of [[0, 0], [1, 0], [0, 1], [1, 1]]) s.append(rect(p[0], y + p[1])); }
-    else { s.setAttribute('viewBox', '0 0 5 7'); for (let i = 0; i < 35; i++) { const r = rect(i % 5, i / 5 | 0); r.style.transitionDelay = (i / 5 | 0) * 14 + (i % 5) * 8 + 'ms'; s.append(r); } }
+    else { s.setAttribute('viewBox', '0 0 5 7'); for (let i = 0; i < 35; i++) s.append(rect(i % 5, i / 5 | 0)); }
     return s;
   }
+  /* Dot-matrix changes, as hard on/off steps of [ms, 35 pixels]. No easing, so only a handful of redraws. */
+  const lit = d => [...DOTS[d]].map(c => c === '#');
+  /* one digit changes: each pixel snaps at its own moment, and a few misfire first */
+  function stutter(o, n) {
+    const at = o.map(() => Math.random() * 4 | 0), miss = o.map(() => Math.random() < .4);
+    return [0, 1, 2, 3, 4].map(k => [k * 32, o.map((v, i) => v === n[i] ? v : k > at[i] || k === 4 ? n[i] : k === at[i] - 1 && miss[i] ? n[i] : v)]);
+  }
+  /* several change at once: the new pixels strobe twice together, then hold */
+  function blink(o, n) { const c = o.map((v, i) => v && n[i]); return [[0, n], [42, c], [84, n], [126, c], [168, n]]; }
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const paint = (svg, px) => px.forEach((v, j) => svg.children[j].classList.toggle('on', v));
   class Clock {
-    constructor(el) { this.el = el; this.text = ''; this.font = ''; this.cells = []; el.classList.add('clk'); el.setAttribute('role', 'timer'); }
+    constructor(el) { this.el = el; this.text = ''; this.font = ''; this.cells = []; this.jobs = []; el.classList.add('clk'); el.setAttribute('role', 'timer'); }
     set(text, font, anim) {
       const build = font !== this.font || text.length !== this.text.length;
       if (!build && text === this.text) return;
@@ -27,11 +38,17 @@
         this.cells = [...text].map(ch => { const c = document.createElement('span'); c.className = ch === ':' ? 'cl' : 'dg'; c.append(font === 'dots' ? dotCell(ch) : document.createElement('b')); return c; });
         this.el.replaceChildren(...this.cells);
       }
+      this.jobs.forEach(clearTimeout); this.jobs = [];
+      const was = this.text, many = !build && [...text].filter((ch, i) => ch !== was[i]).length > 1;
       [...text].forEach((ch, i) => {
-        if (!build && this.text[i] === ch) return;
         const k = this.cells[i].firstChild;
-        if (font === 'dots') { if (ch !== ':') { k.classList.toggle('an', !build && anim); const m = DOTS[+ch]; for (let j = 0; j < 35; j++) k.children[j].classList.toggle('on', m[j] === '#'); } }
-        else { k.textContent = ch; if (!build && anim && font !== 'led') { k.classList.remove('sw'); void k.offsetWidth; k.classList.add('sw'); } }
+        if (font === 'dots') {
+          if (ch === ':') return;
+          /* paint unchanged digits too: a cut-short flicker may have left them half drawn */
+          if (build || !anim || still.matches || was[i] === ch) return paint(k, lit(ch));
+          for (const [ms, px] of (many ? blink : stutter)(lit(was[i]), lit(ch))) ms ? this.jobs.push(setTimeout(paint, ms, k, px)) : paint(k, px);
+        }
+        else if (build || was[i] !== ch) { k.textContent = ch; if (!build && anim && font !== 'led') { k.classList.remove('sw'); void k.offsetWidth; k.classList.add('sw'); } }
       });
       this.text = text; this.el.setAttribute('aria-label', text);
     }

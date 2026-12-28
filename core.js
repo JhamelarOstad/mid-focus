@@ -102,15 +102,17 @@
   const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(keyDate(v)) && dayKey(keyDate(v).getTime()) === v;
   function clean(o, now) {
     if (!o || typeof o !== 'object' || o.app !== 'midfocus') throw new Error('not ours');
-    const arr = v => Array.isArray(v) ? v : [], out = { sessions: [], subjects: [], exams: [], notes: {}, settings: null };
+    const arr = v => Array.isArray(v) ? v : [], out = { sessions: [], subjects: [], exams: [], notes: {}, gone: {}, nu: {}, settings: null };
+    const at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5, u = x => at(x.u) ? { u: x.u } : {};
     for (const x of arr(o.sessions)) {
       if (!x || !isId(x.id) || !isId(x.sid) || !Number.isFinite(x.s) || !Number.isFinite(x.e)) continue;
       if (x.s < 9e11 || x.e <= x.s || x.e - x.s > 7 * 864e5 || x.e > now + 864e5) continue;
-      out.sessions.push({ id: x.id, sid: x.sid, s: x.s, e: x.e, sub: isId(x.sub) ? x.sub : '' });
+      out.sessions.push(Object.assign({ id: x.id, sid: x.sid, s: x.s, e: x.e, sub: isId(x.sub) ? x.sub : '' }, u(x)));
     }
-    for (const x of arr(o.subjects)) if (x && isId(x.id) && str(x.name, 30)) out.subjects.push(Object.assign({ id: x.id, name: str(x.name, 30), color: isHex(x.color) ? x.color : '#7C3AED' }, x.gone ? { gone: 1 } : {}));
-    for (const x of arr(o.exams)) if (x && isId(x.id) && str(x.name, 40) && isDay(x.day)) out.exams.push({ id: x.id, name: str(x.name, 40), day: x.day });
+    for (const x of arr(o.subjects)) if (x && isId(x.id) && str(x.name, 30)) out.subjects.push(Object.assign({ id: x.id, name: str(x.name, 30), color: isHex(x.color) ? x.color : '#7C3AED' }, x.gone ? { gone: 1 } : {}, u(x)));
+    for (const x of arr(o.exams)) if (x && isId(x.id) && str(x.name, 40) && isDay(x.day)) out.exams.push(Object.assign({ id: x.id, name: str(x.name, 40), day: x.day }, u(x)));
     if (o.notes && typeof o.notes === 'object') for (const k of Object.keys(o.notes)) if (isId(k) && str(o.notes[k], 140)) out.notes[k] = str(o.notes[k], 140);
+    for (const f of ['gone', 'nu']) if (o[f] && typeof o[f] === 'object') for (const k of Object.keys(o[f])) if (isId(k) && at(o[f][k])) out[f][k] = o[f][k];
     if (o.settings && typeof o.settings === 'object') out.settings = o.settings;
     return out;
   }
@@ -127,6 +129,31 @@
     const ses = add.sessions.map(x => { const sub = map[x.sub] || x.sub; return Object.assign({}, x, { sub: known.has(sub) ? sub : '' }); });
     return { sessions: join(have.sessions, ses).sort((a, b) => a.s - b.s), subjects, exams: join(have.exams, add.exams), notes: Object.assign({}, add.notes, have.notes) };
   }
+  /* Two copies of the same history, from two devices: for every item the newer version wins,
+     and a deletion beats anything older than it. Both devices end up with the same result. */
+  function syncMerge(a, b, now) {
+    const gone = {}, nu = {}, notes = {}, map = {}, old = now - 400 * 864e5;
+    for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) gone[k] = Math.max(gone[k] || 0, o.gone[k]);
+    const join = (x, y) => {
+      const m = new Map();
+      for (const i of x.concat(y)) { const h = m.get(i.id), d = h ? (i.u || 0) - (h.u || 0) : 1; if (d > 0 || (d === 0 && JSON.stringify(i) > JSON.stringify(h))) m.set(i.id, i); }
+      return [...m.values()].filter(i => !(gone[i.id] >= (i.u || 0)));
+    };
+    /* the same subject made on both devices becomes one */
+    const byName = {}, subjects = [];
+    for (const s of join(a.subjects, b.subjects).sort((x, y) => x.id < y.id ? -1 : 1)) {
+      const n = s.name.toLowerCase(), h = byName[n];
+      if (h) { map[s.id] = h.id; if (h.gone && !s.gone) delete h.gone; } else subjects.push(byName[n] = Object.assign({}, s));
+    }
+    const sessions = join(a.sessions, b.sessions).map(x => map[x.sub] ? Object.assign({}, x, { sub: map[x.sub] }) : x).sort((x, y) => x.s - y.s || (x.id < y.id ? -1 : 1));
+    for (const k of new Set([a, b].flatMap(o => Object.keys(o.notes).concat(Object.keys(o.nu))))) {
+      const x = a.nu[k] || 0, y = b.nu[k] || 0, w = x > y ? a : y > x ? b : (a.notes[k] || '') >= (b.notes[k] || '') ? a : b;
+      if (w.notes[k]) notes[k] = w.notes[k]; if (Math.max(x, y) > old) nu[k] = Math.max(x, y);
+    }
+    return { sessions, subjects, exams: join(a.exams, b.exams).sort((x, y) => x.id < y.id ? -1 : 1), notes, gone, nu, map };
+  }
+  /* Same content, whatever the order of keys */
+  const canon = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(n => [n, v[n]])) : v);
   /* Keep only known settings with sensible values. */
   function settings(v, defaults, limits) {
     const out = Object.assign({}, defaults);
@@ -140,6 +167,6 @@
     }
     return out;
   }
-  root.Core = { MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, settings, str };
+  root.Core = { MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof self !== 'undefined' ? self : globalThis);

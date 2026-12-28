@@ -74,12 +74,16 @@ button{transition:transform .16s ease-out}
 #nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));will-change:transform;width:280px;height:68px;border-radius:34px;display:flex;padding:5px}
 #nav button{position:relative;transition:color .2s;flex:1;border-radius:29px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600}
 #nav svg{width:21px}
+#nav.four{width:min(350px,calc(100vw - 24px))}
+.who{display:flex;align-items:center;gap:12px}.who .name{display:block;font-weight:600;font-size:16px}.who>span{flex:1;min-width:0}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff;flex:none}
+.small{min-height:38px;padding:0 14px;font-size:14px;flex:none}
 #nav [aria-current]{color:var(--p2)}
 #nav .pill{left:0;top:5px;width:90px;height:58px;border-radius:29px;background:rgba(255,255,255,.8);box-shadow:inset 1px 1px 1px #fff,0 1px 5px rgba(76,40,130,.14)}
 
 .page{animation:in .16s ease-out}
 @keyframes in{from{opacity:.3}}
-#p-stats,#p-style{display:grid;gap:16px;align-items:start}
+#p-stats,#p-style,#p-friends{display:grid;gap:16px;align-items:start}
 .arrow{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.4)}
 .arrow svg{width:18px}.arrow:disabled{opacity:.3}
 .subs{display:grid;gap:12px;margin-top:12px}
@@ -154,7 +158,6 @@ dialog[open]{transform:none}dialog[open]::backdrop{opacity:1}
 .f-dots .dg svg{width:.5em;height:.7em}.f-dots .cl svg{width:.2em;height:.7em}
 .clk rect{fill:currentColor;stroke:none}
 .clk .dg rect{opacity:0}.clk .dg rect.on{opacity:1}
-.clk .an rect{transition:opacity .16s}
 .f-clean{font-family:Inter;font-weight:600;letter-spacing:-.02em}
 .f-thin{font-family:MThin}.f-round{font-family:MRound}.f-serif{font-family:MSerif;font-feature-settings:"lnum"}
 .f-clean .cl b,.f-thin .cl b,.f-round .cl b{transform:translateY(-.06em)}
@@ -178,7 +181,7 @@ dialog[open]{transform:none}dialog[open]::backdrop{opacity:1}
 @media(min-width:860px){
  #app{max-width:900px}
  #p-timer{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.side{margin:0;align-content:start}
- #p-stats,#p-style{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}
+ #p-stats,#p-style,#p-friends{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}
  dialog{margin:auto;border-radius:36px;transform:translateY(30px);opacity:0;transition-property:transform,opacity,overlay,display}dialog[open]{opacity:1}
  @starting-style{dialog[open]{transform:translateY(30px);opacity:0}}
 }
