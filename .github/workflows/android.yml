@@ -3,8 +3,9 @@ name: Android
 on:
   push:
     paths: ['android/**', '.github/workflows/android.yml']
-    branches-ignore: ['gh-pages']
+    branches-ignore: ['android-build']
   workflow_dispatch:
+concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
 permissions:
   contents: read
 jobs:
@@ -45,3 +46,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'shots-${{ matrix.api }}', path: shots }
+  # Puts the unsigned APKs and the screenshots on the throwaway branch "android-build", where they can be fetched for signing.
+  publish:
+    needs: [build, phone]
+    if: always() && needs.build.result == 'success' && github.ref_name == 'android'
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - run: |
+          cd out && rm -rf apks/phone/debug && echo "$GITHUB_SHA" > commit.txt && git init -q -b android-build && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" android-build
