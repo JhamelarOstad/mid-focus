@@ -1,0 +1,514 @@
+'use strict';
+const $ = s => document.querySelector(s), T = Core.Timer, MIN = Core.MIN;
+const el = (tag, p, ...kids) => {
+  const e = document.createElement(tag);
+  for (const k in p || {}) {
+    if (k === 'on') for (const n in p.on) e.addEventListener(n, p.on[n]);
+    else if (k === 'style' || k.includes('-') || k === 'for' || k === 'list') e.setAttribute(k, p[k]); else e[k] = p[k];
+  }
+  e.append(...kids.flat().filter(k => k != null && k !== false)); return e;
+};
+const svg = d => { const s = document.createElement('template'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return s.content.firstChild; }; /* only ever given the constants below */
+const IC = { play: '<path d="M7.500 4.200v15.600a1 1 0 0 0 1.500.8l12-7.800a1 1 0 0 0 0-1.600l-12-7.800a1 1 0 0 0-1.500.8z"/>', pause: '<rect x="5" y="4" width="5" height="16" rx="1.600"/><rect x="14" y="4" width="5" height="16" rx="1.600"/>', skip: '<path d="m6 5 9 7-9 7zM19 5v14"/>', done: '<path d="m5 12.500 4.500 4.500L19 7"/>', down: '<path d="m7 10 5 5 5-5"/>', left: '<path d="m14 6-6 6 6 6"/>', right: '<path d="m10 6 6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>' };
+
+/* ---------- saved data ---------- */
+const coarse = matchMedia('(pointer:coarse)').matches;
+const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', bloom: 'Bloom', tide: 'Tide', knock: 'Knock' };
+const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED' };
+const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
+const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
+const DEF = { focus: 25, short: 5, long: 15, cycles: 4, autoBreak: false, autoFocus: false, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, lite: false, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80 };
+const LIM = { focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100] };
+const K = 'midfocus.', mem = {};
+let storageOk = true;
+const store = {
+  get(k) { try { const v = localStorage.getItem(K + k); return v == null ? null : JSON.parse(v); } catch (e) { return mem[k] || null; } },
+  set(k, v) {
+    mem[k] = v;
+    try { localStorage.setItem(K + k, JSON.stringify(v)); return true; }
+    catch (e) { if (storageOk) { storageOk = false; toast('This browser isn’t saving your data. Export a backup.', 'Export', exportData, 9000); } return false; }
+  }
+};
+let st, db, tm, days, lastSub;
+const freshDb = () => ({ sessions: [], subjects: [], exams: [], notes: {} });
+function loadDb() {
+  const v = store.get('data');
+  try { db = v ? Core.clean(Object.assign({ app: 'midfocus' }, v), Infinity) : freshDb(); } catch (e) { db = freshDb(); }
+  delete db.settings; days = Core.buildDays(db.sessions);
+}
+function load() {
+  st = Core.settings(store.get('settings'), DEF, LIM); loadDb();
+  lastSub = store.get('subject') || '';
+  const t = store.get('timer');
+  tm = t && typeof t === 'object' && ['pomo', 'watch'].includes(t.mode) && ['focus', 'short', 'long'].includes(t.phase) && [t.at, t.acc, t.len, t.cyc, t.n].every(Number.isFinite) && typeof t.sid === 'string' ? t : T.fresh(st, 'pomo');
+  if (idle()) tm.sub = lastSub;
+}
+/* Another tab may have saved something since: always re-read before changing the history. */
+function editDb(fn) { if (storageOk) loadDb(); fn(db); days = Core.buildDays(db.sessions); store.set('data', db); }
+const saveSt = () => store.set('settings', st);
+const saveTm = () => store.set('timer', tm);
+const idle = () => !tm.run && tm.acc === 0;
+const subj = id => db.subjects.find(s => s.id === id);
+const subName = id => (subj(id) || { name: 'No subject' }).name;
+const subColor = id => (subj(id) || { color: '#8A8290' }).color;
+
+/* today's numbers, with the running piece added on top */
+function allDays(now) {
+  const l = T.live(tm, now); if (!l || db.sessions.some(x => x.id === l.id)) return days;
+  const add = Core.buildDays([l]), out = Object.assign({}, days);
+  for (const k in add) { const a = days[k] || { t: 0, by: {} }, by = Object.assign({}, a.by); for (const s in add[k].by) by[s] = (by[s] || 0) + add[k].by[s]; out[k] = { t: a.t + add[k].t, by }; }
+  return out;
+}
+const dayT = (d, k) => d[k] ? d[k].t : 0;
+
+/* ---------- timer actions ---------- */
+const saveSeg = seg => seg && editDb(d => { if (!d.sessions.some(x => x.id === seg.id)) d.sessions.push(seg); });
+const sidMs = sid => db.sessions.reduce((a, x) => a + (x.sid === sid ? x.e - x.s : 0), 0);
+function start() {
+  if (tm.run) return;
+  unlockAudio(); askPersist();
+  if (idle() && tm.mode === 'pomo') tm.len = st[tm.phase] * MIN;
+  tm = T.start(tm, Date.now()); saveTm(); lastInput = Date.now();
+  if (st.full && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  sync();
+}
+function pause() {
+  if (!tm.run) return;
+  const r = T.pause(tm, Date.now()); tm = r.t; saveTm(); saveSeg(r.seg); leaveBlack(); leaveFull(); sync();
+}
+function setPhase(phase, cyc) { tm = T.fresh(st, tm.mode, phase, cyc); tm.sub = lastSub; saveTm(); }
+/* Stop early. Time already studied is kept, with a way to throw it away. */
+function stopEarly(next) {
+  const wasFocus = tm.phase === 'focus';
+  if (tm.run) { const r = T.pause(tm, Date.now()); tm = r.t; saveSeg(r.seg); }
+  const sid = tm.sid, ms = wasFocus ? sidMs(sid) : 0;
+  if (ms && ms < MIN) dropSid(sid);
+  leaveFull();
+  if (next) setPhase(...T.next(tm, st)); else setPhase(tm.phase, tm.cyc);
+  sync();
+  if (ms >= MIN) { if (tm.mode === 'watch' && next) finishSheet({ sid, ms, watch: true }); else toast(Core.dur(ms) + ' saved.', 'Discard', () => { dropSid(sid); sync(); }); }
+}
+function dropSid(sid) {
+  const gone = db.sessions.filter(x => x.sid === sid), note = db.notes[sid];
+  editDb(d => { d.sessions = d.sessions.filter(x => x.sid !== sid); delete d.notes[sid]; });
+  return () => { editDb(d => { d.sessions.push(...gone.filter(g => !d.sessions.some(x => x.id === g.id))); d.sessions.sort((a, b) => a.s - b.s); if (note) d.notes[sid] = note; }); sync(); };
+}
+/* The countdown reached zero, maybe while the app was asleep or closed. */
+function complete() {
+  const end = T.endAt(tm), late = Date.now() - end, was = tm.phase, sid = tm.sid, r = T.pause(tm, end);
+  const before = Core.streak(days, Core.dayKey(end));
+  saveSeg(r.seg); tm = r.t;
+  const ms = was === 'focus' ? sidMs(sid) : 0, today = Core.dayKey(Date.now()), grew = was === 'focus' && Core.streak(days, today) > before;
+  const [ph, cyc] = T.next(tm, st);
+  setPhase(ph, cyc);
+  const away = late > 90000;
+  /* Never start a focus on its own while nobody is there: that would count time nobody studied. */
+  const auto = ph === 'focus' ? st.autoFocus && !away : st.autoBreak;
+  if (!away) ring();
+  if (auto) {
+    tm = T.start(tm, end); saveTm();
+    if (Date.now() >= T.endAt(tm)) return complete();
+    if (was === 'focus') toast('Focus done.', 'Add note', () => noteSheet(sid)); else toast('Break’s over. Focus started.');
+  } else { leaveBlack(); leaveFull(); if (was === 'focus') finishSheet({ sid, ms, away, grew }); else if (!sheetOpen()) breakOver(away); else toast('Break’s over.'); }
+  sync();
+}
+function setMode(m) {
+  if (m === tm.mode) return;
+  const go = () => { tm = T.fresh(st, m); tm.sub = lastSub; saveTm(); sync(); };
+  if (idle()) return go();
+  stopEarly(false); go();
+}
+function setSubject(id) {
+  lastSub = id; store.set('subject', id);
+  if (tm.sub !== id) {
+    if (tm.run) { const now = Date.now(), r = T.pause(tm, now); saveSeg(r.seg); tm = T.start(r.t, now); }
+    tm.sub = id; saveTm();
+  }
+  sync();
+}
+
+/* ---------- ring ---------- */
+const audio = new Audio(), ringUrl = {}; let unlocked = false, stopTimer = 0;
+async function ringSrc(name) {
+  /* held in memory, so it plays offline and at once */
+  if (!ringUrl[name]) ringUrl[name] = fetch('rings/' + name + '.mp3').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))).catch(() => { delete ringUrl[name]; return 'rings/' + name + '.mp3'; });
+  return ringUrl[name];
+}
+async function unlockAudio() {
+  const src = await ringSrc(st.ring); if (unlocked || !audio.paused) return;
+  unlocked = true; audio.src = src; audio.muted = true;
+  try { await audio.play(); if (audio.muted) audio.pause(); } catch (e) { unlocked = false; }
+}
+async function ring(name, test) {
+  const src = await ringSrc(name || st.ring);
+  if (audio.src !== src) audio.src = src;
+  audio.muted = false; audio.volume = st.vol / 100; audio.currentTime = 0;
+  if (st.vol) audio.play().catch(() => {});
+  if (!test && st.vibrate && navigator.vibrate) try { navigator.vibrate([220, 140, 220]); } catch (e) {}
+}
+const hush = () => { if (!audio.muted) audio.pause(); };
+
+/* ---------- screen on, full screen, black screen ---------- */
+let lock = null, lockBusy = false, lockTold = false, black = false, lastInput = Date.now(), shiftAt = 0, enterAt = 0, previewing = false;
+async function keepAwake() {
+  const want = (tm.run || black) && st.awake && !document.hidden && 'wakeLock' in navigator;
+  if (!want) { if (lock) { const l = lock; lock = null; l.release().catch(() => {}); } return; }
+  if (lock || lockBusy) return;
+  lockBusy = true;
+  try { const l = await navigator.wakeLock.request('screen'); lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); }
+  catch (e) { if (!lockTold) { lockTold = true; toast('Your device won’t keep the screen on. Battery saver may be on.'); } }
+  lockBusy = false;
+  if (!((tm.run || black) && st.awake)) keepAwake();
+}
+const leaveFull = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+let battery = null;
+if (navigator.getBattery) navigator.getBattery().then(b => { battery = b; }).catch(() => {});
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const lowBat = () => !!battery && !battery.charging && battery.level <= .15;
+const fxNow = () => calm.matches || lowBat() ? 'none' : st.fx;
+function enterBlack(preview) {
+  if (black) return;
+  black = true; previewing = !!preview; enterAt = Date.now(); $('#black').hidden = false; document.body.classList.add('isblack');
+  $('meta[name=theme-color]').content = '#000000'; $('#fxpv') && Effects.stop();
+  shift(); draw(); Effects.start($('#fx'), fxNow()); keepAwake();
+}
+function leaveBlack() {
+  if (!black) return;
+  black = false; Effects.stop(); $('#black').hidden = true; document.body.classList.remove('isblack');
+  $('meta[name=theme-color]').content = '#E5DED4'; lastInput = Date.now(); sync(); startPreview();
+}
+/* Moves the time a little every minute so no pixel stays lit in one place. */
+function shift() {
+  shiftAt = Date.now(); const n = Math.floor(shiftAt / 60000) % 60, a = n * 2.4;
+  $('#bclock').style.transform = `translate(${(Math.cos(a) * Math.min(14, innerWidth * .035)).toFixed(1)}px,${(Math.sin(a * 1.7) * Math.min(46, innerHeight * .06)).toFixed(1)}px)`;
+}
+const typing = () => { const a = document.activeElement; return a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'range'; };
+let mx = null;
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input']) addEventListener(ev, () => { lastInput = Date.now(); hush(); }, { passive: true, capture: true });
+addEventListener('scroll', () => { lastInput = Date.now(); }, { passive: true, capture: true });
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  if (!black) { mx = null; if (e.movementX || e.movementY) lastInput = Date.now(); return; }
+  if (Date.now() - enterAt < 600) return;
+  if (!mx) mx = [e.clientX, e.clientY]; else if (Math.hypot(e.clientX - mx[0], e.clientY - mx[1]) > 12) { mx = null; leaveBlack(); }
+}, { passive: true });
+$('#black').addEventListener('click', leaveBlack);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && black) leaveBlack(); });
+addEventListener('resize', () => { if (black) { shift(); Effects.start($('#fx'), fxNow()); } else startPreview(); });
+
+/* ---------- drawing ---------- */
+const clk = new Clock($('#clock')), bclk = new Clock($('#bclock'));
+let page = 'timer', tickTimer = 0, shownDay = '';
+const face = now => tm.mode === 'watch' ? Core.clock(T.elapsed(tm, now), true) : Core.clock(T.left(tm, now));
+function put(e, s) { if (e.textContent !== s) e.textContent = s; }
+function draw() {
+  const now = Date.now(), text = face(now);
+  if (black) { bclk.set(text, st.font, st.anim); if (now - shiftAt >= 60000) shift(); }
+  else {
+    clk.set(text, st.font, st.anim);
+    const goal = st.goal * MIN, d = allDays(now), k = Core.dayKey(now), t = dayT(d, k);
+    $('#bar i').style.transform = `scaleX(${tm.mode === 'watch' ? (goal ? Math.min(1, t / goal) : 0) : T.elapsed(tm, now) / tm.len || 0})`;
+    if (page === 'timer') drawSide(d, k, t, goal);
+    if (shownDay !== k) { shownDay = k; if (page === 'stats') statsPage(); examLine(); }
+  }
+  const title = tm.run ? text + (tm.phase === 'focus' ? ' Focus' : ' Break') : 'Just a Mid Focus App';
+  if (document.title !== title) document.title = title;
+}
+let sideKey = '';
+const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const barsOf = (keys, d, today) => { const max = Math.max(MIN * 30, ...keys.map(k => dayT(d, k))); return keys.map(k => [k, Math.round(dayT(d, k) / max * 100), k === today]); };
+function drawSide(d, k, t, goal) {
+  const keys = Core.weekKeys(k, st.week, 0), wk = keys.reduce((a, x) => a + dayT(d, x), 0), s = Core.streak(d, k);
+  const key = [k, Core.dur(t), Core.dur(wk), s, goal, st.week, goal && Math.floor(t / goal * 60)].join(); if (key === sideKey) return; sideKey = key;
+  put($('#today strong'), Core.dur(t)); put($('#streak strong'), s + (s === 1 ? ' day' : ' days'));
+  $('#today .ring').replaceChildren(...(goal ? [goalRing(t / goal)] : []));
+  $('#today').setAttribute('aria-label', 'Today ' + Core.dur(t) + (goal ? ', goal ' + Core.dur(goal) : ''));
+  $('#week').replaceChildren(el('div', { className: 'row' }, el('h3', {}, 'This week'), el('b', {}, Core.dur(wk))),
+    el('div', { className: 'bars' }, barsOf(keys, d, k).map(([q, h, now]) => el('div', { className: now ? 'now' : '' }, el('div', { className: 'col' }, el('i', { style: `height:${h}%` })), DN[Core.keyDate(q).getDay()][0]))));
+}
+function goalRing(f) {
+  const g = svg('<circle cx="12" cy="12" r="9.200" stroke="rgba(124,58,237,.2)"/><circle cx="12" cy="12" r="9.200" stroke="#7C3AED"/>'), c = g.lastChild, L = 57.8;
+  c.setAttribute('stroke-dasharray', `${Math.min(1, f) * L} ${L + 9}`); if (f <= 0) c.remove(); g.style.strokeWidth = 3.2; return g;
+}
+function examLine() {
+  const today = Core.dayKey(Date.now()), x = db.exams.filter(e => e.day >= today).sort((a, b) => a.day < b.day ? -1 : 1)[0], b = $('#exam');
+  b.hidden = !x; if (x) { const n = Core.daysBetween(today, x.day); put(b, x.name + (n ? ` in ${n} day${n > 1 ? 's' : ''}` : ' is today')); }
+}
+/* Everything that changes on an action rather than every second. */
+function sync() {
+  const r = document.documentElement, watch = tm.mode === 'watch';
+  r.style.setProperty('--tc', Core.onGlass(st.color)); r.style.setProperty('--tb', Core.onBlack(st.color)); r.style.setProperty('--dim', st.bright / 100);
+  r.classList.toggle('shadow', st.shadow); r.classList.toggle('glow', st.glow); r.classList.toggle('lite', st.lite);
+  for (const b of $('#mode').children) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
+  $('#subject').replaceChildren(el('i', { className: 'dot', style: 'background:' + subColor(tm.sub) }), el('span', {}, tm.sub ? subName(tm.sub) : 'Choose a subject'), svg(IC.down));
+  const play = $('#play'); if (play.dataset.r !== String(tm.run)) { play.dataset.r = tm.run; play.replaceChildren(svg(tm.run ? IC.pause : IC.play)); play.setAttribute('aria-label', tm.run ? 'Pause' : 'Start'); }
+  $('#skip').replaceChildren(svg(watch ? IC.done : IC.skip)); $('#skip').setAttribute('aria-label', watch ? 'Finish' : 'Skip');
+  $('#reset').style.opacity = $('#skip').style.opacity = watch && idle() ? .45 : 1;
+  put($('#phase'), watch ? (st.goal ? 'Daily goal' : 'Stopwatch') : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase]);
+  put($('#cycle'), watch ? (st.goal ? Core.dur(st.goal * MIN) : '') : `Cycle ${Math.min(st.cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${st.cycles}`);
+  $('#bar').style.visibility = watch && !st.goal ? 'hidden' : '';
+  examLine(); sideKey = ''; draw(); if (page === 'stats') statsPage(); keepAwake(); schedule();
+}
+/* One wake-up a second, lined up with the moment the digits change. */
+const worker = (() => { try { const w = new Worker(URL.createObjectURL(new Blob(['let t;onmessage=e=>{clearTimeout(t);if(e.data>=0)t=setTimeout(()=>postMessage(0),Math.min(e.data,2e9))}'], { type: 'text/javascript' }))); w.onmessage = tick; return w; } catch (e) { return null; } })();
+function schedule() {
+  clearTimeout(tickTimer);
+  if (worker) worker.postMessage(tm.run && tm.mode === 'pomo' ? Math.max(0, T.endAt(tm) - Date.now()) + 5 : -1);
+  if (!tm.run) { if (!document.hidden) tickTimer = setTimeout(tick, 30000); return; }
+  const e = T.elapsed(tm, Date.now()), on = tm.mode === 'watch' ? 1000 - e % 1000 : (tm.len - e) % 1000 || 1000;
+  tickTimer = setTimeout(tick, on + 8);
+}
+function tick() {
+  if (tm.run && Date.now() >= T.endAt(tm)) return complete();
+  draw();
+  if (!black && tm.run && st.black && !document.hidden && document.hasFocus() && !sheetOpen() && !typing() && Date.now() - lastInput >= (page === 'timer' ? st.black : Math.max(30, st.black)) * 1000) enterBlack();
+  if (black && lowBat() && Effects.running()) Effects.stop();
+  schedule();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (onShut) onShut(); Effects.stop(); schedule(); return; }
+  lastInput = Date.now(); if (black) Effects.start($('#fx'), fxNow()); else startPreview();
+  keepAwake(); tick();
+});
+addEventListener('pageshow', e => { if (e.persisted) { load(); sync(); tick(); } });
+addEventListener('storage', e => { if (!e.key || e.key.startsWith(K)) { load(); sync(); tick(); } });
+
+/* ---------- toast and sheets ---------- */
+let toastT = 0;
+function toast(msg, act, fn, ms) {
+  const t = $('#toast'), hide = () => { t.classList.remove('show'); setTimeout(() => { if (!t.classList.contains('show')) try { t.hidePopover(); } catch (e) {} }, 300); };
+  clearTimeout(toastT); t.replaceChildren(el('span', {}, msg), act ? el('button', { onclick() { hide(); fn(); } }, act) : '');
+  try { t.hidePopover(); } catch (e) {} try { t.showPopover(); } catch (e) {}
+  requestAnimationFrame(() => t.classList.add('show')); toastT = setTimeout(hide, ms || (act ? 7000 : 3800));
+}
+const dlg = $('#sheet'); let onShut = null;
+const sheetOpen = () => dlg.open;
+function sheet(title, kids, shut) {
+  const old = onShut; onShut = null; if (old) old();
+  dlg.firstElementChild.replaceChildren(el('div', { className: 'row' }, el('h2', { tabIndex: -1, autofocus: true, style: 'outline:0' }, title), el('button', { className: 'x', 'aria-label': 'Close', onclick: closeSheet }, svg(IC.x))), ...kids.flat().filter(Boolean));
+  dlg.setAttribute('aria-label', title); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; onShut = shut || null;
+}
+/* The browser sends its own close event a frame late, so what was typed is saved here first. */
+const shutNow = () => { const f = onShut; onShut = null; lastInput = Date.now(); if (f) f(); };
+const closeSheet = () => { dlg.close(); shutNow(); };
+dlg.addEventListener('close', () => { if (!dlg.open) shutNow(); });
+dlg.addEventListener('click', e => { if (e.target === dlg) closeSheet(); });
+const btn = (t, fn, c) => el('button', { className: 'btn ' + (c || ''), onclick: fn }, t);
+
+const saveNote = (sid, v) => { v = Core.str(v, 140); if ((db.notes[sid] || '') !== v) { editDb(d => { if (v) d.notes[sid] = v; else delete d.notes[sid]; }); if (page === 'stats') statsPage(); } };
+const noteField = sid => el('input', { className: 'field', maxLength: 140, placeholder: 'What did you work on?', value: db.notes[sid] || '', 'aria-label': 'Session note', enterKeyHint: 'done', on: { keydown(e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); saveNote(sid, this.value); } } } });
+function noteSheet(sid) { const f = noteField(sid); sheet('Session note', [f, btn('Save', closeSheet, 'pri')], () => saveNote(sid, f.value)); }
+function finishSheet({ sid, ms, away, grew, watch }) {
+  const f = noteField(sid), d = allDays(Date.now()), k = Core.dayKey(Date.now()), t = dayT(d, k), s = Core.streak(d, k);
+  const seg = db.sessions.find(x => x.sid === sid), goal = st.goal * MIN;
+  sheet(away ? 'Finished while you were away.' : watch ? 'Nice work.' : 'Focus done.', [
+    el('p', {}, `${Core.dur(ms)}${seg && seg.sub ? ' of ' + subName(seg.sub) : ''}. ${Core.dur(t)} today${goal ? (t >= goal ? ', goal reached' : ` of ${Core.dur(goal)}`) : ''}.`),
+    grew && el('p', { style: 'color:var(--p2);font-weight:600' }, s === 1 ? 'Day 1 of a new streak.' : `Day ${s} of your streak.`),
+    f, watch ? btn('Done', closeSheet, 'pri') : el('div', { className: 'btns' }, btn('Not now', closeSheet), btn(tm.phase === 'long' ? 'Start long break' : 'Start break', () => { closeSheet(); start(); }, 'pri'))
+  ], () => saveNote(sid, f.value));
+}
+const breakOver = away => sheet(away ? 'Your break has ended.' : 'Break’s over.', [el('p', {}, 'Ready for the next one?'), el('div', { className: 'btns' }, btn('Not now', closeSheet), btn('Start focus', () => { closeSheet(); start(); }, 'pri'))]);
+
+/* subjects */
+const PAL = ['#7C3AED', '#2F6FEB', '#0E9BB3', '#17915A', '#D28A00', '#DB5A1F', '#D6336C', '#8A5A3C'];
+const SUGGEST = ['Physics', 'Chemistry', 'Higher Math', 'Biology', 'Bangla', 'English', 'ICT'];
+function addSubject(name) {
+  name = Core.str(name, 30); if (!name) return null;
+  let s = db.subjects.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (s) { const id = s.id; if (s.gone) editDb(d => { delete d.subjects.find(x => x.id === id).gone; }); return id; }
+  s = { id: Core.newId(), name, color: PAL[db.subjects.length % PAL.length] }; editDb(d => d.subjects.push(s)); return s.id;
+}
+/* pick(id) is called with the choice; without it the choice goes to the timer */
+function subjectSheet(pick, current) {
+  const choose = id => { if (pick) pick(id); else { setSubject(id); closeSheet(); } }, cur = pick ? current : tm.sub;
+  const live = db.subjects.filter(s => !s.gone), left = SUGGEST.filter(n => !live.some(s => s.name.toLowerCase() === n.toLowerCase()));
+  const f = el('input', { className: 'field', maxLength: 30, placeholder: 'New subject', 'aria-label': 'New subject', enterKeyHint: 'done', on: { keydown(e) { if (e.key === 'Enter') add(); } } });
+  const add = () => { const id = addSubject(f.value); if (id) choose(id); };
+  const row = (id, name) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': cur === id, onclick: () => choose(id) }, el('i', { className: 'dot', style: 'background:' + subColor(id) }), el('span', { className: 'name', style: 'display:block' }, name), cur === id && svg(IC.done)), id && !pick && el('button', { className: 'play', onclick: () => editSubject(id) }, 'Edit'));
+  sheet('Subject', [el('div', { className: 'box' }, live.map(s => row(s.id, s.name)), row('', 'No subject')),
+    left.length > 0 && el('div', { className: 'chips' }, left.map(n => el('button', { className: 'chip', onclick: () => choose(addSubject(n)) }, '+ ' + n))),
+    el('div', { className: 'btns', style: 'flex-wrap:nowrap' }, f, el('button', { className: 'btn pri', style: 'flex:none', onclick: add }, 'Add'))]);
+  for (const s of dlg.querySelectorAll('.pick svg')) s.style.width = '18px';
+}
+function editSubject(id) {
+  const s = subj(id), f = el('input', { className: 'field', maxLength: 30, value: s.name, 'aria-label': 'Name' }); let color = s.color, dead = false;
+  const sw = el('div', { className: 'sws' }, PAL.map(c => el('button', { className: 'sw', style: 'background:' + c, 'aria-label': c, 'aria-pressed': c === color, onclick() { color = c; for (const b of sw.children) b.setAttribute('aria-pressed', b === this); } })));
+  const save = () => { if (dead) return; const n = Core.str(f.value, 30); editDb(d => { const x = d.subjects.find(y => y.id === id); if (x) { if (n) x.name = n; x.color = color; } }); sync(); };
+  sheet('Edit subject', [f, sw, el('div', { className: 'btns' }, btn('Remove', () => { dead = true; editDb(d => { const x = d.subjects.find(y => y.id === id); if (x) x.gone = 1; }); if (tm.sub === id || lastSub === id) setSubject(''); closeSheet(); sync(); toast('Removed. Past sessions keep their subject.', 'Undo', () => { editDb(d => { delete d.subjects.find(y => y.id === id).gone; }); sync(); }); }, 'bad'), btn('Save', closeSheet, 'pri'))], save);
+}
+
+/* exams */
+function examSheet() {
+  const today = Core.dayKey(Date.now()), n = el('input', { className: 'field', maxLength: 40, placeholder: 'Exam name', 'aria-label': 'Exam name' }), d = el('input', { className: 'field', type: 'date', min: today, 'aria-label': 'Exam date' });
+  const list = db.exams.slice().sort((a, b) => a.day < b.day ? -1 : 1);
+  const redo = () => { sync(); examSheet(); };
+  sheet('Exam countdown', [list.length > 0 && el('div', { className: 'box list' }, list.map(x => { const k = Core.daysBetween(today, x.day); return el('div', { className: 'row' }, el('span', { style: 'min-width:0' }, el('b', { style: 'overflow-wrap:anywhere' }, x.name), el('div', { className: 'sub' }, `${niceDay(x.day, true)}, ${k > 0 ? k + (k === 1 ? ' day left' : ' days left') : k ? 'finished' : 'today'}`)), el('button', { className: 'x', 'aria-label': 'Remove ' + x.name, onclick() { editDb(q => { q.exams = q.exams.filter(e => e.id !== x.id); }); redo(); toast('Exam removed.', 'Undo', () => { editDb(q => q.exams.push(x)); sync(); if (sheetOpen()) examSheet(); }); } }, svg(IC.x))); })),
+    n, d, btn('Add exam', () => { const name = Core.str(n.value, 40) || 'Exam'; if (!d.value) return toast('Pick a date first.'); editDb(q => q.exams.push({ id: Core.newId(), name, day: d.value })); redo(); }, 'pri')]);
+}
+const niceDay = (k, year) => Core.keyDate(k).toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short' }, year ? { year: 'numeric' } : {}));
+
+/* ---------- stats ---------- */
+let wkOff = 0, selDay = '', range = 'week', showN = 12;
+function statsPage() {
+  const now = Date.now(), d = allDays(now), today = Core.dayKey(now), keys = Core.weekKeys(today, st.week, wkOff), total = keys.reduce((a, k) => a + dayT(d, k), 0), goal = st.goal * MIN;
+  const first = Object.keys(d).sort()[0] || today, sel = keys.includes(selDay) ? selDay : '';
+  const wname = wkOff === 0 ? 'This week' : wkOff === -1 ? 'Last week' : niceDay(keys[0]) + ' – ' + niceDay(keys[6]);
+  const month = today.slice(0, 7), inR = k => range === 'week' ? keys.includes(k) : range === 'month' ? k.startsWith(month) : true, by = {};
+  for (const k in d) if (inR(k)) for (const s in d[k].by) by[s] = (by[s] || 0) + d[k].by[s];
+  const subs = Object.entries(by).sort((a, b) => b[1] - a[1]), top = subs.length ? subs[0][1] : 1, sum = subs.reduce((a, s) => a + s[1], 0);
+  const groups = {}; for (const x of db.sessions) { const g = groups[x.sid] || (groups[x.sid] = { sid: x.sid, s: x.s, e: x.e, ms: 0, sub: x.sub }); g.s = Math.min(g.s, x.s); if (x.e >= g.e) { g.e = x.e; g.sub = x.sub; } g.ms += x.e - x.s; }
+  const all = Object.values(groups).filter(g => g.sid !== tm.sid || idle()).filter(g => !sel || Core.dayKey(g.s) === sel || Core.dayKey(g.e - 1) === sel).sort((a, b) => b.s - a.s);
+  const past = Object.keys(d).length, exam = db.exams.filter(e => e.day >= today).sort((a, b) => a.day < b.day ? -1 : 1)[0], xn = exam && Core.daysBetween(today, exam.day);
+  const hm = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('#p-stats').replaceChildren(
+    el('section', { className: 'g card big3' }, el('div', {}, el('h3', {}, 'Today'), el('strong', {}, Core.dur(dayT(d, today))), goal ? el('span', { className: 'sub' }, 'of ' + Core.dur(goal)) : ''), el('div', {}, el('h3', {}, 'Streak'), el('strong', {}, Core.streak(d, today) + ' d'), el('span', { className: 'sub' }, 'best ' + Core.bestStreak(d) + ' d')), el('div', {}, el('h3', {}, 'All time'), el('strong', {}, Core.dur(Object.values(d).reduce((a, x) => a + x.t, 0))), el('span', { className: 'sub' }, past + (past === 1 ? ' day' : ' days')))),
+    el('section', { className: 'g card' }, el('div', { className: 'row' }, el('button', { className: 'arrow', 'aria-label': 'Week before', disabled: keys[0] <= first, onclick() { wkOff--; selDay = ''; statsPage(); } }, svg(IC.left)), el('div', { style: 'text-align:center' }, el('h3', {}, sel ? `${DN[Core.keyDate(sel).getDay()]}, ${niceDay(sel)}` : wname), el('b', { style: 'font-size:20px' }, Core.dur(sel ? dayT(d, sel) : total))), el('button', { className: 'arrow', 'aria-label': 'Week after', disabled: wkOff >= 0, onclick() { wkOff++; selDay = ''; statsPage(); } }, svg(IC.right))),
+      el('div', { className: 'bars tall' }, barsOf(keys, d, today).map(([q, h, now]) => el('button', { className: now && !sel ? 'now' : '', 'aria-pressed': sel === q, 'aria-label': DN[Core.keyDate(q).getDay()] + ' ' + Core.dur(dayT(d, q)), onclick() { selDay = sel === q ? '' : q; statsPage(); } }, el('div', { className: 'col' }, el('i', { style: `height:${h}%` })), DN[Core.keyDate(q).getDay()][0]))),
+      el('button', { className: 'btn', style: 'width:100%;margin-top:14px', onclick: shareSheet }, 'Share this week')),
+    el('section', { className: 'g card' }, el('div', { className: 'row' }, el('h3', {}, 'By subject'), el('b', {}, Core.dur(sum))), el('div', { className: 'chips' }, [['week', wkOff ? 'That week' : 'Week'], ['month', 'Month'], ['all', 'All time']].map(([v, n]) => el('button', { className: 'chip', 'aria-pressed': range === v, onclick() { range = v; statsPage(); } }, n))),
+      el('div', { className: 'subs' }, subs.length ? subs.map(([id, ms]) => el('div', {}, el('div', { className: 'row' }, el('span', { className: 'name' }, subName(id)), el('b', {}, Core.dur(ms))), el('div', { className: 'line' }, el('i', { style: `width:${ms / top * 100}%;background:${subColor(id)}` })))) : el('p', { className: 'sub' }, 'Nothing here yet.'))),
+    el('button', { className: 'g card row', onclick: examSheet }, el('span', { style: 'min-width:0' }, el('h3', {}, 'Exam countdown'), el('b', { style: 'font-size:18px;overflow-wrap:anywhere' }, exam ? exam.name : 'Add your exam')), exam ? el('b', { style: 'font-size:25px;letter-spacing:-.03em;white-space:nowrap' }, xn ? xn + (xn === 1 ? ' day' : ' days') : 'Today') : ''),
+    el('section', { className: 'g card' }, el('h3', {}, sel ? 'Sessions that day' : 'Sessions'), el('div', { className: 'list' }, all.length ? all.slice(0, showN).map(g => el('button', { onclick: () => editSession(g) }, el('div', { className: 'row' }, el('span', { className: 'name' }, el('i', { className: 'dot', style: 'background:' + subColor(g.sub) }), el('span', { className: 'name', style: 'display:block' }, subName(g.sub))), el('b', {}, Core.dur(g.ms))), el('div', { className: 'sub' }, `${niceDay(Core.dayKey(g.s))}, ${hm(g.s)} – ${hm(g.e)}`), db.notes[g.sid] && el('div', { style: 'overflow-wrap:anywhere' }, db.notes[g.sid]))) : el('p', { className: 'sub' }, 'Your finished sessions show up here.')), all.length > showN && el('button', { className: 'btn', style: 'width:100%', onclick() { showN += 30; statsPage(); } }, 'Show more'))
+  );
+}
+function editSession(g) {
+  const f = noteField(g.sid), was = Math.max(1, Math.round(g.ms / MIN)); let m = was, sub = g.sub, dead = false;
+  const sb = el('button', { className: 'set', onclick() { subjectSheet(id => { sub = id; apply(); const n = Object.assign({}, g, { sub, ms: sidMs(g.sid) }); editSession(n); }, sub); } }, 'Subject', el('b', {}, subName(sub)));
+  function apply() {
+    if (dead) return; saveNote(g.sid, f.value);
+    if (sub === g.sub && m === was) return;
+    editDb(d => {
+      if (sub !== g.sub) for (const x of d.sessions) if (x.sid === g.sid) x.sub = sub;
+      if (m < was) { let over = d.sessions.reduce((a, x) => a + (x.sid === g.sid ? x.e - x.s : 0), 0) - m * MIN; for (let i = d.sessions.length - 1; i >= 0 && over > 0; i--) { const x = d.sessions[i]; if (x.sid !== g.sid) continue; const c = Math.min(over, x.e - x.s); x.e -= c; over -= c; if (x.e <= x.s) d.sessions.splice(i, 1); } }
+    }); sync();
+  }
+  sheet('Session', [f, el('div', { className: 'box' }, sb, el('div', { className: 'set' }, el('span', {}, 'Minutes', el('span', { className: 'sub' }, 'Shorten it if you left it running.')), stepper(m, 1, was, 1, v => { m = v; }))),
+    el('div', { className: 'btns' }, btn('Delete', () => { dead = true; const undo = dropSid(g.sid); closeSheet(); sync(); toast('Session deleted.', 'Undo', undo); }, 'bad'), btn('Save', closeSheet, 'pri'))], apply);
+}
+function shareSheet() {
+  const d = allDays(Date.now()), today = Core.dayKey(Date.now()), keys = Core.weekKeys(today, st.week, wkOff), by = {}; let withSubs = true, cv;
+  for (const k of keys) if (d[k]) for (const s in d[k].by) by[s] = (by[s] || 0) + d[k].by[s];
+  const n = Core.streak(d, today), img = el('img', { className: 'share', alt: 'Weekly share card' });
+  const make = async () => {
+    try { await Promise.all([500, 600, 700].map(w => document.fonts.load(w + ' 40px Inter'))); } catch (e) {}
+    cv = ShareCard({ range: `${niceDay(keys[0])} – ${niceDay(keys[6], true)}`, total: Core.dur(keys.reduce((a, k) => a + dayT(d, k), 0)), streak: n + (n === 1 ? ' day' : ' days'), best: Core.dur(Math.max(...keys.map(k => dayT(d, k)))), bars: keys.map(k => ({ l: DN[Core.keyDate(k).getDay()][0], ms: dayT(d, k) })), subs: withSubs ? Object.entries(by).sort((a, b) => b[1] - a[1]).map(([id, ms]) => ({ name: subName(id), color: subColor(id), t: Core.dur(ms) })) : [] });
+    img.src = cv.toDataURL('image/png');
+  };
+  const file = () => { const b = atob(cv.toDataURL('image/png').split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new File([a], 'my-week-of-focus.png', { type: 'image/png' }); };
+  const can = navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] });
+  sheet('Share this week', [img, el('div', { className: 'box' }, toggle('Show subjects', '', withSubs, v => { withSubs = v; make(); })), el('div', { className: 'btns' }, btn('Save image', () => download(file()), can ? '' : 'pri'), can && btn('Share', () => navigator.share({ files: [file()] }).catch(() => {}), 'pri'))]);
+  make();
+}
+function download(f) { const u = URL.createObjectURL(f), a = el('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); }
+
+/* ---------- controls ---------- */
+const toggle = (name, hint, v, fn) => el('label', { className: 'set' }, el('span', {}, name, hint && el('span', { className: 'sub' }, hint)), el('input', { type: 'checkbox', checked: v, onchange() { fn(this.checked); } }));
+function stepper(v, lo, hi, by, fn) {
+  const i = el('input', { type: 'number', inputMode: 'numeric', min: lo, max: hi, value: v, 'aria-label': 'Value', onchange() { go(+this.value || lo); } });
+  const go = n => { v = Math.max(lo, Math.min(hi, Math.round(n))); i.value = v; fn(v); };
+  const jump = s => () => go(by === 1 ? v + s : s > 0 ? (Math.floor(v / by) + 1) * by : (Math.ceil(v / by) - 1) * by);
+  return el('span', { className: 'step' }, el('button', { type: 'button', 'aria-label': 'Less', onclick: jump(-1) }, '−'), i, el('button', { type: 'button', 'aria-label': 'More', onclick: jump(1) }, '+'));
+}
+const setRow = (name, hint, ctl) => el('div', { className: 'set' }, el('span', {}, name, hint && el('span', { className: 'sub' }, hint)), ctl);
+const choice = (opts, v, fn, label) => { const s = el('select', { 'aria-label': label, onchange() { fn(this.value); } }, Object.entries(opts).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s; };
+const put1 = (k, v) => { st[k] = v; saveSt(); if (['focus', 'short', 'long'].includes(k) && idle() && tm.mode === 'pomo') { tm.len = st[tm.phase] * MIN; saveTm(); } sync(); };
+const lengths = () => {
+  const box = el('div', { className: 'box' }), fill = () => box.replaceChildren(setRow('Focus', 'Minutes', stepper(st.focus, 1, 180, 5, v => put1('focus', v))), setRow('Break', '', stepper(st.short, 1, 60, 1, v => put1('short', v))), setRow('Long break', '', stepper(st.long, 1, 90, 5, v => put1('long', v))), setRow('Cycles before a long break', '', stepper(st.cycles, 1, 10, 1, v => put1('cycles', v))));
+  fill(); return [el('div', { className: 'chips', style: 'margin:0' }, [[25, 5, 15], [50, 10, 20], [90, 15, 30]].map(p => el('button', { className: 'chip', onclick() { put1('focus', p[0]); put1('short', p[1]); put1('long', p[2]); fill(); } }, p[0] + ' / ' + p[1]))), box];
+};
+const lenHint = () => !idle() && tm.mode === 'pomo' && el('p', { className: 'sub' }, 'New lengths start from the next round.');
+function lengthSheet() { sheet('Timer lengths', [lengths(), lenHint(), btn('Done', closeSheet, 'pri')]); }
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+const standalone = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function settingsSheet() {
+  const H = t => el('h3', { style: 'margin-top:8px' }, t), imp = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange() { if (this.files[0]) importData(this.files[0]); this.value = ''; } });
+  const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, 'To install, open your browser’s menu and choose Install app or Add to Home screen.');
+  sheet('Settings', [install, H('Timer'), lengths(), lenHint(),
+    el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', '', st.autoFocus, v => put1('autoFocus', v))),
+    H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
+    el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', '', st.vibrate, v => put1('vibrate', v)) : null),
+    el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
+    H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen while running', '', st.full, v => put1('full', v)) : null, toggle('Lighter glass', 'For slower phones', st.lite, v => put1('lite', v))),
+    H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
+    H('Your data'), el('p', { className: 'sub' }, 'Everything stays on this device. Clearing your browser’s data erases it, so export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
+    H('About'), el('p', { className: 'sub' }, 'Just a Mid Focus App, by JhOst. Free, no ads, no sign-in.'), el('p', { className: 'sub' }, 'The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display and DSEG, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
+  ]);
+}
+function exportData() {
+  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, settings: st };
+  download(new File([JSON.stringify(o)], `mid-focus-${Core.dayKey(Date.now())}.json`, { type: 'application/json' })); toast('Backup saved to your downloads.');
+}
+async function importData(f) {
+  try {
+    if (f.size > 3e7) throw 0;
+    const c = Core.clean(JSON.parse(await f.text()), Date.now()), before = db.sessions.length, empty = !before && !db.subjects.length;
+    editDb(d => Object.assign(d, Core.merge(d, c)));
+    if (empty && c.settings) { st = Core.settings(c.settings, DEF, LIM); saveSt(); if (idle()) setPhase('focus', 0); }
+    const n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n ? 'Backup added.' : 'Nothing new in that backup.');
+  } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
+}
+function eraseSheet() {
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { for (const k of ['data', 'settings', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+}
+
+/* ---------- style page ---------- */
+let pv = null;
+function startPreview() { const c = $('#fxpv'); if (c && page === 'style' && !black && !document.hidden) Effects.start(c, fxNow()); }
+function stylePage() {
+  const box = el('div'), S = (k, v) => { put1(k, v); stylePage(); };
+  const custom = !Object.values(COLORS).includes(st.color);
+  const old = $('#fxpv'), pvEl = old ? old.parentNode : el('div', { className: 'pv' }, el('canvas', { id: 'fxpv' }), el('div', {}, box));
+  if (!old) pv = new Clock(box);
+  pv.set('24:59', st.font, false);
+  const y = scrollY, foc = document.activeElement && document.activeElement.dataset.k;
+  const why = st.fx !== 'none' && (calm.matches ? 'Your device asks for less motion, so effects are off.' : lowBat() ? 'Battery is low, so effects are resting.' : '');
+  $('#p-style').replaceChildren(el('div', { className: 'wide' }, pvEl),
+    el('section', { className: 'g card' }, el('h3', {}, 'Font'), el('div', { className: 'fonts' }, Object.entries(FONTS).map(([k, n]) => { const c = el('span'), b = el('button', { 'data-k': 'f' + k, 'aria-pressed': st.font === k, onclick: () => S('font', k) }, el('div', { className: 'bx' }, c), n); new Clock(c).set('24:59', k, false); c.style.setProperty('--tc', '#1D1D1F'); return b; }))),
+    el('section', { className: 'g card' }, el('h3', {}, 'Colour'), el('div', { className: 'sws' }, Object.entries(COLORS).map(([n, c]) => el('button', { className: 'sw', 'data-k': 'c' + n, style: 'background:' + c, 'aria-label': n, 'aria-pressed': st.color === c, onclick: () => S('color', c) })),
+      el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Colours are darkened on the glass and lightened on black where needed, so the time stays readable.')),
+    el('section', { className: 'g card' }, el('h3', {}, 'Black screen effect'), el('div', { className: 'chips' }, Object.entries(FXS).map(([k, n]) => el('button', { className: 'chip', 'data-k': 'x' + k, 'aria-pressed': st.fx === k, onclick() { S('fx', k); startPreview(); } }, n))), why && el('p', { className: 'sub', style: 'margin-top:10px' }, why), el('button', { className: 'btn', style: 'width:100%;margin-top:14px', onclick: () => enterBlack(true) }, 'Try the black screen'), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Turn your phone’s brightness down too. It saves the most battery.')),
+    el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', el('input', { type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
+  );
+  scrollTo(0, y); if (foc) { const f = document.querySelector(`[data-k="${foc}"]`); if (f) f.focus({ preventScroll: true }); }
+}
+
+/* ---------- pages and buttons ---------- */
+function go(p) {
+  if (p === 'style' || page === 'style') Effects.stop();
+  page = p; for (const n of ['timer', 'stats', 'style']) $('#p-' + n).hidden = n !== p;
+  for (const b of $('#nav').children) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
+  if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.p); });
+$('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
+$('#play').onclick = () => tm.run ? pause() : start();
+$('#reset').onclick = () => { if (!idle()) stopEarly(false); else if (tm.mode === 'pomo' && (tm.cyc || tm.phase !== 'focus')) { setPhase('focus', 0); sync(); } };
+$('#skip').onclick = () => { if (tm.mode === 'watch' && idle()) return; stopEarly(true); };
+$('#subject').onclick = () => subjectSheet();
+$('#clockBtn').onclick = () => { if (tm.mode === 'pomo') lengthSheet(); };
+$('#settings').onclick = settingsSheet; $('#exam').onclick = examSheet;
+for (const s of ['#today', '#streak', '#week']) $(s).onclick = () => go('stats');
+addEventListener('keydown', e => {
+  if (black) { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { e.preventDefault(); leaveBlack(); if (e.key === ' ' && !previewing) pause(); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || sheetOpen() || typing()) return;
+  const onBtn = document.activeElement && document.activeElement !== document.body && document.activeElement.tagName !== 'BODY' && document.activeElement.matches(':focus-visible');
+  if (e.key === ' ' && !onBtn) { e.preventDefault(); tm.run ? pause() : start(); }
+  else if (e.key.toLowerCase() === 'b') enterBlack(!tm.run);
+});
+let asked = false;
+function askPersist() { if (asked) return; asked = true; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
+
+/* ---------- start ---------- */
+load(); go('timer'); sync(); tick(); ringSrc(st.ring);
+if (/FBAN|FBAV|Instagram|Messenger/i.test(navigator.userAgent)) toast('Open this in your browser to keep your history.', 'OK', () => {}, 12000);
+if ('serviceWorker' in navigator && /^http/.test(location.protocol)) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const offer = w => { if (!w || !had) return; toast('An update is ready.', 'Update', () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('go'); }, 15000); };
+    offer(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); }); });
+  }).catch(() => {});
+}

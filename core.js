@@ -1,0 +1,145 @@
+/* Pure logic: time, sessions, stats, colours, import. No DOM, so it can be tested in Node. */
+(function (root) {
+  'use strict';
+  const MIN = 60000, STREAK_MS = 25 * MIN;
+  const p2 = n => String(n).padStart(2, '0');
+
+  /* ---- days ---- */
+  const dayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  const keyDate = k => { const a = k.split('-'); return new Date(+a[0], a[1] - 1, +a[2]); };
+  const addDays = (k, n) => { const d = keyDate(k); return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime()); };
+  const daysBetween = (a, b) => Math.round((keyDate(b) - keyDate(a)) / 864e5);
+  /* Cut a stretch of time at every local midnight. */
+  function splitDays(s, e) {
+    const out = [];
+    while (s < e) {
+      const d = new Date(s), next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(), to = Math.min(e, next);
+      out.push([dayKey(s), to - s]); s = to;
+    }
+    return out;
+  }
+  /* sessions: [{id, sid, s, e, sub}] -> {day: {t, by: {subject: ms}}} */
+  function buildDays(sessions) {
+    const days = {};
+    for (const x of sessions) for (const [k, ms] of splitDays(x.s, x.e)) {
+      const d = days[k] || (days[k] = { t: 0, by: {} });
+      d.t += ms; d.by[x.sub || ''] = (d.by[x.sub || ''] || 0) + ms;
+    }
+    return days;
+  }
+  const isStreakDay = d => !!d && d.t >= STREAK_MS - 1000;
+  function streak(days, today) {
+    let n = 0, k = isStreakDay(days[today]) ? today : addDays(today, -1);
+    while (isStreakDay(days[k])) { n++; k = addDays(k, -1); }
+    return n;
+  }
+  function bestStreak(days) {
+    let best = 0, run = 0, prev = null;
+    for (const k of Object.keys(days).filter(k => isStreakDay(days[k])).sort()) {
+      run = prev && addDays(prev, 1) === k ? run + 1 : 1; prev = k; if (run > best) best = run;
+    }
+    return best;
+  }
+  function weekKeys(today, weekStart, offset) {
+    const back = (keyDate(today).getDay() - weekStart + 7) % 7, first = addDays(today, -back + 7 * offset);
+    return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+  }
+
+  /* ---- text ---- */
+  function dur(ms) { const m = Math.floor((ms + 500) / MIN), h = Math.floor(m / 60); return h ? h + 'h ' + (m % 60) + 'm' : m + 'm'; }
+  function clock(ms, up) {
+    const s = Math.max(0, up ? Math.floor(ms / 1000) : Math.ceil(ms / 1000)), h = Math.floor(s / 3600);
+    return h ? h + ':' + p2(Math.floor(s / 60) % 60) + ':' + p2(s % 60) : p2(Math.floor(s / 60)) + ':' + p2(s % 60);
+  }
+
+  /* ---- timer ----
+     Everything is worked out from saved start times, never by counting ticks,
+     so it stays right when the page sleeps, reloads or is closed. */
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const phaseLen = (st, phase) => st[phase] * MIN;
+  const Timer = {
+    fresh(st, mode, phase, cyc) {
+      phase = mode === 'watch' ? 'focus' : phase || 'focus';
+      return { mode: mode || 'pomo', phase, run: false, at: 0, acc: 0, len: mode === 'watch' ? 0 : phaseLen(st, phase), cyc: cyc || 0, sid: newId(), n: 0, sub: '' };
+    },
+    elapsed(t, now) {
+      const v = t.acc + (t.run ? Math.max(0, now - t.at) : 0);
+      return t.mode === 'watch' ? v : Math.min(v, t.len);
+    },
+    left: (t, now) => t.len - Timer.elapsed(t, now),
+    endAt: t => t.run && t.mode === 'pomo' ? t.at + t.len - t.acc : Infinity,
+    /* The piece being studied right now, as a session row. */
+    live(t, now) {
+      if (!t.run || t.phase !== 'focus') return null;
+      const e = Math.min(now, Timer.endAt(t));
+      return e > t.at ? { id: t.sid + '-' + t.n, sid: t.sid, s: t.at, e, sub: t.sub } : null;
+    },
+    start(t, now) { return t.run ? t : Object.assign({}, t, { run: true, at: now }); },
+    /* Stops the clock and hands back the finished piece, if any. */
+    pause(t, now) {
+      if (!t.run) return { t, seg: null };
+      const seg = Timer.live(t, now);
+      return { t: Object.assign({}, t, { run: false, acc: Timer.elapsed(t, now), at: 0, n: t.n + 1 }), seg };
+    },
+    next(t, st) {
+      if (t.phase === 'focus') { const c = t.cyc + 1; return c >= st.cycles ? ['long', c] : ['short', c]; }
+      return ['focus', t.phase === 'long' || t.cyc >= st.cycles ? 0 : t.cyc];
+    }
+  };
+
+  /* ---- colours ---- */
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const lum = h => { const c = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * k)); };
+  function onBlack(h) { let k = 0, c = h; while (lum(c) < .17 && k < 1) { k += .05; c = mix(h, '#FFFFFF', k); } return c; }
+  function onGlass(h) { if (lum(h) > .8) return '#1D1D1F'; let k = 0, c = h; while (lum(c) > .1 && k < 1) { k += .05; c = mix(h, '#000000', k); } return c; }
+
+  /* ---- import: trust nothing in the file ---- */
+  const str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : '';
+  const isId = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v) && v !== '__proto__';
+  const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(keyDate(v)) && dayKey(keyDate(v).getTime()) === v;
+  function clean(o, now) {
+    if (!o || typeof o !== 'object' || o.app !== 'midfocus') throw new Error('not ours');
+    const arr = v => Array.isArray(v) ? v : [], out = { sessions: [], subjects: [], exams: [], notes: {}, settings: null };
+    for (const x of arr(o.sessions)) {
+      if (!x || !isId(x.id) || !isId(x.sid) || !Number.isFinite(x.s) || !Number.isFinite(x.e)) continue;
+      if (x.s < 9e11 || x.e <= x.s || x.e - x.s > 7 * 864e5 || x.e > now + 864e5) continue;
+      out.sessions.push({ id: x.id, sid: x.sid, s: x.s, e: x.e, sub: isId(x.sub) ? x.sub : '' });
+    }
+    for (const x of arr(o.subjects)) if (x && isId(x.id) && str(x.name, 30)) out.subjects.push(Object.assign({ id: x.id, name: str(x.name, 30), color: isHex(x.color) ? x.color : '#7C3AED' }, x.gone ? { gone: 1 } : {}));
+    for (const x of arr(o.exams)) if (x && isId(x.id) && str(x.name, 40) && isDay(x.day)) out.exams.push({ id: x.id, name: str(x.name, 40), day: x.day });
+    if (o.notes && typeof o.notes === 'object') for (const k of Object.keys(o.notes)) if (isId(k) && str(o.notes[k], 140)) out.notes[k] = str(o.notes[k], 140);
+    if (o.settings && typeof o.settings === 'object') out.settings = o.settings;
+    return out;
+  }
+  /* What is already on the device wins; the file only adds. */
+  function merge(have, add) {
+    const join = (a, b) => { const ids = new Set(a.map(x => x.id)); return a.concat(b.filter(x => !ids.has(x.id) && ids.add(x.id))); };
+    const subjects = have.subjects.slice(), map = {};
+    for (const s of add.subjects) {
+      if (subjects.some(x => x.id === s.id)) continue;
+      const same = subjects.find(x => x.name.toLowerCase() === s.name.toLowerCase());
+      if (same) map[s.id] = same.id; else subjects.push(s);
+    }
+    const known = new Set(subjects.map(s => s.id));
+    const ses = add.sessions.map(x => { const sub = map[x.sub] || x.sub; return Object.assign({}, x, { sub: known.has(sub) ? sub : '' }); });
+    return { sessions: join(have.sessions, ses).sort((a, b) => a.s - b.s), subjects, exams: join(have.exams, add.exams), notes: Object.assign({}, add.notes, have.notes) };
+  }
+  /* Keep only known settings with sensible values. */
+  function settings(v, defaults, limits) {
+    const out = Object.assign({}, defaults);
+    if (v && typeof v === 'object') for (const k of Object.keys(defaults)) {
+      if (typeof v[k] !== typeof defaults[k]) continue;
+      const l = limits[k];
+      if (typeof v[k] === 'number') { if (!Number.isFinite(v[k])) continue; out[k] = Math.round(Math.max(l[0], Math.min(l[1], v[k]))); }
+      else if (l === 'hex') { if (isHex(v[k])) out[k] = v[k].toUpperCase(); }
+      else if (Array.isArray(l)) { if (l.includes(v[k])) out[k] = v[k]; }
+      else out[k] = v[k];
+    }
+    return out;
+  }
+  root.Core = { MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, settings, str };
+  if (typeof module !== 'undefined') module.exports = root.Core;
+})(typeof self !== 'undefined' ? self : globalThis);
