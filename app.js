@@ -17,8 +17,8 @@ const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', 
 const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED' };
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
-const DEF = { dv: 2, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80 };
-const LIM = { dv: [2, 2], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100] };
+const DEF = { dv: 2, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green' };
+const LIM = { dv: [2, 2], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
 const store = {
@@ -180,18 +180,18 @@ function enterBlack(preview) {
   if (black) return;
   black = true; previewing = !!preview; enterAt = Date.now(); $('#black').hidden = false; document.body.classList.add('isblack');
   $('meta[name=theme-color]').content = '#000000'; $('#fxpv') && Effects.stop();
-  shift(); draw(); Effects.start($('#fx'), fxNow()); keepAwake();
+  shift(); draw(); Effects.start($('#fx'), fxNow()); Pals.enter(); keepAwake();
 }
 function leaveBlack() {
   if (!black) return;
-  black = false; Effects.stop(); $('#black').hidden = true; document.body.classList.remove('isblack');
+  black = false; Effects.stop(); Pals.leave(); $('#black').hidden = true; document.body.classList.remove('isblack');
   $('meta[name=theme-color]').content = '#E5DED4'; lastInput = Date.now(); sync(); startPreview();
   if (noteFor) { const s = noteFor; noteFor = ''; if (sidMs(s) && !db.notes[s] && tm.run) askNote(s); }
 }
 /* Moves the time a little every minute so no pixel stays lit in one place. */
 function shift() {
-  shiftAt = Date.now(); const n = Math.floor(shiftAt / 60000) % 60, a = n * 2.4;
-  $('#bclock').style.transform = `translate(${(Math.cos(a) * Math.min(14, innerWidth * .035)).toFixed(1)}px,${(Math.sin(a * 1.7) * Math.min(46, innerHeight * .06)).toFixed(1)}px)`;
+  shiftAt = Date.now(); const n = Math.floor(shiftAt / 60000) % 60, a = n * 2.4, h = $('#shift').clientHeight || innerHeight;
+  $('#bclock').style.transform = `translate(${(Math.cos(a) * Math.min(14, innerWidth * .035)).toFixed(1)}px,${(Math.sin(a * 1.7) * Math.min(46, h * .06)).toFixed(1)}px)`; Pals.shift(a);
 }
 const typing = () => { const a = document.activeElement; return a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'range'; };
 let mx = null;
@@ -207,7 +207,7 @@ $('#black').addEventListener('click', leaveBlack);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && black) leaveBlack(); });
 let sizeT = 0;
 addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(resized, 120); });
-function resized() { if (black) { shift(); Effects.start($('#fx'), fxNow()); } else startPreview(); }
+function resized() { if (black) { shift(); Pals.resize(); Effects.start($('#fx'), fxNow()); } else startPreview(); }
 
 /* ---------- drawing ---------- */
 const clk = new Clock($('#clock')), bclk = new Clock($('#bclock'));
@@ -216,7 +216,7 @@ const face = now => tm.mode === 'watch' ? Core.clock(T.elapsed(tm, now), true) :
 function put(e, s) { if (e.textContent !== s) e.textContent = s; }
 function draw() {
   const now = Date.now(), text = face(now);
-  if (black) { bclk.set(text, st.font, st.anim); if (now - shiftAt >= 60000) shift(); }
+  if (black) { bclk.set(text, st.font, st.anim); if (now - shiftAt >= 60000) shift(); Pals.update(text, tm.mode === 'watch' ? null : Math.ceil(T.left(tm, now) / 1000)); }
   else {
     clk.set(text, st.font, st.anim);
     const goal = st.goal * MIN, d = allDays(now), k = Core.dayKey(now), t = dayT(d, k);
@@ -457,7 +457,7 @@ function settingsSheet() {
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
     H('Sync'), Sync.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
-    H('About'), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by Ashriya Zannat Aarya.', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display and DSEG, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
+    H('About'), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display and DSEG, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
   ]);
 }
 function exportData() {
@@ -474,12 +474,12 @@ async function importData(f) {
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
 let pv = null;
-function startPreview() { const c = $('#fxpv'); if (c && page === 'style' && !black && !document.hidden) Effects.start(c, fxNow()); }
+function startPreview() { const c = $('#fxpv'); if (c && page === 'style' && !black && !document.hidden) { Effects.start(c, fxNow()); Pals.openView(); } }
 function stylePage() {
   const box = el('div'), S = (k, v) => { put1(k, v); stylePage(); };
   const custom = !Object.values(COLORS).includes(st.color);
@@ -493,6 +493,7 @@ function stylePage() {
     el('section', { className: 'g card' }, el('h3', {}, 'Colour'), el('div', { className: 'sws' }, Object.entries(COLORS).map(([n, c]) => el('button', { className: 'sw', 'data-k': 'c' + n, style: 'background:' + c, 'aria-label': n, 'aria-pressed': st.color === c, onclick: () => S('color', c) })),
       el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Colours are darkened on the glass and lightened on black where needed, so the time stays readable.')),
     el('section', { className: 'g card' }, el('h3', {}, 'Black screen effect'), el('div', { className: 'chips' }, Object.entries(FXS).map(([k, n]) => el('button', { className: 'chip', 'data-k': 'x' + k, 'aria-pressed': st.fx === k, onclick() { S('fx', k); startPreview(); } }, n))), why && el('p', { className: 'sub', style: 'margin-top:10px' }, why), el('button', { className: 'btn', style: 'width:100%;margin-top:14px', onclick: () => enterBlack(true) }, 'Try the black screen'), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Turn your phone’s brightness down too. It saves the most battery.')),
+    Pals.section(),
     el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', el('input', { type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
   );
   scrollTo(0, y); if (foc) { const f = document.querySelector(`[data-k="${foc}"]`); if (f) f.focus({ preventScroll: true }); }
@@ -500,7 +501,7 @@ function stylePage() {
 
 /* ---------- pages and buttons ---------- */
 function go(p) {
-  if (p === 'style' || page === 'style') Effects.stop();
+  if (p === 'style' || page === 'style') { Effects.stop(); Pals.close(); }
   page = p; for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
   for (const b of $('#nav').querySelectorAll('button')) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   pill($('#nav'), $('#nav [aria-current]')); if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
@@ -538,3 +539,4 @@ if ('serviceWorker' in navigator && /^http/.test(location.protocol)) {
     reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); }); });
   }).catch(() => {});
 }
+setTimeout(Pals.refresh, 4000);

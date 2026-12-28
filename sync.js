@@ -12,7 +12,7 @@ const Google = (() => {
 const Sync = (() => {
   const SCOPE = 'https://www.googleapis.com/auth/drive.appdata', API = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files';
   /* The dots keep the lessons' own sync, which shares this folder, from taking it for a lesson. */
-  const FILE = 'mid-focus.v1.json', LOCAL = ['full', 'vol', 'vibrate', 'awake'];
+  const FILE = 'mid-focus.v1.json', LOCAL = ['full', 'vol', 'vibrate', 'awake', 'pal'];
   let me = store.get('sync') || {}, busy = false, msg = '', ready = false, box = null, dirty = true, timer = 0, tried = 0, edits = 0;
   /* Read again before every change, because another open tab may have synced since. */
   const keep = o => { me = Object.assign(store.get('sync') || {}, o); store.set('sync', me); };
