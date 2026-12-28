@@ -1,0 +1,52 @@
+/* TV app only, on top of style.css. A TV is 960 x 540 here, with a safe margin at the edges, driven by a remote. */
+html,body{height:100%;overflow:hidden}
+#app{max-width:none!important;height:100vh;padding:24px 48px!important;display:flex;flex-direction:column}
+header{height:60px;padding:0;margin-bottom:14px;align-items:center;flex:none}
+header .logo{width:52px;height:52px;margin:0}
+header h1{font-size:20px}
+header>div{max-width:230px}
+#settings{margin-left:auto}
+#nav{top:26px;bottom:auto;height:56px;width:384px!important}
+#nav button{flex-direction:row;gap:7px;font-size:14px}
+#nav .pill{height:46px}
+#nav svg{width:19px}
+.page{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:8px;margin:0 -8px -8px}
+.page::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none}
+#p-timer:not([hidden]){display:grid;grid-template-columns:1.25fr 1fr;gap:18px;overflow:hidden}
+.hero{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:18px 24px;border-radius:36px;min-height:0}
+.hero .clockbtn{margin:0;width:100%}.hero .bar{width:calc(100% - 28px);flex:none}.hero .under{width:calc(100% - 28px);margin:0}
+.hero .subj{margin:0}.hero .ctl{margin:0}
+#clock{--max:124px}
+.side{gap:14px;margin:0;grid-template-rows:auto 1fr;min-height:0;align-content:stretch!important}
+.week{display:flex;flex-direction:column}.week .bars{flex:1}.week .bars>*{display:flex;flex-direction:column}.week .bars .col{flex:1;height:auto}
+.week .bars .col i{width:24px;border-radius:8px}
+dialog{width:min(640px,86vw)!important;max-height:86vh;scrollbar-width:none;margin:auto!important;border-radius:32px!important}
+.in{padding:24px 28px}
+#toast{bottom:30px!important;font-size:16px}
+
+/* the remote's focus: always easy to see from the sofa */
+:focus{outline:none}
+button:focus,select:focus,a:focus,input:focus{outline:4px solid var(--p);outline-offset:3px}
+#play:focus{outline-offset:5px}
+.set:has(input[type=checkbox]:focus),.set:has(select:focus),.set:has(input[type=range]:focus){background:rgba(124,58,237,.1);border-radius:14px;box-shadow:0 0 0 8px rgba(124,58,237,.1)}
+#nav button:focus,#toast button:focus{outline-offset:-3px}
+#toast button:focus{outline-color:#C4A6FF}
+.week:focus,.stat:focus,.card:focus{outline-offset:0}
+h2:focus{outline:0!important}
+.step input{pointer-events:none}
+
+.tvscan{display:grid;grid-template-columns:230px 1fr;gap:26px;align-items:center}
+.tvscan>div:last-child{display:grid;gap:9px;font-size:16px}
+.tvqr{background:#fff;border-radius:22px;width:230px;height:230px;padding:4px;display:grid;place-items:center}
+.tvqr svg{width:100%;height:100%}
+.tvcode{font-size:46px;line-height:1;letter-spacing:.06em;font-weight:700;white-space:nowrap}
+.tvleft{font-weight:600;font-size:14px;min-height:20px}
+#black{cursor:none}
+.pick .name{text-align:left}
+.set .btn{flex:none}
+/* older TV WebViews don't stretch what is inside a button */
+.week{align-items:stretch}.week .row,.week .bars{width:100%}.week .bars .col{min-height:0}
+/* Nothing scrolls under the bar here, so it stays painted: live blur would only slow a TV down. */
+.frost{background:linear-gradient(150deg,rgba(250,246,252,.95),rgba(232,220,246,.92) 45%,rgba(242,235,249,.94))!important}
+.frost::before{display:none!important}
+#p-stats>:nth-child(2){grid-row:span 2} /* the tall week chart would leave a hole under the totals */

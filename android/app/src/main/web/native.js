@@ -1,0 +1,140 @@
+'use strict';
+/* Joins the web app to Android. Loaded before core.js; app.js calls Native.init() just before it starts.
+   MidNative is the Java side (Bridge.java). The web app itself stays unchanged. */
+const Native = (() => {
+  const N = MidNative, load = k => N.get(k), save = (k, v) => N.set(k, v), wait = {};
+  let next = 1, inits = null;
+  /* Ask Java for something slow and wait for the answer. */
+  const ask = (what, ...a) => new Promise((ok, no) => { const id = next++; wait[id] = [ok, no]; N[what](id, ...a); });
+  const answer = (id, ok, v) => { const w = wait[id]; delete wait[id]; if (w) ok ? w[0](v) : w[1](Error(v || 'That didn’t work. Try again.')); };
+  const b64 = async f => { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+  const define = (o, k, v) => Object.defineProperty(o, k, Object.assign({ configurable: true }, v));
+
+  /* ---------- things a browser has and a WebView hasn't ---------- */
+  delete Navigator.prototype.serviceWorker; /* the files are in the APK already */
+  define(navigator, 'standalone', { value: true });
+  define(navigator, 'wakeLock', { value: { async request() { N.awake(true); const l = new EventTarget(); l.release = async () => { N.awake(false); l.dispatchEvent(new Event('release')); }; return l; } } });
+  define(document.documentElement, 'requestFullscreen', { value: undefined }); /* the bars stay until the black screen, which hides them itself */
+  define(navigator, 'canShare', { value: () => true });
+  define(navigator, 'share', { value: async d => { const f = d.files && d.files[0]; N.share(f ? f.name : '', f ? f.type : '', f ? await b64(f) : '', [d.text, d.url].filter(Boolean).join(' ')); } });
+
+  /* ---------- Google sign-in ----------
+     Google doesn't allow its web sign-in inside apps. signin.js (AppSignIn) signs in through the real browser instead and keeps the
+     lasting key in the app's private storage. window.google below stands in for Google's own script, so the web app needs no change. */
+  const signer = () => { if (!window.AppSignIn) throw Error('Google sign-in isn’t in this version yet.'); return window.AppSignIn; };
+  const token = async (kind, interactive) => signer().token(kind, interactive);
+  window.google = { accounts: {
+    oauth2: {
+      initTokenClient: c => ({ requestAccessToken() { token('sync', true).then(t => c.callback({ access_token: t.access_token, expires_in: t.expires_in, scope: t.scope || DRIVE }), e => { toast(e.message); c.error_callback({ type: 'popup_closed' }); }); } }),
+      hasGrantedAllScopes: (r, ...s) => s.every(x => (r.scope || '').split(' ').includes(x))
+    },
+    id: {
+      initialize(c) { inits = c; },
+      renderButton(slot) {
+        const b = btn('Continue with Google', async () => {
+          b.disabled = true;
+          try { let t = await token('sync', false).catch(() => null); if (!t || !t.id_token) t = await token('friends', true); await inits.callback({ credential: t.id_token }); } catch (e) { toast(e.message); }
+          b.disabled = false;
+        }, 'pri'); b.style.width = '100%'; slot.replaceChildren(b);
+      },
+      disableAutoSelect() {}
+    }
+  } };
+  /* The web app's sign-in ends after an hour. Here it is renewed quietly. */
+  const DRIVE = 'https://www.googleapis.com/auth/drive.appdata';
+  let ends = 0;
+  async function renew() {
+    const s = store.get('sync'); if (!s || !s.on || document.hidden || !window.AppSignIn || ends > Date.now() + 120000) return;
+    let t; try { t = await token('sync', false); } catch (e) { return; }
+    if (!t) return; ends = Date.now() + t.expires_in * 1000;
+    Sync._tok({ t: t.access_token, end: ends }); document.dispatchEvent(new Event('visibilitychange'));
+  }
+  const signOut = kind => { if (kind === 'sync') ends = 0; if (window.AppSignIn) window.AppSignIn.signOut(kind); };
+
+  /* ---------- timer: notification, alarm and ring ---------- */
+  let sent = '';
+  function tellPlan() {
+    const watch = tm.mode === 'watch', now = Date.now();
+    const p = JSON.stringify({ run: tm.run, paused: !tm.run && !idle(), watch, focus: tm.phase === 'focus', at: !tm.run ? 0 : watch ? now - T.elapsed(tm, now) : T.endAt(tm),
+      name: watch ? 'Stopwatch' : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase], sub: tm.sub && (watch || tm.phase === 'focus') ? subName(tm.sub) : '', ring: st.ring, vol: st.vol, vibrate: st.vibrate });
+    if (p !== sent) { sent = p; N.plan(p); }
+  }
+
+  /* ---------- updates ---------- */
+  const DAY = 864e5;
+  let bar = null, updating = false;
+  function newer(u) {
+    const notes = (u.notes || '').replace(/[#*`>]/g, '').trim().slice(0, 3000);
+    bar = el('p', { className: 'sub', role: 'status' }, u.size ? (u.size / 1048576).toFixed(1) + ' MB' : '');
+    const go = btn('Update', async () => {
+      if (tm.run) return toast('Your timer is running. Update when it’s done.');
+      if (!setupState().install) { N.ask('install'); return toast('Allow Mid Focus to install updates, then come back.'); }
+      if (updating) return; updating = true; go.disabled = true; put(bar, 'Downloading…');
+      try { await ask('update', JSON.stringify(u)); put(bar, 'Android will ask you to confirm.'); } catch (e) { put(bar, e.message); }
+      updating = false; go.disabled = false;
+    }, 'pri');
+    sheet(`Version ${u.version} is out.`, [notes && el('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere' }, notes), bar, el('div', { className: 'btns' }, btn('Later', closeSheet), go)]);
+  }
+  async function check(byHand) {
+    if (!byHand && (load('auto') === '0' || !idle() || document.hidden || Date.now() - (+load('checked') || 0) < DAY)) return;
+    try {
+      const u = await ask('check'); save('checked', String(Date.now()));
+      if (!u) return byHand && toast('You have the newest version.');
+      if (byHand) newer(u); else if (idle() && !sheetOpen()) toast(`Version ${u.version} is out.`, 'See what’s new', () => newer(u), 12000);
+    } catch (e) { if (byHand) toast(e.message); }
+  }
+
+  /* ---------- permissions ---------- */
+  const setupState = () => JSON.parse(N.setup());
+  let setupBox = null;
+  function fillSetup() {
+    const s = setupState(), row = (k, name, why) => el('div', { className: 'set' }, el('span', {}, name, el('span', { className: 'sub' }, why)), s[k] ? el('b', { style: 'color:var(--p2)' }, 'On') : el('button', { className: 'btn small', style: 'flex:none;min-width:84px', onclick: () => N.ask(k) }, 'Allow'));
+    setupBox.replaceChildren(row('notify', 'Notifications', 'The countdown, and a note when time’s up'), ...(N.sdk() < 33 ? [row('alarm', 'Exact alarms', 'Ring on the second, even when locked')] : []), row('battery', 'Run without battery limits', 'So your phone doesn’t stop the timer'), row('install', 'Install updates', 'New versions, from inside the app'));
+  }
+  const setupRows = () => { setupBox = el('div', { className: 'box' }); fillSetup(); return setupBox; };
+  function setup() { save('setup', '1'); sheet('Before you start.', [el('p', {}, 'Mid Focus works best with these. You can change them later in Settings.'), setupRows(), btn('Done', closeSheet, 'pri')]); }
+
+  /* ---------- small changes to the app's own screens ---------- */
+  function settingsExtras() {
+    const ps = [...dlg.querySelectorAll('p')], find = t => ps.find(p => p.textContent.startsWith(t)), H = t => el('h3', { style: 'margin-top:8px' }, t);
+    const on = k => load(k) !== '0', flip = k => v => save(k, v ? '1' : '0');
+    const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm'))));
+    const kept = find('Your history is kept'); if (kept) put(kept, 'Your history is kept on this device. Removing the app erases it, so sync or export a backup now and then.');
+    const about = [...dlg.querySelectorAll('h3')].find(h => h.textContent === 'About');
+    if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
+  }
+  function styleExtras() {
+    const p = [...document.querySelectorAll('#p-style p')].find(p => p.textContent.startsWith('Turn your phone’s brightness')); if (!p) return;
+    p.replaceWith(toggle('Dim the screen too', 'Only while it’s black. It saves the most battery.', load('dim') === '1', v => save('dim', v ? '1' : '0')));
+  }
+
+  function init() {
+    /* The page scrolls behind the status bar. This keeps the clock and icons there readable. */
+    document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(rgba(229,222,212,.96) 62%,rgba(229,222,212,0))}.isblack::before{visibility:hidden}'));
+    ring = (name, test) => { N.ring(name || st.ring, st.vol, !test && st.vibrate); if (!test) setTimeout(() => N.timeUp(tm.phase === 'focus' ? 'Break’s over.' : 'Focus done.', tm.run ? (tm.phase === 'focus' ? 'Focus has started.' : 'Your break has started.') : tm.phase === 'focus' ? 'Ready for the next one?' : 'Time for a break.')); };
+    if (typeof haptic === 'function') haptic = kind => N.haptic(String(kind || 'tap'));
+    unlockAudio = () => {}; ringSrc = async () => '';
+    download = async f => { try { await ask('save', f.name, f.type, await b64(f)); if (f.type.startsWith('image/')) toast('Saved to your downloads.'); } catch (e) { toast('Saving didn’t work.'); } };
+    for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => N.hush(), { passive: true, capture: true });
+    const settings0 = settingsSheet, style0 = stylePage;
+    settingsSheet = () => { settings0(); settingsExtras(); }; $('#settings').onclick = () => settingsSheet();
+    stylePage = () => { style0(); styleExtras(); };
+    new MutationObserver(() => N.black(black, load('dim') === '1')).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    addEventListener('midfocus-sync', tellPlan);
+    /* Turning sync or Friends off also gives Google's key back. */
+    const set0 = store.set; store.set = (k, v) => { const was = store.get(k) || {}; if (k === 'sync' && was.on && !v.on) signOut('sync'); if (k === 'friends' && was.token && !v.token) signOut('friends'); return set0(k, v); };
+    addEventListener('load', () => { N.ready(); tellPlan(); renew(); setTimeout(() => {
+      if (!CSS.supports('width', '1cqw')) toast('Your Android System WebView is old, so some things may look wrong. Please update it.', null, null, 12000);
+      if (load('setup') !== '1' && !tm.run && !N.tv()) setup(); else check();
+    }, 600); });
+    setInterval(renew, 240000);
+  }
+  return {
+    init, answer, check, setup,
+    insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
+    shown() { if (setupBox && setupBox.isConnected) fillSetup(); renew(); check(); },
+    back() { if (black) leaveBlack(); else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
+    progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
+    installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }
+  };
+})();

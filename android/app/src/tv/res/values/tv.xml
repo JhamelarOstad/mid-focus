@@ -1,0 +1,5 @@
+<resources>
+    <string name="old_webview">Mid Focus needs a newer “Android System WebView”, the part of your TV that shows pages. Update it, then open Mid Focus again.</string>
+    <string name="old_webview_button">Update in the Play Store</string>
+    <string name="old_webview_no_store">There’s no Play Store on this TV. Look for a system update in your TV’s settings, then open Mid Focus again.</string>
+</resources>
