@@ -41,8 +41,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          disk-size: 8G
           disable-animations: false
-          script: adb install apks/phone/debug/app-phone-debug.apk && node android/test/cdp.js shots
+          # right after booting, Android isn't always ready to install yet
+          script: for i in 1 2 3 4 5 6 7 8; do adb install apks/phone/debug/app-phone-debug.apk && break; sleep 10; done; node android/test/cdp.js shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'shots-${{ matrix.api }}', path: shots }
