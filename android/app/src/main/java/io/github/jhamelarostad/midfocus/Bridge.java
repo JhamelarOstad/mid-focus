@@ -6,6 +6,7 @@ import android.content.ClipboardManager;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
+import android.view.HapticFeedbackConstants;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
@@ -22,6 +23,19 @@ final class Bridge {
 
     @JavascriptInterface public void ring(String name, int vol, boolean vibrate) { ui(() -> Ringer.play(name, vol, vibrate)); }
     @JavascriptInterface public void timeUp(String title, String text) { ui(() -> TimerService.alert(title, text)); }
+    /** A short touch feeling, made by Android itself, so it fits the phone and follows its own touch-feedback setting. */
+    @JavascriptInterface public void haptic(String kind) {
+        int now = Build.VERSION.SDK_INT, k = switch (kind) {
+            case "tick" -> now >= 34 ? HapticFeedbackConstants.SEGMENT_TICK : HapticFeedbackConstants.CLOCK_TICK;
+            case "on" -> now >= 34 ? HapticFeedbackConstants.TOGGLE_ON : HapticFeedbackConstants.CONTEXT_CLICK;
+            case "off" -> now >= 34 ? HapticFeedbackConstants.TOGGLE_OFF : HapticFeedbackConstants.CLOCK_TICK;
+            case "confirm" -> now >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.CONTEXT_CLICK;
+            case "reject" -> now >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
+            default -> HapticFeedbackConstants.CONTEXT_CLICK;
+        };
+        ui(() -> { if (MainActivity.visible && MainActivity.current != null) MainActivity.current.box.performHapticFeedback(k); });
+    }
+
     @JavascriptInterface public void hush() { ui(Ringer::stop); }
 
     @JavascriptInterface public void awake(boolean on) { ui(() -> MainActivity.awake = on); look(); }
