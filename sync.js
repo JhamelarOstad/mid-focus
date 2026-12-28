@@ -41,7 +41,7 @@ const Sync = (() => {
     for (const t of texts) { let o; try { o = JSON.parse(t); } catch (e) { continue; } theirs.push([Core.clean(o, now), Number.isFinite(o.setAt) && o.setAt <= now + 864e5 ? o.setAt : 0]); }
     /* From here to the save nothing waits, so an edit can't slip in between. */
     loadDb(); let m = db, set = shared(st), setAt = store.get('setAt') || 0, map = {}; const before = Core.canon([db, set]);
-    for (const [d, t] of theirs) { m = Core.syncMerge(m, d, now); Object.assign(map, m.map); delete m.map; if (d.settings && t > setAt) { set = shared(Core.settings(d.settings, DEF, LIM)); setAt = t; } }
+    for (const [d, t] of theirs) { m = Core.syncMerge(m, d, now); Object.assign(map, m.map); delete m.map; if (d.settings && t > setAt) { set = shared(readSet(d.settings)); setAt = t; } }
     if (Core.canon([m, set]) !== before) {
       db = m; days = Core.buildDays(db.sessions); store.set('data', db); st = Object.assign({}, st, set); store.set('settings', st); store.set('setAt', setAt);
       if (map[lastSub]) { lastSub = map[lastSub]; store.set('subject', lastSub); } if (map[tm.sub]) { tm.sub = map[tm.sub]; saveTm(); }

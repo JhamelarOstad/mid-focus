@@ -17,8 +17,8 @@ const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', 
 const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED' };
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
-const DEF = { focus: 25, short: 5, long: 15, cycles: 4, autoBreak: false, autoFocus: false, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80 };
-const LIM = { focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100] };
+const DEF = { dv: 2, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80 };
+const LIM = { dv: [2, 2], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100] };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
 const store = {
@@ -29,6 +29,8 @@ const store = {
     catch (e) { if (storageOk) { storageOk = false; toast('This browser isn’t saving your data. Export a backup.', 'Export', exportData, 9000); } return false; }
   }
 };
+/* dv is the version of the defaults. Before 2 both auto-starts were off, so an "off" saved back then was only the old default. */
+const readSet = v => { if (v && typeof v === 'object' && !(v.dv >= 2)) { v = Object.assign({}, v); for (const k of ['autoBreak', 'autoFocus']) if (!v[k]) delete v[k]; } return Core.settings(v, DEF, LIM); };
 let st, db, tm, days, lastSub;
 const freshDb = () => ({ sessions: [], subjects: [], exams: [], notes: {}, gone: {}, nu: {} });
 function loadDb() {
@@ -37,7 +39,7 @@ function loadDb() {
   delete db.settings; days = Core.buildDays(db.sessions);
 }
 function load() {
-  st = Core.settings(store.get('settings'), DEF, LIM); loadDb();
+  st = readSet(store.get('settings')); loadDb();
   lastSub = store.get('subject') || '';
   const t = store.get('timer');
   tm = t && typeof t === 'object' && ['pomo', 'watch'].includes(t.mode) && ['focus', 'short', 'long'].includes(t.phase) && [t.at, t.acc, t.len, t.cyc, t.n].every(Number.isFinite) && typeof t.sid === 'string' ? t : T.fresh(st, 'pomo');
@@ -97,6 +99,9 @@ function dropSid(sid) {
   editDb(d => { d.sessions = d.sessions.filter(x => x.sid !== sid || bury(d, x.id)); if (d.notes[sid]) { delete d.notes[sid]; d.nu[sid] = Date.now(); } });
   return () => { editDb(d => { d.sessions.push(...gone.filter(g => !d.sessions.some(x => x.id === g.id)).map(g => unbury(d, g))); d.sessions.sort((a, b) => a.s - b.s); if (note) { d.notes[sid] = note; d.nu[sid] = Date.now(); } }); sync(); };
 }
+/* On the black screen nothing pops up; the offer waits until the person is back. */
+let noteFor = '';
+const askNote = sid => toast('Focus done.', 'Add note', () => noteSheet(sid));
 /* The countdown reached zero, maybe while the app was asleep or closed. */
 function complete() {
   const end = T.endAt(tm), late = Date.now() - end, was = tm.phase, sid = tm.sid, r = T.pause(tm, end);
@@ -107,12 +112,13 @@ function complete() {
   setPhase(ph, cyc);
   const away = late > 90000;
   /* Never start a focus on its own while nobody is there: that would count time nobody studied. */
-  const auto = ph === 'focus' ? st.autoFocus && !away : st.autoBreak;
+  /* The long break ends the set: the next one waits for a tap, so a forgotten phone can't count all night. */
+  const auto = ph === 'focus' ? st.autoFocus && !away && was !== 'long' : st.autoBreak;
   if (!away) ring();
   if (auto) {
     tm = T.start(tm, end); saveTm();
     if (Date.now() >= T.endAt(tm)) return complete();
-    if (was === 'focus') toast('Focus done.', 'Add note', () => noteSheet(sid)); else toast('Break’s over. Focus started.');
+    if (was === 'focus') { if (black) noteFor = sid; else askNote(sid); } else if (!black) toast('Break’s over. Focus started.');
   } else { leaveBlack(); leaveFull(); if (was === 'focus') finishSheet({ sid, ms, away, grew }); else if (!sheetOpen()) breakOver(away); else toast('Break’s over.'); }
   sync();
 }
@@ -180,6 +186,7 @@ function leaveBlack() {
   if (!black) return;
   black = false; Effects.stop(); $('#black').hidden = true; document.body.classList.remove('isblack');
   $('meta[name=theme-color]').content = '#E5DED4'; lastInput = Date.now(); sync(); startPreview();
+  if (noteFor) { const s = noteFor; noteFor = ''; if (sidMs(s) && !db.notes[s] && tm.run) askNote(s); }
 }
 /* Moves the time a little every minute so no pixel stays lit in one place. */
 function shift() {
@@ -442,7 +449,7 @@ function settingsSheet() {
   const H = t => el('h3', { style: 'margin-top:8px' }, t), imp = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange() { if (this.files[0]) importData(this.files[0]); this.value = ''; } });
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, 'To install, open your browser’s menu and choose Install app or Add to Home screen.');
   sheet('Settings', [install, H('Timer'), lengths(), lenHint(),
-    el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', '', st.autoFocus, v => put1('autoFocus', v))),
+    el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
     el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', '', st.vibrate, v => put1('vibrate', v)) : null),
     Bell.row(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
@@ -462,7 +469,7 @@ async function importData(f) {
     if (f.size > 3e7) throw 0;
     const c = Core.clean(JSON.parse(await f.text()), Date.now()), before = db.sessions.length, empty = !before && !db.subjects.length;
     editDb(d => { const had = d.notes; Object.assign(d, Core.merge(d, c)); for (const x of [...d.sessions, ...d.exams, ...d.subjects]) if (d.gone[x.id]) unbury(d, x); for (const k in d.notes) if (!had[k]) d.nu[k] = Date.now(); });
-    if (empty && c.settings) { st = Core.settings(c.settings, DEF, LIM); saveSt(); if (idle()) setPhase('focus', 0); }
+    if (empty && c.settings) { st = readSet(c.settings); saveSt(); if (idle()) setPhase('focus', 0); }
     const n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n ? 'Backup added.' : 'Nothing new in that backup.');
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
