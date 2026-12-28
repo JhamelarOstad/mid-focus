@@ -9,7 +9,7 @@ const el = (tag, p, ...kids) => {
   e.append(...kids.flat().filter(k => k != null && k !== false)); return e;
 };
 const svg = d => { const s = document.createElement('template'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return s.content.firstChild; }; /* only ever given the constants below */
-const IC = { play: '<path d="M7.500 4.200v15.600a1 1 0 0 0 1.500.8l12-7.800a1 1 0 0 0 0-1.600l-12-7.800a1 1 0 0 0-1.500.8z"/>', pause: '<rect x="5" y="4" width="5" height="16" rx="1.600"/><rect x="14" y="4" width="5" height="16" rx="1.600"/>', skip: '<path d="m6 5 9 7-9 7zM19 5v14"/>', done: '<path d="m5 12.500 4.500 4.500L19 7"/>', down: '<path d="m7 10 5 5 5-5"/>', left: '<path d="m14 6-6 6 6 6"/>', right: '<path d="m10 6 6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>' };
+const IC = { get: '<path d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/>', play: '<path d="M7.500 4.200v15.600a1 1 0 0 0 1.500.8l12-7.800a1 1 0 0 0 0-1.600l-12-7.800a1 1 0 0 0-1.500.8z"/>', pause: '<rect x="5" y="4" width="5" height="16" rx="1.600"/><rect x="14" y="4" width="5" height="16" rx="1.600"/>', skip: '<path d="m6 5 9 7-9 7zM19 5v14"/>', done: '<path d="m5 12.500 4.500 4.500L19 7"/>', down: '<path d="m7 10 5 5 5-5"/>', left: '<path d="m14 6-6 6 6 6"/>', right: '<path d="m10 6 6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>' };
 
 /* ---------- saved data ---------- */
 const coarse = matchMedia('(pointer:coarse)').matches;
@@ -462,10 +462,23 @@ let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 const standalone = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/* The link to the Android app. It fills itself in once GitHub has a published version, so it can never lead nowhere. Not shown inside the app. */
+const REPO = 'JhamelarOstad/mid-focus';
+function apkLink() {
+  if (!/Android/i.test(navigator.userAgent) || typeof Native !== 'undefined') return null;
+  const box = el('div', { hidden: true, style: 'display:grid;gap:8px' }), known = store.get('apk') || {};
+  const fill = x => { if (!x.url) return; box.hidden = false; box.replaceChildren(el('a', { className: 'btn pri', href: x.url }, svg(IC.get), 'Get the Android app'), el('p', { className: 'sub' }, `Version ${x.v}, for Android 12 and newer. Open the file when it’s downloaded.`)); };
+  fill(known);
+  if (Date.now() - (known.at || 0) > (known.url ? 6 : .2) * 36e5) fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`).then(r => r.ok ? r.json() : Promise.reject()).then(l => {
+    let x = {}; for (const r of l) { if (r.draft || r.prerelease) continue; const f = r.assets.find(f => /^mid-focus-\d+\.\d+\.\d+\.apk$/.test(f.name) && f.browser_download_url.startsWith(`https://github.com/${REPO}/releases/download/`)); if (f) { x = { url: f.browser_download_url, v: f.name.slice(10, -4) }; break; } }
+    store.set('apk', Object.assign({ at: Date.now() }, x)); if (x.url) fill(x); else box.hidden = true;
+  }).catch(() => {});
+  return box;
+}
 function settingsSheet() {
   const H = t => el('h3', { style: 'margin-top:8px' }, t), imp = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange() { if (this.files[0]) importData(this.files[0]); this.value = ''; } });
-  const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, 'To install, open your browser’s menu and choose Install app or Add to Home screen.');
-  sheet('Settings', [install, H('Timer'), lengths(), lenHint(),
+  const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
+  sheet('Settings', [apkLink(), install, H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
     el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', 'With the ring', st.vibrate, v => put1('vibrate', v)) : null),
