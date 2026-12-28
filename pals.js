@@ -50,7 +50,8 @@ const Pals = (() => {
   function room(p) { const f = p.free, s = $('#shift').style; s.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;right:auto;bottom:auto`; s.setProperty('--bw', f.w * .84 + 'px'); s.setProperty('--max', Math.min(230, f.h * .5) + 'px'); }
   /* Every second. Zimi's desk clock shows the time too. */
   function update(text, left) { if (!live) return; live.set(mood()); if (live.time) live.time(text, left); }
-  function leave() { turn++; if (live) live.stop(); live = null; $('#black').classList.remove('pal'); $('#shift').style.cssText = ''; }
+  /* The picture stays while the black fades away. */
+  function leave() { const n = ++turn, was = live; live = null; setTimeout(() => { if (was) was.stop(); if (n === turn) { $('#black').classList.remove('pal'); $('#shift').style.cssText = ''; } }, calm.matches ? 0 : 480); }
   function shift(a) { $('#pal').style.transform = $('#under').style.transform = `translate(${Math.round(Math.cos(a) * 5)}px,${Math.round(Math.sin(a * 1.7) * 5)}px)`; }
 
   /* ---- the card on the Style page ---- */
@@ -59,11 +60,14 @@ const Pals = (() => {
   const size = l => Math.round(l.reduce((a, id) => a + FILES[id][1], 0) / 1024) + ' KB';
   const need = id => got().kit ? [id] : ['kit', id];
   function closeView() { seen++; if (view) view.stop(); view = null; shown = ''; }
+  /* Drawing a room takes a moment, so it waits until the page is on the screen and has stopped moving. */
+  let near = false, waitT = 0;
+  function soon() { clearTimeout(waitT); waitT = setTimeout(() => { if (near) Date.now() - lastInput < 160 ? soon() : openView(); }, 120); }
   async function openView() {
-    if (!card || page !== 'style' || black) return;
+    if (!card || page !== 'style' || black || !near) return;
     if (look === shown) { if (view) view.resize(); return; }
     closeView(); const id = shown = look, n = seen; if (!id) return;
-    try { const c = await load(id); if (n !== seen) return; stage.classList.toggle('room', !!c.place); view = c.mount(stage.firstChild, { color: st.palColor }); if (view.time) view.time('24:59', 1499); if (awake) view.set('awake'); fill(); }
+    try { const c = await load(id); if (n !== seen) return; stage.classList.toggle('room', !!c.place); view = c.mount(stage.firstChild, { color: st.palColor, dpr: Math.min(1.5, devicePixelRatio || 1) }); if (view.time) view.time('24:59', 1499); if (awake) view.set('awake'); fill(); }
     catch (e) { if (n === seen) { shown = ''; msg = e.message; fill(); } }
   }
   function choose(id) {
@@ -73,7 +77,7 @@ const Pals = (() => {
   }
   async function download() {
     const id = look; busy = true; msg = 'Downloading…'; fill();
-    try { await save(need(id)); msg = ''; put1('pal', id); if (navigator.storage && navigator.storage.persist) askPersist(); } catch (e) { msg = e.message; }
+    try { await save(need(id)); msg = ''; put1('pal', id); buzz('confirm'); if (navigator.storage && navigator.storage.persist) askPersist(); } catch (e) { msg = e.message; buzz('reject'); }
     busy = false; fill(); if (!shown) openView();
   }
   async function remove() {
@@ -101,6 +105,7 @@ const Pals = (() => {
     if (!card) {
       stage = el('div', { className: 'stage' }, el('div'));
       card = el('section', { className: 'g card pals' }, el('h3', {}, 'Focus companion'), el('p', { className: 'sub' }, 'Asleep in the corner of the black screen while you focus, up and about on breaks.'), el('div', { className: 'palv' }, stage, el('div', { className: 'pm' })), el('div', { className: 'pi' }));
+      const box = stage.parentNode; near = false; watch(box, on => { if (!card || box !== stage.parentNode) return; near = on; if (on) soon(); else closeView(); });
     }
     if (!look && !shown) look = active(); fill(); return card;
   }

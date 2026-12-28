@@ -12,7 +12,7 @@ const Google = (() => {
 const Sync = (() => {
   const SCOPE = 'https://www.googleapis.com/auth/drive.appdata', API = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files';
   /* The dots keep the lessons' own sync, which shares this folder, from taking it for a lesson. */
-  const FILE = 'mid-focus.v1.json', LOCAL = ['full', 'vol', 'vibrate', 'awake', 'pal'];
+  const FILE = 'mid-focus.v1.json', LOCAL = ['full', 'vol', 'vibrate', 'awake', 'pal', 'haptics'];
   let me = store.get('sync') || {}, busy = false, msg = '', ready = false, box = null, dirty = true, timer = 0, tried = 0, edits = 0;
   /* Read again before every change, because another open tab may have synced since. */
   const keep = o => { me = Object.assign(store.get('sync') || {}, o); store.set('sync', me); };
@@ -73,8 +73,8 @@ const Sync = (() => {
     try {
       const had = tok; await token();
       if (tok !== had) { let w = ''; try { w = (await (await api('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json()).user.emailAddress || ''; } catch (e) { if (e instanceof Expired) throw e; } if (w !== me.email) keep({ sum: '' }); keep({ email: w || me.email || '', on: true }); }
-      msg = 'Syncing…'; paint(); dirty = true; await run(); msg = 'Synced.';
-    } catch (e) { fail(e); } finally { busy = false; paint(); }
+      msg = 'Syncing…'; paint(); dirty = true; await run(); msg = 'Synced.'; buzz('confirm');
+    } catch (e) { fail(e); buzz('reject'); } finally { busy = false; paint(); }
   }
   /* By itself only while Google's one-hour sign-in lasts, and never on the black screen. */
   async function auto() {
@@ -105,7 +105,8 @@ const Sync = (() => {
   function forget() { setTok(null); store.set('sync', me = {}); dirty = true; }
   function section() {
     box = el('div', { style: 'display:grid;gap:10px' }); me = store.get('sync') || {}; if (!busy) msg = me.on && me.err ? 'Last try: ' + me.err : ''; fill();
-    if (!Google.inApp && !ready) Google.load().then(() => { ready = true; paint(); }, e => { msg = e.message; paint(); });
+    /* after the sheet has slid in, because Google's script is heavy */
+    if (!Google.inApp && !ready) new Promise(r => setTimeout(r, 400)).then(Google.load).then(() => { ready = true; paint(); }, e => { msg = e.message; paint(); });
     return box;
   }
   return { section, forget, run: () => run(), _tok: setTok };
