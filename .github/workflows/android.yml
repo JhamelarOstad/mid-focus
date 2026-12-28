@@ -42,9 +42,11 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disk-size: 8G
+          ram-size: 4096M
+          cores: 4
+          emulator-boot-timeout: 900
           disable-animations: false
-          # right after booting, Android isn't always ready to install yet
-          script: for i in 1 2 3 4 5 6 7 8; do adb install apks/phone/debug/app-phone-debug.apk && break; sleep 10; done; node android/test/cdp.js shots
+          script: bash android/test/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'shots-${{ matrix.api }}', path: shots }
