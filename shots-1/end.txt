@@ -1,0 +1,361 @@
+--------- beginning of system
+12-28 13:03:01.816 23781 23928 D ActivityManager: freezing 25925 com.google.android.projection.gearhead:car
+--------- beginning of events
+12-28 13:03:01.816 23781 23928 I am_freeze: [25925,com.google.android.projection.gearhead:car]
+12-28 13:03:01.825 23781 23928 I am_compact: [25925,com.google.android.projection.gearhead:car,ANON,114288,64948,48456,0,-3552,0,-3520,3520,8,SOME,0,905,19,71656,-1156]
+--------- beginning of main
+12-28 13:03:01.860 24193 24375 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-28 13:03:01.861 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-28 13:03:01.861 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:01.861 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:01.861 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:01.862 24193 24375 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-28 13:03:01.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-28 13:03:01.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:01.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:01.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-28 13:03:01.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-28 13:03:01.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:01.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:01.862 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:01.863 23781 23920 D ActivityManager: sync unfroze 25250 com.google.android.dialer for 6
+12-28 13:03:01.863 23781 23928 I am_unfreeze: [25250,com.google.android.dialer,6]
+12-28 13:03:01.863 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-28 13:03:01.864 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:01.864 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:01.864 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:01.864 24193 24375 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-28 13:03:01.864 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-28 13:03:01.864 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:01.864 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:01.864 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-28 13:03:01.864 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-28 13:03:01.864 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:01.864 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:01.864 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:01.864 25250 25346 D WM-DelayedWorkTracker: Scheduling work 20bbc7a1-628f-4ac3-b884-ee2f2b3bedba
+12-28 13:03:01.866 25250 25346 D WM-GreedyScheduler: Starting work for 20bbc7a1-628f-4ac3-b884-ee2f2b3bedba
+12-28 13:03:01.866 23781 24099 W ProcessStats: Tracking association SourceState{3cfaa5f system/1000 ImpBg #1501} whose proc state 6 is better than process ProcessState{39d6369 com.google.android.dialer/10159 pkg=com.google.android.dialer} proc state 14 (0 skipped)
+12-28 13:03:01.866 25250 25250 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=20bbc7a1-628f-4ac3-b884-ee2f2b3bedba, generation=0)
+12-28 13:03:01.867 25250 25346 D WM-DelayedWorkTracker: Scheduling work 1ba593f9-d32d-4b27-b0f5-56b745fd7077
+12-28 13:03:01.867 25250 25346 D WM-GreedyScheduler: Starting tracking for 1ba593f9-d32d-4b27-b0f5-56b745fd7077
+12-28 13:03:01.869 25250 25349 D WM-Processor: gcn: processing WorkGenerationalId(workSpecId=20bbc7a1-628f-4ac3-b884-ee2f2b3bedba, generation=0)
+12-28 13:03:01.870 25250 25302 D WM-Processor: Work WorkGenerationalId(workSpecId=20bbc7a1-628f-4ac3-b884-ee2f2b3bedba, generation=0) is already enqueued for processing
+12-28 13:03:01.875 25250 25302 D WM-WorkConstraintsTrack: NetworkRequestConstraintController register shared callback
+12-28 13:03:01.875 23781 24954 D ConnectivityService: requestNetwork for uid/pid:10159/25250 activeRequest: null callbackRequest: 143 [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|BLK
+12-28 13:03:01.876 25250 25250 D WM-WorkerWrapper: Starting work for com.google.apps.tiktok.contrib.work.TikTokListenableWorker
+12-28 13:03:01.877 25250 25426 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-28 13:03:01.877 25250 25426 D WM-WorkConstraintsTrack: Not dispatching constraint state yet: isBlocked=null, capabilitiesInitialized=true
+12-28 13:03:01.877 25250 25426 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onBlockedStatusChanged callback false
+12-28 13:03:01.877 25250 25250 I DialerXatuMetricsWorker: com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker.startWork:67 enter
+12-28 13:03:01.878 25250 25304 I DialerSingletonScopedExternalsLogging: com.google.android.dialershared.externals.logging.SingletonScopedExternalsLogging.recordCallMethodInvocation:75 event: TIKTOK_WORK_EXECUTION_MONITOR_ON_WORK_STARTED, function parameters: [20bbc7a1-628f-4ac3-b884-ee2f2b3bedba,com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker], return value: <empty>
+12-28 13:03:01.878 23781 23980 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-28 13:03:01.878 23781 23980 V WifiNetworkFactory: Accepted network request NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-28 13:03:01.878 23781 23980 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-28 13:03:01.878 23781 23980 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-28 13:03:01.878 23781 23980 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]
+12-28 13:03:01.878 23781 23990 D ConnectivityService: NetReassign [144 : null → 100] [c 0] [a 0] [i 2]
+--------- beginning of radio
+12-28 13:03:01.879 24193 24193 D TNP     : onNetworkNeeded: phoneId=0, [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ], mPriority=0, state=UNSATISFIED, mAttachedDataNetwork=null, created time=13:03:01.878, evaluation result=null]
+12-28 13:03:01.879 24193 24193 D DNC-0   : onAddNetworkRequest: added [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ], mPriority=20, state=UNSATISFIED, mAttachedDataNetwork=null, created time=13:03:01.877, evaluation result=null]
+12-28 13:03:01.880 25250 25302 D WM-GreedyScheduler: Constraints met: Scheduling work ID WorkGenerationalId(workSpecId=1ba593f9-d32d-4b27-b0f5-56b745fd7077, generation=0)
+12-28 13:03:01.880 24310 25109 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:4 exec_start_elapsed_seconds: 508 [CONTEXT service_id=218 ]
+12-28 13:03:01.880 24193 24193 D DN-100-C: ConnectedState: Successfully attached network request [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ], mPriority=20, state=SATISFIED, mAttachedDataNetwork=DN-100-C, created time=13:03:01.877, evaluation result=null]
+12-28 13:03:01.881 25250 25302 D WM-Processor: gcn: processing WorkGenerationalId(workSpecId=1ba593f9-d32d-4b27-b0f5-56b745fd7077, generation=0)
+12-28 13:03:01.882 24310 25109 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:4 result: 1 elapsed_millis: 8 uptime_millis: 8 exec_start_elapsed_seconds: 508 [CONTEXT service_id=218 ]
+12-28 13:03:01.883 25250 25250 D WM-WorkerWrapper: Starting work for com.google.apps.tiktok.contrib.work.TikTokListenableWorker
+12-28 13:03:01.884 25250 25310 I DialerVvmTaskWorkerDelegate: com.android.dialer.voicemail.service.impl.scheduler.VvmTaskWorker$VvmTaskWorkerDelegate.executeVvmJob:191 Beginning execution of job ID: 6
+12-28 13:03:01.884 25250 25310 I DialerSingletonScopedExternalsLogging: com.google.android.dialershared.externals.logging.SingletonScopedExternalsLogging.recordCallMethodInvocation:66 event: VVM_TASK_WORKER_EXECUTE_VVM_JOB, function parameters: [6], return value: <empty> [CONTEXT enable_persistent_logger=true ]
+12-28 13:03:01.885 25250 25304 I DialerSingletonScopedExternalsLogging: com.google.android.dialershared.externals.logging.SingletonScopedExternalsLogging.recordCallMethodInvocation:75 event: TIKTOK_WORK_EXECUTION_MONITOR_ON_WORK_STARTED, function parameters: [1ba593f9-d32d-4b27-b0f5-56b745fd7077,com.android.dialer.voicemail.service.impl.VvmTaskWorker], return value: <empty>
+12-28 13:03:01.894 25250 25310 I DialerSingletonScopedExternalsLogging: com.google.android.dialershared.externals.logging.SingletonScopedExternalsLogging.recordCallMethodInvocation:75 event: TIKTOK_WORK_EXECUTION_MONITOR_ON_WORK_FINISHED, function parameters: [20bbc7a1-628f-4ac3-b884-ee2f2b3bedba,com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker], return value: Success
+12-28 13:03:01.895 25250 25349 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=20bbc7a1-628f-4ac3-b884-ee2f2b3bedba, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,TikTokWorker#com.android.dialer.xatu.impl.storage.postcall.XatuMetricsWorker } ]
+12-28 13:03:01.896 25250 25310 I DialerLoggingConsentCheckerImpl: com.google.android.callingshared.logging.consent.impl.LoggingConsentCheckerImpl.getConsent:72 timer stop with success, timer present: false
+12-28 13:03:01.896 25250 25250 D WM-Processor: gcn 20bbc7a1-628f-4ac3-b884-ee2f2b3bedba executed; reschedule = false
+12-28 13:03:01.896 25250 25250 D WM-SystemJobService: 20bbc7a1-628f-4ac3-b884-ee2f2b3bedba executed on JobScheduler
+12-28 13:03:01.898 25250 25349 D WM-GreedyScheduler: Cancelling work ID 20bbc7a1-628f-4ac3-b884-ee2f2b3bedba
+12-28 13:03:01.901 25250 25349 D WM-SystemJobScheduler: Scheduling work ID 347babb7-98cb-4a85-b803-cbe35642c15aJob ID 61
+12-28 13:03:01.902 25250 25349 D WM-GreedyScheduler: Ignoring {WorkSpec: 03c8a5ad-d827-474f-a48c-9421b6de022b}. Requires device idle.
+12-28 13:03:01.902 25250 25349 D WM-GreedyScheduler: Ignoring {WorkSpec: 4ba2c9f4-20d0-4468-af86-764d0a9d699e}. Requires device idle.
+12-28 13:03:01.902 25250 25349 D WM-GreedyScheduler: Ignoring {WorkSpec: efacf1c7-610f-4d0a-8e5b-342b44c5b783}. Requires device idle.
+12-28 13:03:01.902 25250 25349 D WM-GreedyScheduler: Ignoring {WorkSpec: f08c7849-e57b-4d40-9e82-3eabe58d5c28}. Requires device idle.
+12-28 13:03:01.902 25250 25349 D WM-GreedyScheduler: Ignoring {WorkSpec: 1ff39a00-57d9-4ce8-9c47-704ce131db3c}. Requires device idle.
+12-28 13:03:01.902 25250 25349 D WM-GreedyScheduler: Ignoring {WorkSpec: 74da3775-5fa8-4c1e-a7b7-7b403ee385a3}. Requires device idle.
+12-28 13:03:01.902 25250 25349 D WM-GreedyScheduler: Ignoring {WorkSpec: 87338239-f29d-4d73-9a11-4de8060c19f0}. Requires device idle.
+12-28 13:03:01.902 25250 25349 D WM-GreedyScheduler: Ignoring {WorkSpec: 2cd1194f-fbe5-4e1d-a137-98513fc7b17d}. Requires device idle.
+12-28 13:03:01.912 25250 25304 I DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.execute:251 Beginning VVM action: SYNC with retryCount: 1 for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT enable_persistent_logger=true ]
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: com.android.dialer.voicemail.service.impl.vvmclients.rest.RestVvmCarrierService.getMsisdn:349 Retrieved phone number in an unexpected format: +15551234567 [CONTEXT disable_client_error_logging=true ]
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: agdp: MEDIUM
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at a.dJ(PG:15)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at tqf.apply(PG:625)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at afhb.apply(PG:17)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at agqs.d(PG:3)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at agqt.run(PG:47)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at zob.run(PG:7)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at agkb.run(PG:44)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at ytk.run(PG:202)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at wag.run(PG:297)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at java.lang.Thread.run(Thread.java:1572)
+12-28 13:03:01.915 25250 25310 E DialerRestVvmCarrierService: 	at zpc.run(PG:61)
+12-28 13:03:01.916 25250 25310 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:54 Impression: ANDROID_API_UNEXPECTED_PHONE_NUMBER_FORMAT
+12-28 13:03:01.916 25250 25310 I DialerLogcatLoggingBindings: com.android.dialer.logging.logcat.LogcatLoggingBindings.logImpression:47 Impression: VVM_SYNC_STARTED
+12-28 13:03:01.917 24193 24839 D GbaManager[1]: bootstrapAuthenticationRequest: Token: 214813SubId:1, AppType:5, NafUrl:https://3GPP-bootstrapping@wsg.t-mobile.com, SecurityProtocol:010001002F, ForceBootStrapping:false, CallBack:android.telephony.IBootstrapAuthenticationCallback$Stub$Proxy@1079f95
+12-28 13:03:01.917 24193 24839 D GbaManager[1]: do not support!
+12-28 13:03:01.918 25250 25310 W DialerGbaCredentialProvider: com.android.dialer.voicemail.service.impl.vvmclients.rest.GbaCredentialProvider$1.onAuthenticationFailure:93 GBA failed with reason: 1 [CONTEXT disable_client_error_logging=true ]
+12-28 13:03:01.918 25250 25304 I DialerSingletonScopedExternalsLogging: com.google.android.dialershared.externals.logging.SingletonScopedExternalsLogging.recordCallMethodInvocation:75 event: TELEPHONY_BOOTSTRAP_AUTHENTICATION_REQUEST, function parameters: [], return value: Default
+12-28 13:03:01.918 25250 25310 I DialerLoggingConsentCheckerImpl: com.google.android.callingshared.logging.consent.impl.LoggingConsentCheckerImpl.getConsent:72 timer stop with success, timer present: false
+12-28 13:03:01.918 25250 25304 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:517 Could not complete vvm work with action: SYNC. [GeneralFailureReason: UNSPECIFIED, OmtpFailureReason: OMTP_UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED] (phoneAccount ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}) [CONTEXT enable_persistent_logger=true ]
+12-28 13:03:01.919 25250 25304 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:530 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]
+12-28 13:03:01.919 25250 25310 I DialerLoggingConsentCheckerImpl: com.google.android.callingshared.logging.consent.impl.LoggingConsentCheckerImpl.getConsent:72 timer stop with success, timer present: false
+12-28 13:03:01.919 25250 25304 I DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWork:216 VvmResult is: # tmm@c8e465f for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+12-28 13:03:01.920 25250 25310 I DialerLoggingConsentCheckerImpl: com.google.android.callingshared.logging.consent.impl.LoggingConsentCheckerImpl.getConsent:72 timer stop with success, timer present: false
+12-28 13:03:01.922 25250 25304 I DialerSingletonScopedExternalsLogging: com.google.android.dialershared.externals.logging.SingletonScopedExternalsLogging.recordCallMethodInvocation:75 event: TIKTOK_WORK_EXECUTION_MONITOR_ON_WORK_FINISHED, function parameters: [1ba593f9-d32d-4b27-b0f5-56b745fd7077,com.android.dialer.voicemail.service.impl.VvmTaskWorker], return value: Retry
+12-28 13:03:01.923 25250 25304 I DialerLoggingConsentCheckerImpl: com.google.android.callingshared.logging.consent.impl.LoggingConsentCheckerImpl.getConsent:72 timer stop with success, timer present: false
+12-28 13:03:01.924 25250 25349 I WM-WorkerWrapper: Worker result RETRY for Work [ id=1ba593f9-d32d-4b27-b0f5-56b745fd7077, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,1,SYNC,TikTokWorker#com.android.dialer.voicemail.service.impl.VvmTaskWorker } ]
+12-28 13:03:01.926 25250 25250 D WM-Processor: gcn 1ba593f9-d32d-4b27-b0f5-56b745fd7077 executed; reschedule = true
+12-28 13:03:01.926 25250 25250 D WM-GreedyScheduler: Stopping tracking for WorkGenerationalId(workSpecId=1ba593f9-d32d-4b27-b0f5-56b745fd7077, generation=0)
+12-28 13:03:01.927 25250 25302 D WM-GreedyScheduler: Cancelling work ID 1ba593f9-d32d-4b27-b0f5-56b745fd7077
+12-28 13:03:01.928 25250 25302 D WM-GreedyScheduler: Ignoring {WorkSpec: 03c8a5ad-d827-474f-a48c-9421b6de022b}. Requires device idle.
+12-28 13:03:01.928 25250 25302 D WM-GreedyScheduler: Ignoring {WorkSpec: 4ba2c9f4-20d0-4468-af86-764d0a9d699e}. Requires device idle.
+12-28 13:03:01.928 25250 25302 D WM-GreedyScheduler: Ignoring {WorkSpec: efacf1c7-610f-4d0a-8e5b-342b44c5b783}. Requires device idle.
+12-28 13:03:01.928 25250 25302 D WM-GreedyScheduler: Ignoring {WorkSpec: f08c7849-e57b-4d40-9e82-3eabe58d5c28}. Requires device idle.
+12-28 13:03:01.928 25250 25302 D WM-GreedyScheduler: Ignoring {WorkSpec: 1ff39a00-57d9-4ce8-9c47-704ce131db3c}. Requires device idle.
+12-28 13:03:01.928 25250 25302 D WM-GreedyScheduler: Ignoring {WorkSpec: 74da3775-5fa8-4c1e-a7b7-7b403ee385a3}. Requires device idle.
+12-28 13:03:01.928 25250 25302 D WM-GreedyScheduler: Ignoring {WorkSpec: 87338239-f29d-4d73-9a11-4de8060c19f0}. Requires device idle.
+12-28 13:03:01.928 25250 25302 D WM-GreedyScheduler: Ignoring {WorkSpec: 2cd1194f-fbe5-4e1d-a137-98513fc7b17d}. Requires device idle.
+12-28 13:03:01.929 25250 25302 D WM-WorkConstraintsTrack: NetworkRequestConstraintController unregister shared callback
+12-28 13:03:01.930 24193 24193 D TNP     : onNetworkUnneeded: phoneId=0, [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ], mPriority=20, state=SATISFIED, mAttachedDataNetwork=DN-100-C, created time=13:03:01.877, evaluation result=null]
+12-28 13:03:01.930 24193 24193 D DNC-0   : onRemoveNetworkRequest: Removed [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10159 RequestorUid: 10159 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ], mPriority=20, state=UNSATISFIED, mAttachedDataNetwork=DN-100-C, created time=13:03:01.878, evaluation result=null]
+12-28 13:03:03.548 24310 24310 I NearbyUWB: Initiating shutdown of ServiceControllerRouter duwe@96a3c2c. [CONTEXT service_id=49 ]
+12-28 13:03:03.549 24310 24806 I NearbyUWB: Completed shutdown of ServiceControllerRouter duwe@96a3c2c. [CONTEXT service_id=49 ]
+12-28 13:03:03.549 24310 24310 I Nearby  : Successfully shutdown executor ServiceControllerRouter.offBinderSerializer. [CONTEXT service_id=49 ]
+12-28 13:03:03.549 24310 24310 I Nearby  : Successfully shutdown executor NearbyUwbServiceExecutor. [CONTEXT service_id=49 ]
+12-28 13:03:03.766 23721 23751 I netd    : tetherGetStats() -> {[]} <0.30ms>
+12-28 13:03:03.794 24310 24310 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.clearcut.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-28 13:03:04.417 23781 23928 D ActivityManager: freezing 25951 com.google.android.settings.intelligence
+12-28 13:03:04.417 23781 23928 I am_freeze: [25951,com.google.android.settings.intelligence]
+12-28 13:03:04.480 23781 23928 I am_compact: [25951,com.google.android.settings.intelligence,ANON,154400,87736,59184,0,-20776,-56,-14180,14180,62,SOME,0,905,19,70344,-2632]
+12-28 13:03:05.260 23781 23876 D OomAdjuster: Not killing cached processes
+12-28 13:03:06.274 23721 23751 I netd    : tetherGetStats() -> {[]} <0.31ms>
+12-28 13:03:07.193 23781 23928 D ActivityManager: freezing 24554 com.google.android.gms
+12-28 13:03:07.193 23781 23928 I am_freeze: [24554,com.google.android.gms]
+12-28 13:03:07.266 23781 23928 I am_compact: [24554,com.google.android.gms,ANON,293304,210800,80700,0,-38052,-84,-37148,37148,73,SOME,0,905,19,72948,-14292]
+12-28 13:03:07.556 24310 24310 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-28 13:03:08.837 23781 23928 D ActivityManager: freezing 24392 com.google.android.permissioncontroller
+12-28 13:03:08.837 23781 23928 I am_freeze: [24392,com.google.android.permissioncontroller]
+12-28 13:03:08.852 23781 23928 I am_compact: [24392,com.google.android.permissioncontroller,ANON,143768,91328,51620,0,-7224,0,-7208,7208,15,SOME,0,905,19,87240,-2676]
+12-28 13:03:09.538 26030 26039 D nativeloader: Load libstats_jni.so using APEX ns com_android_os_statsd for caller /apex/com.android.os.statsd/javalib/framework-statsd.jar: ok
+12-28 13:03:10.759   521   521 I adbd    : adbd service requested 'shell,v2,raw:run-as io.github.jhamelarostad.midfocus cat shared_prefs/native.xml'
+12-28 13:03:10.780   521   521 I adbd    : adbd service requested 'shell,v2,raw:dumpsys notification --noredact'
+12-28 13:03:10.788 23781 24099 I PackageManager: getInstalledPackages: callingUid=1000 flags=4096 updatedFlags=790528 userId=0
+12-28 13:03:10.806   521   521 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''
+--------- beginning of kernel
+12-28 13:03:10.975     0     0 I logd    : logdr: UID=2000 GID=2000 PID=26373 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-28 13:03:10.901 23781 23869 D ActivityManager: sync unfroze 24554 com.google.android.gms for 3
+12-28 13:03:10.902 23781 23928 I am_unfreeze: [24554,com.google.android.gms,3]
+12-28 13:03:10.902 23781 23869 D OomAdjuster: Not killing cached processes
+12-28 13:03:10.916 24554 26380 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+12-28 13:03:10.916 24310 25493 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:4 exec_start_elapsed_seconds: 517 [CONTEXT service_id=218 ]
+12-28 13:03:10.917 24310 26382 I TapAndPay: deviceSupportsHce has detected emulator [CONTEXT service_id=79 ]
+12-28 13:03:10.917 24310 26382 I TapAndPay: NfcAdapter is null while obtaining CardEmulation instance. [CONTEXT service_id=79 ]
+12-28 13:03:10.919 24554 26380 W FeatureMgr: Attempted to request and unrequest the same feature: appsearch_impl. Ignoring unrequest.
+12-28 13:03:10.920 24554 26380 W FeatureMgr: Attempted to request and unrequest the same feature: identity_credentials_platform. Ignoring unrequest.
+12-28 13:03:10.924 24310 25493 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:4 result: 3 elapsed_millis: 10 uptime_millis: 10 exec_start_elapsed_seconds: 517 [CONTEXT service_id=218 ]
+12-28 13:03:10.927 24554 26380 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2611369260800+mlkit.ocr.common+vision.ocr,tflite_dynamite:2640104055100800+tflite_dynamite
+12-28 13:03:10.932 24554 26380 I GmsDebugLogger: [73] 1801
+12-28 13:03:10.933 24310 25493 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService started execution. cause:4 exec_start_elapsed_seconds: 517 [CONTEXT service_id=218 ]
+12-28 13:03:10.933 24310 25493 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService finished executing. cause:4 result: 3 elapsed_millis: 11 uptime_millis: 11 exec_start_elapsed_seconds: 517 [CONTEXT service_id=218 ]
+12-28 13:03:10.934 24554 26380 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionOcr.optional:261136100000:permitMetered, TfliteDynamiteDynamite.integ:264010405100800:permitMetered, MlkitOcrCommon.optional:261136100800:permitMetered].
+12-28 13:03:10.934 24554 26380 I GmsDebugLogger: [30] [VisionOcr.optional:261136100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:261136100800]
+12-28 13:03:10.935 24554 26380 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+12-28 13:03:10.935 24554 26380 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-28 13:03:10.936 24554 26379 W Vision  : Request for optional module download of ocr failed. Request again.
+12-28 13:03:10.936 24554 26379 W Vision  : Would have logged:
+12-28 13:03:10.936 24554 26379 W Vision  : # ieub@37884fe7
+12-28 13:03:10.937 24554 26379 I Vision  : Schedule retrying download ocr at 517351 with backoff 40 seconds
+12-28 13:03:11.105 23781 23928 D ActivityManager: freezing 24717 android.process.acore
+12-28 13:03:11.105 23781 23928 I am_freeze: [24717,android.process.acore]
+12-28 13:03:11.120 23781 23928 I am_compact: [24717,android.process.acore,ANON,131148,78932,51372,0,-7252,-4,-7232,7232,14,SOME,0,905,19,81760,-260]
+12-28 13:03:11.861 24193 24375 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-28 13:03:11.861 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-28 13:03:11.861 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:11.861 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:11.861 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:11.861 24193 24375 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-28 13:03:11.861 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-28 13:03:11.861 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:11.861 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:11.861 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-28 13:03:11.861 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-28 13:03:11.861 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:11.861 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:11.861 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:11.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-28 13:03:11.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:11.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:11.862 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:11.862 24193 24375 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-28 13:03:11.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-28 13:03:11.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:11.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:11.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-28 13:03:11.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-28 13:03:11.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:11.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:11.862 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:11.862 24193 24193 D DN-100-C: ConnectedState: onBandwidthUpdated: downlinkBandwidthKbps=-1, uplinkBandwidthKbps=-1
+12-28 13:03:11.862 24193 24193 D DN-100-C: ConnectedState: updateNetworkCapabilities: dsri=android.telephony.DataSpecificRegistrationInfo :{ maxDataCalls = 16 isDcNrRestricted = false isNrAvailable = false isEnDcAvailable = false mLteAttachResultType = 0 mLteAttachExtraInfo = 0 NrVopsSupportInfo :  mVopsSupport = 1 mEmcSupport = 1 mEmfSupport = 0 }
+12-28 13:03:11.863 24193 24193 D DN-100-C: ConnectedState: updateNetworkCapabilities: Capabilities not changed.
+12-28 13:03:11.901 23781 23928 D ActivityManager: freezing 25250 com.google.android.dialer
+12-28 13:03:11.901 23781 23928 I am_freeze: [25250,com.google.android.dialer]
+12-28 13:03:11.942 23781 23928 I am_compact: [25250,com.google.android.dialer,ANON,171360,113156,56456,3216,-13148,-16,-12292,12292,40,FULL,499486,905,19,82020,-3508]
+12-28 13:03:12.105 23781 23928 D ActivityManager: freezing 24676 com.google.android.apps.photos
+12-28 13:03:12.105 23781 23928 I am_freeze: [24676,com.google.android.apps.photos]
+12-28 13:03:12.106 23781 23928 D ActivityManager: freezing 25734 com.google.android.apps.wallpaper
+12-28 13:03:12.106 23781 23928 I am_freeze: [25734,com.google.android.apps.wallpaper]
+12-28 13:03:12.137 23781 23928 I am_compact: [24676,com.google.android.apps.photos,ANON,201824,140484,60492,0,-16392,-84,-16260,16260,31,SOME,0,905,19,85528,-5648]
+12-28 13:03:12.152 23781 23928 I am_compact: [25734,com.google.android.apps.wallpaper,ANON,141924,88048,52872,0,-8832,0,-8648,8648,16,SOME,0,905,19,91176,-2556]
+12-28 13:03:12.826 23781 24056 D ActivityManager: sync unfroze 24392 com.google.android.permissioncontroller for 6
+12-28 13:03:12.826 23781 23928 I am_unfreeze: [24392,com.google.android.permissioncontroller,6]
+12-28 13:03:12.829 23781 24247 W ProcessStats: Tracking association SourceState{3e64e1f system/1000 ImpFg #1546} whose proc state 5 is better than process ProcessState{8d13d07 com.google.android.permissioncontroller/10209 pkg=com.google.android.permissioncontroller} proc state 14 (0 skipped)
+12-28 13:03:12.829 24392 24408 I PermissionControllerServiceImpl: Updating user sensitive for user 0
+12-28 13:03:12.830 23781 24247 I PackageManager: getInstalledPackages: callingUid=10209 flags=2147618816 updatedFlags=2148405248 userId=0
+12-28 13:03:12.835 23781 24247 W PackageInfo: Large parcel: size=17488 pkg=com.google.android.googlequicksearchbox uid=10162 perm=2976(13) reqPerm=5468(149) attr=7144(120) prevAllowSquashing=false
+12-28 13:03:12.839 23781 24247 W PackageInfo: Large parcel: size=164056 pkg=android uid=1000 perm=162496(1104) reqPerm=156(38) attr=520(9) prevAllowSquashing=false
+12-28 13:03:12.839 23781 24247 W ParceledListSlice: Element #69 is 164056 bytes.
+12-28 13:03:12.839 23781 24247 W ParceledListSlice: Overly large reply size: 211028
+12-28 13:03:12.842 23721 23751 I netd    : tetherGetStats() -> {[]} <0.34ms>
+12-28 13:03:12.844 23781 24247 W PackageInfo: Large parcel: size=52572 pkg=com.google.android.gms uid=10222 perm=15676(95) reqPerm=4828(381) attr=28704(330) prevAllowSquashing=false
+12-28 13:03:12.844 23781 24247 W ParceledListSlice: Element #148 is 52572 bytes.
+12-28 13:03:12.844 23781 24247 W ParceledListSlice: Overly large reply size: 88440
+12-28 13:03:12.847 23781 24247 W PackageInfo: Large parcel: size=49940 pkg=com.google.android.healthconnect.controller uid=10206 perm=48352(344) reqPerm=68(16) prevAllowSquashing=false
+12-28 13:03:12.847 23781 24247 W ParceledListSlice: Element #200 is 49940 bytes.
+12-28 13:03:13.294 23781 23879 I WifiService: isFeatureSupported uid=1000 returns [WIFI_FEATURE_INFRA, WIFI_FEATURE_P2P, WIFI_FEATURE_MOBILE_HOTSPOT, WIFI_FEATURE_WPA3_SAE, WIFI_FEATURE_WPA3_SUITE_B, WIFI_FEATURE_OWE, WIFI_FEATURE_DPP, WIFI_FEATURE_AP_RAND_MAC, WIFI_FEATURE_MBO, WIFI_FEATURE_FILS_SHA256, WIFI_FEATURE_FILS_SHA384, WIFI_FEATURE_SAE_PK, WIFI_FEATURE_DPP_ENROLLEE_RESPONDER, WIFI_FEATURE_PASSPOINT_TERMS_AND_CONDITIONS, WIFI_FEATURE_WFD_R2, WIFI_FEATURE_DECORATED_IDENTITY, WIFI_FEATURE_TRUST_ON_FIRST_USE, WIFI_FEATURE_SET_TLS_MINIMUM_VERSION, WIFI_FEATURE_TLS_V1_3, WIFI_FEATURE_WEP, WIFI_FEATURE_WPA_PERSONAL]
+12-28 13:03:13.753 23781 23928 D ActivityManager: freezing 25002 com.google.android.apps.wellbeing
+12-28 13:03:13.753 23781 23928 I am_freeze: [25002,com.google.android.apps.wellbeing]
+12-28 13:03:13.788 23781 23928 I am_compact: [25002,com.google.android.apps.wellbeing,ANON,174276,110884,62292,0,-18444,-84,-18100,18100,34,SOME,0,905,19,93668,-5724]
+12-28 13:03:14.810 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:14.810 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:14.810 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:14.964 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:14.964 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:14.964 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:14.964 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:14.964 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:14.964 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:14.965 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:14.965 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:14.965 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:15.453 23781 23988 I WifiScanningService: Registering listener= com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@2f9eb34 uid=1000 packageName=null workSource=WorkSource{1000}
+12-28 13:03:15.453 23781 23980 V WifiConnectivityManager: schedulePeriodicScanTimer intervalMs 80000
+12-28 13:03:15.453 23781 23988 I WifiScanningService: start scan: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@2f9eb34] package null AttributionTag null
+12-28 13:03:15.453 23781 23988 I WifiScanningService: addSingleScanRequest: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@2f9eb34],WorkSource{1010}, ScanSettings {  type:HIGH ACCURACY band:24Ghz & 5Ghz (DFS incl) & 6Ghz ignoreLocationSettings:false period:0 reportEvents:3 numBssidsPerScan:0 maxScansToCache:0 rnrSetting:1 6GhzPscOnlyEnabled:true channels:[  ]  } 
+12-28 13:03:15.453 23781 23988 D WifiScanningService: replySucceeded onSuccess
+12-28 13:03:15.453 23781 23988 E Nl80211Native: getChannelsMhzForBand: Wiphy index not recorded for band 8
+12-28 13:03:15.453 23781 23988 E Nl80211Native: getChannelsMhzForBand: Wiphy index not recorded for band 16
+12-28 13:03:15.454 23781 23988 D Nl80211Native: Ignoring unsupported scan type 2
+12-28 13:03:15.454 23781 23988 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{352}, nlmsg_type{30()}, nlmsg_flags{5(NLM_F_REQUEST|NLM_F_ACK)}, nlmsg_seq{16}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{33}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{-32723}, nla_value{04000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{0E000000}, }, StructNlAttr{ nla_len{308}, nla_type{-32724}, nla_value{080000006C09000008000100710900000800020076090000080003007B09000008000400800900000800050085090000080006008A090000080007008F0900000800080094090000080009009909000008000A009E09000008000B00A309000008000C00A809000008000D00B409000008000E003C14000008000F005014000008001000641400000800110078140000080012008C14000008001300A014000008001400B414000008001500C8140000080016007C150000080017009015000008001800A415000008001900B815000008001A00CC15000008001B00E015000008001C00F415000008001D000816000008001E001C16000008001F0030160000080020004416000008002100711600000800220085160000080023009916000008002400AD16000008002500C1160000}, }, StructNlAttr{ nla_len{8}, nla_type{158}, nla_value{08000000}, }]} }
+12-28 13:03:15.454 23781 23988 I Nl80211Proxy: Received NLMSG_ERROR with error 0 for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{352}, nlmsg_type{30()}, nlmsg_flags{5(NLM_F_REQUEST|NLM_F_ACK)}, nlmsg_seq{16}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{33}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{-32723}, nla_value{04000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{0E000000}, }, StructNlAttr{ nla_len{308}, nla_type{-32724}, nla_value{080000006C09000008000100710900000800020076090000080003007B09000008000400800900000800050085090000080006008A090000080007008F0900000800080094090000080009009909000008000A009E09000008000B00A309000008000C00A809000008000D00B409000008000E003C14000008000F005014000008001000641400000800110078140000080012008C14000008001300A014000008001400B414000008001500C8140000080016007C150000080017009015000008001800A415000008001900B815000008001A00CC15000008001B00E015000008001C00F415000008001D000816000008001E001C16000008001F0030160000080020004416000008002100711600000800220085160000080023009916000008002400AD16000008002500C1160000}, }, StructNlAttr{ nla_len{8}, nla_type{158}, nla_value{08000000}, }]} }
+12-28 13:03:15.454 24064 24064 D wpa_supplicant: nl80211: Drv Event 33 (NL80211_CMD_TRIGGER_SCAN) received for wlan0
+12-28 13:03:15.454 24064 24064 D wpa_supplicant: wlan0: nl80211: Scan trigger
+12-28 13:03:15.454 24064 24064 D wpa_supplicant: wlan0: Event SCAN_STARTED (47) received
+12-28 13:03:15.454 24064 24064 D wpa_supplicant: wlan0: External program started a scan
+12-28 13:03:15.938 23781 24314 D OomAdjuster: Not killing cached processes
+12-28 13:03:15.959 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:15.959 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:15.959 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:15.969 23781 24638 I DeviceLockControllerConnectorImpl: Unbinding DeviceLockControllerService
+12-28 13:03:15.969 23781 24638 I DeviceLockControllerConnectorImpl: Unbinding com.android.devicelockcontroller/.DeviceLockControllerService
+12-28 13:03:15.987 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:15.987 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:15.987 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:15.990 23721 23751 I netd    : tetherGetStats() -> {[]} <0.32ms>
+12-28 13:03:16.265 23781 23928 D ActivityManager: freezing 24731 android.process.media
+12-28 13:03:16.266 23781 23928 I am_freeze: [24731,android.process.media]
+12-28 13:03:16.279 23781 23928 I am_compact: [24731,android.process.media,ANON,125068,73588,50656,0,-6388,-4,-6368,6368,13,SOME,0,905,19,99392,-1616]
+12-28 13:03:16.861 23781 24827 I AppSearchIcing: icing-search-engine.cc:2487: Persisting data to disk with mode 3
+12-28 13:03:16.862 23781 24827 I AppSearchIcing: icing-search-engine.cc:2502: PersistToDisk completed.
+12-28 13:03:17.262 23781 23990 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-28 13:03:17.263 23781 23990 D InetDiagMessage: Destroyed 1 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-28 13:03:17.263 23781 23990 D InetDiagMessage: Destroyed live tcp sockets for uids={10111, 10112, 10120, 10147, 10150, 10152, 10155, 10159, 10160, 10182, 10201, 10206, 10213, 10214, 10218, 20159} in 1ms
+12-28 13:03:17.294 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:17.294 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:17.294 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:17.499 23781 23869 I am_uid_idle: 10130
+12-28 13:03:17.564 24588 24611 W hbox:interactor: Missing inline cache for int ffsq.a(java.lang.Object)
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: nl80211: Drv Event 34 (NL80211_CMD_NEW_SCAN_RESULTS) received for wlan0
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: wlan0: nl80211: New scan results available
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: nl80211: Scan probed for SSID ''
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: nl80211: Scan included frequencies: 2412 2417 2422 2427 2432 2437 2442 2447 2452 2457 2462 2467 2472 2484 5180 5200 5220 5240 5260 5280 5300 5320 5500 5520 5540 5560 5580 5600 5620 5640 5660 5680 5700 5745 5765 5785 5805 5825
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: wlan0: Event SCAN_RESULTS (3) received
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: nl80211: Received scan results (1 BSSes)
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: wlan0: BSS: Start scan result update 4
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: BSS: last_scan_res_used=1/32
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: wlan0: New scan results available (own=0 ext=1)
+12-28 13:03:19.197 24064 24064 D wpa_supplicant: wlan0: Do not use results from externally requested scan operation for network selection
+12-28 13:03:19.198 23781 23980 D Nl80211Native: Received NL80211 broadcast: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{372}, nlmsg_type{30()}, nlmsg_flags{0()}, nlmsg_seq{0}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{34}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{1}, nla_value{00000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{0E000000}, }, StructNlAttr{ nla_len{12}, nla_type{153}, nla_value{0100000000000000}, }, StructNlAttr{ nla_len{308}, nla_type{44}, nla_value{080000006C09000008000100710900000800020076090000080003007B09000008000400800900000800050085090000080006008A090000080007008F0900000800080094090000080009009909000008000A009E09000008000B00A309000008000C00A809000008000D00B409000008000E003C14000008000F005014000008001000641400000800110078140000080012008C14000008001300A014000008001400B414000008001500C8140000080016007C150000080017009015000008001800A415000008001900B815000008001A00CC15000008001B00E015000008001C00F415000008001D000816000008001E001C16000008001F0030160000080020004416000008002100711600000800220085160000080023009916000008002400AD16000008002500C1160000}, }, StructNlAttr{ nla_len{8}, nla_type{45}, nla_value{04000000}, }, StructNlAttr{ nla_len{8}, nla_type{158}, nla_value{08000000}, }]} }
+12-28 13:03:19.198 23781 23980 D WifiNative: Scan result ready event
+12-28 13:03:19.198 23781 23988 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{20}, nlmsg_type{30()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{17}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{5}, version{1}, reserved{0} }}, attributes{[]} }
+12-28 13:03:19.198 23781 23988 I Nl80211Proxy: Received NLMSG_DONE for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{20}, nlmsg_type{30()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{17}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{5}, version{1}, reserved{0} }}, attributes{[]} }
+12-28 13:03:19.198 23781 23988 W Nl80211Utils: Malformed NEW_INTERFACE response: missing attributes
+12-28 13:03:19.198 23781 23988 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{28}, nlmsg_type{30()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{18}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{32}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{0E000000}, }]} }
+12-28 13:03:19.198 23781 23988 I Nl80211Proxy: Received NLMSG_DONE for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{28}, nlmsg_type{30()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{18}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{32}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{0E000000}, }]} }
+12-28 13:03:19.198 23781 23988 D WifiNative: get 1 scan results from nl80211
+12-28 13:03:19.199 23781 23988 I WifiScanningService: singleScanResults: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@2f9eb34],results=1
+12-28 13:03:19.199 23781 23988 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@992b6],results=1
+12-28 13:03:19.199 23781 23988 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@b142442],results=1
+12-28 13:03:19.199 23781 23988 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@b4ed8b3],results=1
+12-28 13:03:19.199 23781 23980 D WifiScanRequestProxy: Scan results received
+12-28 13:03:19.199 23781 23980 D WifiScanRequestProxy: Received 1 scan results
+12-28 13:03:19.199 23781 23988 I WifiScanningService: singleScanResults listener: ClientInfo[uid=10222, package=com.google.android.gms, attributionTag=network_location_provider, android.net.wifi.IWifiScannerListener$Stub$Proxy@aaa096],results=1
+12-28 13:03:19.199 23781 23988 I WifiScanningService: Unregistering listener= com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@2f9eb34 uid=1000 packageName=null workSource=WorkSource{1000}
+12-28 13:03:19.199 24310 25501 I WifiScanner: onFullResults
+12-28 13:03:19.199 23781 23980 D WifiHealthMonitor:  2G scanResult count: 1, Above2g scanResult count: 0
+12-28 13:03:19.199 23781 24314 I WifiService: getScanResults uid=10189
+12-28 13:03:19.199 23781 24247 I WifiService: getScanResults uid=10189
+12-28 13:03:19.200 23781 23980 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-28 13:03:19.200 23781 23980 V WifiConnectivityManager: Clearing blocklist for REASON_FRAMEWORK_DISCONNECT_FAST_RECONNECT
+12-28 13:03:19.200 23781 23980 V WifiConnectivityManager: AllSingleScanListener onResults: start network selection
+12-28 13:03:19.200 23781 23980 D WifiNetworkSelector: No configured networks.
+12-28 13:03:19.200 23781 23980 D WifiNetworkSelector: About to run SavedNetworkNominator :
+12-28 13:03:19.200 23781 23980 D WifiNetworkSelector: About to run NetworkSuggestionNominator :
+12-28 13:03:19.201 23781 23980 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+12-28 13:03:19.201 23781 23980 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+12-28 13:03:19.201 23781 23980 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+12-28 13:03:19.201 23781 23980 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+12-28 13:03:19.201 23781 23980 V WifiLastResortWatchdog: mSsidFailureCount:
+12-28 13:03:19.201 23781 23980 V WifiConnectivityManager: AllSingleScanListener:  No candidates
+12-28 13:03:20.075 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:20.075 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:20.075 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:21.861 24193 24375 D SatelliteController: isInCarrierRoamingNbIotNtn: satellite is disabled
+12-28 13:03:21.861 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-28 13:03:21.861 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:21.861 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:21.861 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:21.862 24193 24375 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-28 13:03:21.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-28 13:03:21.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:21.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:21.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-28 13:03:21.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-28 13:03:21.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:21.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:21.862 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:21.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Checking connect type from PLMN config for subId: 1
+12-28 13:03:21.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:21.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:21.862 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:21.862 24193 24375 D SatelliteController: getSatellitePerPlmnConfiguration: invalid subId or not supported via carrier.
+12-28 13:03:21.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: config: null
+12-28 13:03:21.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:21.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:21.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectTypeViaConfigUpdater: return null (satelliteConfig is null)
+12-28 13:03:21.862 24193 24375 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-28 13:03:21.862 24193 24375 D TelephonyConfigUpdateInstallReceiver: getConfigParser: domain=satellite
+12-28 13:03:21.862 24193 24375 V SatelliteController: satelliteConfigParser is not ready
+12-28 13:03:21.862 24193 24375 D SatelliteController: isSatelliteAttachSupportedViaConfigupdater: return null (satelliteConfig is null)
+12-28 13:03:22.759 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=1
+12-28 13:03:22.759 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-28 13:03:22.759 24193 24375 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-28 13:03:22.835   521   521 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-b' 'all''
+12-28 13:03:23.003     0     0 I logd    : logdr: UID=2000 GID=2000 PID=26386 n tail=0 logMask=bf pid=0 start=0ns deadline=0ns
