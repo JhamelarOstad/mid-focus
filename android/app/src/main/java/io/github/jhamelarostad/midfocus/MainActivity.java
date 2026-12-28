@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
     /** Many phones leave web pages at 60 Hz. Ask for the screen's best rate; the black screen goes back to the normal one to save power. */
     @SuppressWarnings("deprecation")
     private float fastest() {
+        if (BuildConfig.FLAVOR.equals("tv")) return 0; /* many TVs go blank for a second or two when the rate changes */
         float best = 0;
         for (float r : getWindowManager().getDefaultDisplay().getSupportedRefreshRates()) best = Math.max(best, r);
         return best;

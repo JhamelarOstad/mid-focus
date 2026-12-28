@@ -97,7 +97,7 @@
   const SAY = [[/\bTap\b/g, 'Choose'], [/\btap\b/g, 'choose'], [/on this device/g, 'on this TV'], [/Same history|the same history/g, 'the same history']];
   function adapt(root) {
     const drop = (s, re) => { for (const e of [root, ...root.querySelectorAll(s)]) if (e.matches(s) && re.test(e.textContent)) e.remove(); };
-    drop('p.sub', /^To install|^If your phone is locked|^Turn your phone’s brightness/); drop('.set', /^(Full screen while running|Vibrate|Ring like an alarm|Notifications|Exact alarms|Run without battery limits|Dim the screen too)/); drop('.box', /^$/); drop('button.btn', /^(Export|Import|Save image|Share|Export first|Install the app)$/);
+    drop('p.sub', /^To install|^If your phone is locked|^Turn your phone’s brightness/); drop('.set', /^(Full screen while running|Vibrate|Ring like an alarm|Notifications|Exact alarms|Run without battery limits|Dim the screen too|Haptics)/); drop('.box', /^$/); drop('button.btn', /^(Export|Import|Save image|Share|Export first|Install the app)$/);
     for (const e of root.querySelectorAll('label.sw')) e.remove();
     for (const e of root.querySelectorAll('.btns')) if (!e.children.length) e.remove();
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) { let t = w.currentNode.data; for (const [a, b] of SAY) t = t.replace(a, b); if (t.startsWith('Your history is kept on this TV.')) t = 'Your history is kept on this TV. Removing the app erases it, so turn on sync to keep a copy in your Google Drive.'; if (t !== w.currentNode.data) w.currentNode.data = t; }
@@ -135,7 +135,7 @@
   Native.back = () => {
     if (black) { leaveBlack(); return true; } if (edit) { stopEdit(); return true; }
     if (dlg.open) { closeSheet(); return true; }
-    if (page !== 'timer') { go('timer'); last = null; first(); return true; } return false;
+    if (page !== 'timer') { go('timer'); last = null; setTimeout(first, 60); return true; } /* the page comes a moment after go() */ return false;
   };
   /* Play and pause on the remote, sent by TvActivity. */
   window.tvPlay = () => { if (!sheetOpen()) tm.run ? pause() : start(); };

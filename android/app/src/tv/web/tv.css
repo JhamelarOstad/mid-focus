@@ -46,3 +46,7 @@ h2:focus{outline:0!important}
 .set .btn{flex:none}
 /* older TV WebViews don't stretch what is inside a button */
 .week{align-items:stretch}.week .row,.week .bars{width:100%}.week .bars .col{min-height:0}
+/* Nothing scrolls under the bar here, so it stays painted: live blur would only slow a TV down. */
+.frost{background:linear-gradient(150deg,rgba(250,246,252,.95),rgba(232,220,246,.92) 45%,rgba(242,235,249,.94))!important}
+.frost::before{display:none!important}
+#p-stats>:nth-child(2){grid-row:span 2} /* the tall week chart would leave a hole under the totals */
