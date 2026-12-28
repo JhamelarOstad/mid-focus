@@ -1,9 +1,12 @@
 /* Server for Friends and "time's up" notifications. Cloudflare Worker + D1 + one small Durable Object class.
    It knows: a hash of the Google account ID, a username, friend links, and today / streak / month totals (overwritten).
-   It never receives subjects, notes, sessions, names or email addresses to keep. */
+   It never receives subjects, notes, sessions, names or email addresses to keep.
+   The Android apps' Google sign-in passes through here (see "app sign-in" below) and is not stored. */
 import { DurableObject } from 'cloudflare:workers';
 
 const CLIENT_ID = '852281006837-uoiju0d14f6mjd2j7nv29jda7md0htut.apps.googleusercontent.com';
+/* The client the Android phone and TV apps sign in with. Its secret is the Worker secret GOOGLE_CLIENT_SECRET. */
+const APP_CLIENT = '';
 const SITE = 'https://jhamelarostad.github.io', DAY = 864e5, MAX_FRIENDS = 100, MAX_ASKS = 50;
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
 const enc = new TextEncoder();
@@ -18,6 +21,7 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS login_uid ON login(uid)',
   "CREATE TABLE IF NOT EXISTS link(a INTEGER NOT NULL, b INTEGER NOT NULL, s TEXT NOT NULL, PRIMARY KEY(a, b)) WITHOUT ROWID", /* s: ask (a asked b), ok (friends, stored both ways), no (a blocked b) */
   'CREATE INDEX IF NOT EXISTS link_b ON link(b)',
+  'CREATE TABLE IF NOT EXISTS slot(k TEXT PRIMARY KEY, n INTEGER NOT NULL, list TEXT NOT NULL, code TEXT, at INTEGER NOT NULL)', /* a TV waiting for its sign-in; useless after 10 minutes, or once collected */
   'CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL)'
 ];
 let made = null;
@@ -46,8 +50,49 @@ async function googleId(env, jwt) {
   if (!k) throw new Bad(401, 'Sign in again.');
   const key = await crypto.subtle.importKey('jwk', { kty: k.kty, n: k.n, e: k.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const good = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, unb64(p[2]), enc.encode(p[0] + '.' + p[1])), now = Date.now() / 1000;
-  if (!good || body.aud !== CLIENT_ID || !['https://accounts.google.com', 'accounts.google.com'].includes(body.iss) || !(body.exp > now - 30) || !(body.iat < now + 300) || !body.sub) throw new Bad(401, 'Sign in again.');
+  if (!good || ![CLIENT_ID, APP_CLIENT].includes(body.aud) || !body.aud || !['https://accounts.google.com', 'accounts.google.com'].includes(body.iss) || !(body.exp > now - 30) || !(body.iat < now + 300) || !body.sub) throw new Bad(401, 'Sign in again.');
   return sha('midfocus:' + body.sub);
+}
+
+/* ---- app sign-in ----
+   The app makes a secret (verifier); its SHA-256 is the key k, which is all that the link or QR code carries.
+   Phone: Google's one-time code goes from signin.html straight back to the app, which swaps it here (/app/swap).
+   TV: /app/start opens a slot under k and gives the TV a number. signin.html must send that number with the code (one try), and only
+   the app that knows the verifier can collect it. Google checks the verifier too.
+   Tokens go straight back to the app: nothing here may store or log them. */
+const SLOT_MS = 6e5, isHash = v => typeof v === 'string' && /^[\w-]{43}$/.test(v), isCode = v => typeof v === 'string' && /^[\x21-\x7e]{10,600}$/.test(v);
+async function google(env, o) {
+  if (!APP_CLIENT || !env.GOOGLE_CLIENT_SECRET) throw new Bad(503, 'Google sign-in for the app isn’t set up yet.');
+  let r, j; try { r = await fetch(env.TOKEN_URL || 'https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ client_id: APP_CLIENT, client_secret: env.GOOGLE_CLIENT_SECRET, ...o }) }); j = await r.json(); } catch (e) { throw new Bad(503, 'Google didn’t answer. Try again.'); }
+  if (!r.ok) throw j.error === 'invalid_grant' ? new Bad(401, 'Sign in again.') : new Bad(503, 'Google didn’t accept the sign-in. Try again.');
+  return { access_token: j.access_token, id_token: j.id_token, refresh_token: j.refresh_token, expires_in: j.expires_in, scope: j.scope };
+}
+const swap = (env, code, verifier) => google(env, { grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: SITE + '/mid-focus/signin.html' });
+async function appSignIn(env, db, path, b) {
+  const bad = new Bad(400, 'Bad request.');
+  if (path === '/app/renew') { if (typeof b.refresh_token !== 'string' || !b.refresh_token || b.refresh_token.length > 600) throw bad; return google(env, { grant_type: 'refresh_token', refresh_token: b.refresh_token }); }
+  if (path === '/app/swap') { if (!isHash(b.verifier) || !isCode(b.code)) throw bad; return swap(env, b.code, b.verifier); }
+  await setup(db); const old = Date.now() - SLOT_MS, q = (s, ...v) => db.prepare(s).bind(...v), gone = new Bad(410, 'This sign-in ran out. Start again on your TV.');
+  if (path === '/app/start') {
+    if (!isHash(b.verifier)) throw bad;
+    const four = new Set(); while (four.size < 4) four.add(10 + crypto.getRandomValues(new Uint8Array(1))[0] % 90);
+    const list = [...four], n = list[crypto.getRandomValues(new Uint8Array(1))[0] % 4];
+    await db.batch([q('DELETE FROM slot WHERE at < ?', old), q('INSERT OR IGNORE INTO slot(k, n, list, at) VALUES(?,?,?,?)', await sha(b.verifier), n, list.join(), Date.now())]).then(r => { if (!r[1].meta.changes) throw bad; }); return { n };
+  }
+  if (path === '/app/numbers') { const r = isHash(b.k) && await q('SELECT list FROM slot WHERE k=? AND code IS NULL AND at > ?', b.k, old).first(); if (!r) throw gone; return { list: r.list.split(',').map(Number) }; }
+  if (path === '/app/code') {
+    if (!isHash(b.k) || !(b.code === '' || (isCode(b.code) && Number.isInteger(b.n)))) throw bad;
+    /* one try: a wrong number closes the slot, which the TV sees as cancelled */
+    const r = await q("UPDATE slot SET code = CASE WHEN n = ?2 THEN ?3 ELSE '' END WHERE k = ?1 AND code IS NULL AND at > ?4 RETURNING code", b.k, b.code ? b.n : 0, b.code, old).first();
+    if (!r) throw gone; if (b.code && !r.code) throw new Bad(403, 'That wasn’t the number on your TV, so nothing was signed in.'); return {};
+  }
+  if (path === '/app/token') {
+    if (!isHash(b.verifier)) throw bad; const k = await sha(b.verifier);
+    const r = await q('DELETE FROM slot WHERE k=? AND (code IS NOT NULL OR at < ?) RETURNING code, at', k, old).first();
+    if (!r) { if (await q('SELECT 1 FROM slot WHERE k=?', k).first()) return { wait: true }; throw gone; }
+    if (r.at < old) throw gone; return r.code ? swap(env, r.code, b.verifier) : { denied: true };
+  }
+  throw new Bad(404, 'Not found.');
 }
 
 /* ---- web push without content ---- */
@@ -139,6 +184,7 @@ async function route(req, env, path) {
     if (!Number.isFinite(b.at) || b.at < Date.now() - 5000 || b.at > Date.now() + 4 * 36e5) throw new Bad(400, 'Bad time.');
     await o.set(u.href, b.at); return {};
   }
+  if (path.startsWith('/app/') && req.method === 'POST') { await limit(ip); return appSignIn(env, db, path, b); }
   await setup(db);
   if (path === '/login' && req.method === 'POST') {
     await limit(ip); const gid = await googleId(env, b.credential);
