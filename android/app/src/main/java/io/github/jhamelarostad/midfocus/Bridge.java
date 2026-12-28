@@ -34,6 +34,9 @@ final class Bridge {
     @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
     @JavascriptInterface public int sdk() { return Build.VERSION.SDK_INT; }
 
+    /** A remote moves onto a text field without opening the keyboard, so the TV page asks for it. */
+    @JavascriptInterface public void keyboard() { ui(() -> App.it.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(Web.get(), 0)); }
+
     @JavascriptInterface public boolean tv() { return BuildConfig.FLAVOR.equals("tv"); }
 
     @JavascriptInterface public String setup() { try { return Setup.state().toString(); } catch (Exception e) { return "{}"; } }
