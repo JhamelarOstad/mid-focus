@@ -9,10 +9,11 @@ async function find(re, other, secs = 60) { const end = Date.now() + secs * 1000
 const tap = async m => { sh(`input tap ${(m.b[0] + m.b[2]) >> 1} ${(m.b[1] + m.b[3]) >> 1}`); await nap(1500); };
 const [W, H] = (sh('wm size').match(/(\d+)x(\d+)/) || [0, 1080, 2400]).slice(1).map(Number);
 const open = () => sh(`monkey -p ${PKG} -c android.intent.category.${/tv$/.test(PKG) ? 'LEANBACK_LAUNCHER' : 'LAUNCHER'} 1`);
+let lastNodes = [];
 async function settings() {
   await tap(await find(/^Settings$/)); await nap(1500); let last;
-  for (let i = 0; i < 25; i++) { const m = nodes().filter(x => /^Check for updates/.test(x.t)).pop(); const y = m && (m.b[1] + m.b[3]) >> 1; if (m && m.b[3] > m.b[1] && y > H * .15 && y < H * .85) return m; sh(`input swipe ${W >> 1} ${H * .7 | 0} ${W >> 1} ${H * .35 | 0} 500`); await nap(900); }
-  throw Error('no Check for updates');
+  for (let i = 0; i < 25; i++) { lastNodes = nodes(); const m = lastNodes.filter(x => /Check for updates/.test(x.t)).pop(); const y = m && (m.b[1] + m.b[3]) >> 1; if (m && m.b[3] > m.b[1] && y > H * .15 && y < H * .85) return m; sh(`input swipe ${W >> 1} ${H * .7 | 0} ${W >> 1} ${H * .35 | 0} 500`); await nap(900); }
+  console.log('seen:', JSON.stringify(lastNodes.filter(x => x.t).map(x => x.t.slice(0, 40) + '@' + x.b)).slice(0, 6000)); throw Error('no Check for updates');
 }
 (async () => {
   let ok = false; for (let i = 0; i < 12 && !ok; i++) { try { adb('install', '-r', APK); ok = true; } catch (e) { await nap(10000); } }
@@ -21,8 +22,8 @@ async function settings() {
   sh('input keyevent WAKEUP; wm dismiss-keyguard; settings put system screen_off_timeout 1800000; settings put secure immersive_mode_confirmations confirmed'); adb('logcat', '-c');
   open(); await nap(8000); shot('start');
   if (!/tv$/.test(PKG)) await tap(await find(/^Done$/));
-  await tap(await settings()); await nap(4000); shot('found');
-  const v = await find(/is out/); console.log('ok   offered:', v.t);
+  let v; for (let i = 0; i < 4 && !v; i++) { const m = i ? nodes().filter(x => /Check for updates/.test(x.t)).pop() : await settings(); if (!m) break; await nap(1500); await tap(m); shot('tapped'); console.log('page says:', nodes().map(x => x.t).filter(t => /GitHub|internet|newest|is out/.test(t)).join(' | ')); v = await find(/is out/, false, 12).catch(() => null); }
+  if (!v) throw Error('no offer'); shot('found'); console.log('ok   offered:', v.t);
   await tap(await find(/^Update$/)); await nap(2000); shot('downloading');
   const y = await find(/^(Update|Install)$/i, true, 90); shot('android-asks'); console.log('ok   Android asks,', y.p); await tap(y);
   for (let i = 0; i < 60 && ver() !== '1.0.1'; i++) await nap(1000);

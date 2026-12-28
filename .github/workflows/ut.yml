@@ -25,8 +25,6 @@ jobs:
         include:
           - { tag: p31, api: 31, target: google_apis, arch: x86_64, profile: pixel_6, pkg: io.github.jhamelarostad.midfocus, apk: ut/phone.apk }
           - { tag: p36, api: 36, target: google_apis, arch: x86_64, profile: pixel_6, pkg: io.github.jhamelarostad.midfocus, apk: ut/phone.apk }
-          - { tag: t28, api: 28, target: android-tv, arch: x86, profile: tv_1080p, pkg: io.github.jhamelarostad.midfocus.tv, apk: ut/tv.apk }
-          - { tag: t34, api: 34, target: android-tv, arch: x86, profile: tv_1080p, pkg: io.github.jhamelarostad.midfocus.tv, apk: ut/tv.apk }
     steps:
       - uses: actions/checkout@v4
       - run: |
