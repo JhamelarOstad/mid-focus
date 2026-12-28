@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="1200" android:viewportHeight="1200">
+    <group android:translateX="0" android:translateY="0">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M600,21L1101.43,310.5L1101.43,889.5L600,1179L98.57,889.5L98.57,310.5ZM600,90L158,345L158,855L600,1110L1042,855L1042,345Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M340,340h64v64h-64zM416,340h64v64h-64zM492,340h64v64h-64zM568,340h64v64h-64zM644,340h64v64h-64zM720,340h64v64h-64zM796,340h64v64h-64zM416,416h64v64h-64zM492,416h64v64h-64zM568,416h64v64h-64zM644,416h64v64h-64zM720,416h64v64h-64zM492,492h64v64h-64zM568,492h64v64h-64zM644,492h64v64h-64zM568,568h64v64h-64zM492,644h64v64h-64zM568,644h64v64h-64zM644,644h64v64h-64zM416,720h64v64h-64zM492,720h64v64h-64zM568,720h64v64h-64zM644,720h64v64h-64zM720,720h64v64h-64zM340,796h64v64h-64zM416,796h64v64h-64zM492,796h64v64h-64zM568,796h64v64h-64zM644,796h64v64h-64zM720,796h64v64h-64zM796,796h64v64h-64z" />
+    </group>
+</vector>

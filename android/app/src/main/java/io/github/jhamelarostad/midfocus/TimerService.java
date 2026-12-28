@@ -1,0 +1,132 @@
+package io.github.jhamelarostad.midfocus;
+
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.graphics.drawable.Icon;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.PowerManager;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Keeps the page alive while a timer runs, shows the countdown, and wakes the phone at the end.
+    The page decides everything; this only knows the last plan it sent. */
+public class TimerService extends Service {
+    private static final int LIVE = 1, UP = 2;
+    private static final String C_LIVE = "timer", C_UP = "up";
+    static boolean running;
+    private static JSONObject plan;
+
+    static JSONObject plan() {
+        if (plan == null) try { plan = new JSONObject(App.prefs().getString("plan", "{}")); } catch (JSONException e) { plan = new JSONObject(); }
+        return plan;
+    }
+
+    static void plan(String json) {
+        try { plan = new JSONObject(json); } catch (JSONException e) { return; }
+        App.prefs().edit().putString("plan", json).apply();
+        alarm();
+        refresh();
+    }
+
+    /** A paused timer keeps its notification only while the app is out of sight, so it can be resumed from there. */
+    static void refresh() {
+        JSONObject p = plan();
+        boolean want = p.optBoolean("run") || p.optBoolean("paused") && running && !MainActivity.visible;
+        Intent i = new Intent(App.it, TimerService.class);
+        if (!want) { App.it.stopService(i); return; }
+        if (running) { manager().notify(LIVE, live()); return; }
+        /* Android refuses this only from the background; the alarm still rings then. */
+        try { App.it.startForegroundService(i); } catch (IllegalStateException | SecurityException e) { manager().notify(LIVE, live()); }
+    }
+
+    /** Alarms are forgotten on a restart, so set it again. */
+    static void resume() { if (plan().optBoolean("run")) { alarm(); refresh(); } }
+
+    private static void alarm() {
+        AlarmManager m = App.it.getSystemService(AlarmManager.class);
+        PendingIntent end = Events.intent("end");
+        JSONObject p = plan();
+        m.cancel(end);
+        if (!p.optBoolean("run") || p.optBoolean("watch")) return;
+        long at = p.optLong("at");
+        /* The only kind of alarm that is never delayed in deep sleep, even when short rounds follow each other. */
+        if (Setup.exact()) m.setAlarmClock(new AlarmManager.AlarmClockInfo(at, screen()), end);
+        else m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, end);
+    }
+
+    /** The end was reached. The page rings and moves on; if it doesn't answer, ring from here. */
+    static void end() {
+        App.it.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "midfocus:end").acquire(20000);
+        JSONObject p = plan();
+        long at = p.optLong("at");
+        Web.js("tick()");
+        Web.MAIN.postDelayed(() -> {
+            if (Ringer.last >= at - 1000 || plan().optLong("at") != at || !plan().optBoolean("run")) return;
+            Ringer.play(p.optString("ring", "hassium"), p.optInt("vol", 80), p.optBoolean("vibrate", true));
+            alert(p.optBoolean("focus") ? "Focus done." : "Break’s over.", "Open the app to go on.");
+        }, 6000);
+    }
+
+    static void alert(String title, String text) {
+        if (MainActivity.visible) return;
+        channels();
+        manager().notify(UP, new Notification.Builder(App.it, C_UP).setSmallIcon(R.drawable.note).setColor(App.it.getColor(R.color.purple)).setContentTitle(title).setContentText(text)
+                .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(screen()).setDeleteIntent(Events.intent("hush")).setAutoCancel(true).setTimeoutAfter(15 * 60000).build());
+    }
+
+    static void clearAlert() { manager().cancel(UP); }
+
+    private static NotificationManager manager() { return App.it.getSystemService(NotificationManager.class); }
+
+    private static void channels() {
+        NotificationChannel live = new NotificationChannel(C_LIVE, "Running timer", NotificationManager.IMPORTANCE_LOW), up = new NotificationChannel(C_UP, "Time’s up", NotificationManager.IMPORTANCE_HIGH);
+        live.setShowBadge(false);
+        up.setSound(null, null); /* the app plays the chosen ring itself */
+        up.enableVibration(false);
+        for (NotificationChannel c : new NotificationChannel[] { live, up }) { c.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); manager().createNotificationChannel(c); }
+    }
+
+    static PendingIntent screen() {
+        Intent i = App.it.getPackageManager().getLaunchIntentForPackage(App.it.getPackageName());
+        if (i == null) i = App.it.getPackageManager().getLeanbackLaunchIntentForPackage(App.it.getPackageName());
+        return PendingIntent.getActivity(App.it, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private static Notification live() {
+        channels();
+        JSONObject p = plan();
+        boolean run = p.optBoolean("run"), watch = p.optBoolean("watch");
+        Notification.Builder b = new Notification.Builder(App.it, C_LIVE).setSmallIcon(R.drawable.note).setColor(App.it.getColor(R.color.purple))
+                .setContentTitle(p.optString("name", "Mid Focus")).setContentIntent(screen()).setOngoing(true).setOnlyAlertOnce(true)
+                .setCategory(Build.VERSION.SDK_INT >= 31 ? Notification.CATEGORY_STOPWATCH : Notification.CATEGORY_PROGRESS).setVisibility(Notification.VISIBILITY_PUBLIC);
+        String sub = p.optString("sub");
+        b.setContentText(run ? sub : sub.isEmpty() ? "Paused" : "Paused, " + sub);
+        if (run) b.setWhen(p.optLong("at")).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(!watch); else b.setShowWhen(false);
+        b.addAction(new Notification.Action.Builder(Icon.createWithResource(App.it, R.drawable.note), run ? "Pause" : "Resume", Events.intent(run ? "pause" : "resume")).build());
+        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        /* Asks for a Live Update on Android 16 and later. Older versions ignore it. */
+        Bundle x = new Bundle(); x.putBoolean("android.requestPromotedOngoing", true); b.addExtras(x);
+        return b.build();
+    }
+
+    @Override public int onStartCommand(Intent i, int flags, int id) {
+        running = true;
+        try { if (Build.VERSION.SDK_INT >= 34) startForeground(LIVE, live(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(LIVE, live()); }
+        catch (IllegalStateException e) { stopSelf(); return START_NOT_STICKY; }
+        if (!plan().optBoolean("run") && !plan().optBoolean("paused")) { stopSelf(); return START_NOT_STICKY; }
+        Web.get(); /* after the system restarted us there is no page yet */
+        return START_STICKY;
+    }
+
+    @Override public void onDestroy() { running = false; stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy(); }
+    @Override public IBinder onBind(Intent i) { return null; }
+}

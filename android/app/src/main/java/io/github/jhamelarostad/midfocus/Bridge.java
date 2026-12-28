@@ -1,0 +1,58 @@
+package io.github.jhamelarostad.midfocus;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.net.Uri;
+import android.os.Build;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+
+import org.json.JSONObject;
+
+/** What the page may ask Android to do. Called on a background thread. Only our own bundled page is ever loaded, so only it can call these. */
+final class Bridge {
+    private static void ui(Runnable r) { Web.MAIN.post(r); }
+    private static void look() { ui(() -> { if (MainActivity.current != null) MainActivity.current.look(); }); }
+
+    @JavascriptInterface public void ready() { Web.ready(); }
+
+    /** The timer changed: {run, paused, watch, focus, at, name, sub, ring, vol, vibrate}; at is the end, or the start for the stopwatch. */
+    @JavascriptInterface public void plan(String json) { ui(() -> TimerService.plan(json)); }
+
+    @JavascriptInterface public void ring(String name, int vol, boolean vibrate) { ui(() -> Ringer.play(name, vol, vibrate)); }
+    @JavascriptInterface public void timeUp(String title, String text) { ui(() -> TimerService.alert(title, text)); }
+    @JavascriptInterface public void hush() { ui(Ringer::stop); }
+
+    @JavascriptInterface public void full(boolean on) { ui(() -> MainActivity.full = on); look(); }
+    @JavascriptInterface public void awake(boolean on) { ui(() -> MainActivity.awake = on); look(); }
+    @JavascriptInterface public void black(boolean on, boolean dim) { ui(() -> { MainActivity.black = on; MainActivity.dim = dim; }); look(); }
+
+    @JavascriptInterface public String get(String key) { return App.prefs().getString("js." + key, null); }
+    @JavascriptInterface public void set(String key, String v) { App.prefs().edit().putString("js." + key, v).apply(); }
+
+    @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+    @JavascriptInterface public int sdk() { return Build.VERSION.SDK_INT; }
+
+    @JavascriptInterface public boolean tv() { return BuildConfig.FLAVOR.equals("tv"); }
+
+    @JavascriptInterface public String setup() { try { return Setup.state().toString(); } catch (Exception e) { return "{}"; } }
+    @JavascriptInterface public void ask(String what) { ui(() -> { Activity a = MainActivity.current; if (a != null) Setup.ask(a, what); }); }
+
+    @JavascriptInterface public void open(String url) { ui(() -> Web.open(Uri.parse(url))); }
+    @JavascriptInterface public void copy(String text) { ui(() -> App.it.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Mid Focus", text))); }
+
+    @JavascriptInterface public void save(int id, String name, String type, String b64) { work(id, () -> { Files.save(name, type, Base64.decode(b64, 0)); return true; }); }
+    @JavascriptInterface public void share(String name, String type, String b64, String text) { Files.share(name, type, b64.isEmpty() ? null : Base64.decode(b64, 0), text); }
+
+    @JavascriptInterface public void check(int id) { work(id, Updater::check); }
+    @JavascriptInterface public void update(int id, String json) { work(id, () -> { Updater.install(new JSONObject(json)); return true; }); }
+
+    interface Job { Object run() throws Exception; }
+    static void work(int id, Job j) {
+        new Thread(() -> {
+            try { Object v = j.run(); Web.answer(id, true, v); }
+            catch (Exception e) { Web.answer(id, false, e instanceof Updater.Say ? e.getMessage() : ""); }
+        }).start();
+    }
+}
