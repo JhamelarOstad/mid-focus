@@ -92,7 +92,7 @@ const Native = (() => {
   const setupState = () => JSON.parse(N.setup());
   let setupBox = null;
   function fillSetup() {
-    const s = setupState(), row = (k, name, why) => el('div', { className: 'set' }, el('span', {}, name, el('span', { className: 'sub' }, why)), s[k] ? el('b', { style: 'color:var(--p2)' }, 'On') : el('button', { className: 'btn small', onclick: () => N.ask(k) }, 'Allow'));
+    const s = setupState(), row = (k, name, why) => el('div', { className: 'set' }, el('span', {}, name, el('span', { className: 'sub' }, why)), s[k] ? el('b', { style: 'color:var(--p2)' }, 'On') : el('button', { className: 'btn small', style: 'flex:none;min-width:84px', onclick: () => N.ask(k) }, 'Allow'));
     setupBox.replaceChildren(row('notify', 'Notifications', 'The countdown, and a note when time’s up'), ...(N.sdk() < 33 ? [row('alarm', 'Exact alarms', 'Ring on the second, even when locked')] : []), row('battery', 'Run without battery limits', 'So your phone doesn’t stop the timer'), row('install', 'Install updates', 'New versions, from inside the app'));
   }
   const setupRows = () => { setupBox = el('div', { className: 'box' }); fillSetup(); return setupBox; };
@@ -124,7 +124,10 @@ const Native = (() => {
     addEventListener('midfocus-sync', tellPlan);
     /* Turning sync or Friends off also gives Google's key back. */
     const set0 = store.set; store.set = (k, v) => { const was = store.get(k) || {}; if (k === 'sync' && was.on && !v.on) signOut('sync'); if (k === 'friends' && was.token && !v.token) signOut('friends'); return set0(k, v); };
-    addEventListener('load', () => { N.ready(); tellPlan(); renew(); setTimeout(() => { if (load('setup') !== '1' && !tm.run && !N.tv()) setup(); else check(); }, 600); });
+    addEventListener('load', () => { N.ready(); tellPlan(); renew(); setTimeout(() => {
+      if (!CSS.supports('width', '1cqw')) toast('Your Android System WebView is old, so some things may look wrong. Please update it.', null, null, 12000);
+      if (load('setup') !== '1' && !tm.run && !N.tv()) setup(); else check();
+    }, 600); });
     setInterval(renew, 240000);
   }
   return {

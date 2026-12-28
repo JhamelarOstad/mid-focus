@@ -8,8 +8,9 @@ android {
     defaultConfig {
         applicationId 'io.github.jhamelarostad.midfocus'
         targetSdk 36
-        versionCode 10000 /* 1.0.0 is 10000, 1.2.3 is 10203 */
-        versionName '1.0.0'
+        /* 1.2.3 becomes 10203. -PappVersion=0.9.9 makes an old one, for testing updates. */
+        versionName findProperty('appVersion') ?: '1.0.0'
+        versionCode versionName.split('\\.').inject(0) { a, n -> a * 100 + (n as int) }
     }
     flavorDimensions = ['device']
     productFlavors {

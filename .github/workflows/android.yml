@@ -2,7 +2,7 @@ name: Android
 # Builds the APKs unsigned. They are signed by hand; the key is never on GitHub.
 on:
   push:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', '!android/app/src/tv/**', '.github/workflows/android.yml']
     branches-ignore: ['android-build']
   workflow_dispatch:
 concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
