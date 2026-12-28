@@ -18,7 +18,7 @@ android {
         tv { dimension 'device'; minSdk 26; applicationIdSuffix '.tv' }
     }
     /* Release APKs leave here unsigned. They are signed by hand, so the key never touches GitHub. */
-    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro' } }
+    buildTypes { release { minifyEnabled false } } /* no libraries inside, so there is nothing worth shrinking */
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig = true }
     lint { abortOnError = true; checkReleaseBuilds = false }
