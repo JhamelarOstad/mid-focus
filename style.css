@@ -188,3 +188,4 @@ dialog[open]{transform:none}dialog[open]::backdrop{opacity:1}
  @starting-style{dialog[open]{transform:translateY(30px);opacity:0}}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#about{font-weight:600;display:grid;gap:4px}

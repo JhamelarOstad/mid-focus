@@ -14,7 +14,9 @@ const Sync = (() => {
   /* The dots keep the lessons' own sync, which shares this folder, from taking it for a lesson. */
   const FILE = 'mid-focus.v1.json', LOCAL = ['full', 'vol', 'vibrate', 'awake'];
   let me = store.get('sync') || {}, busy = false, msg = '', ready = false, box = null, dirty = true, timer = 0, tried = 0, edits = 0;
-  const keep = o => { Object.assign(me, o); store.set('sync', me); };
+  /* Read again before every change, because another open tab may have synced since. */
+  const keep = o => { me = Object.assign(store.get('sync') || {}, o); store.set('sync', me); };
+  addEventListener('storage', e => { if (e.key === K + 'sync') { me = store.get('sync') || {}; paint(); } });
   let tok = null; try { tok = JSON.parse(sessionStorage.getItem('midfocus.tok')); } catch (e) {}
   const setTok = t => { tok = t; try { t ? sessionStorage.setItem('midfocus.tok', JSON.stringify(t)) : sessionStorage.removeItem('midfocus.tok'); } catch (e) {} };
   const fresh = () => !!tok && tok.end > Date.now() + 60000;
@@ -35,7 +37,7 @@ const Sync = (() => {
   const shared = s => Object.fromEntries(Object.entries(s).filter(([k]) => !LOCAL.includes(k)));
   async function run() {
     const files = await list();
-    if (files.length === 1 && files[0].md5Checksum === me.sum && !dirty) { keep({ last: Date.now() }); return; }
+    if (files.length === 1 && files[0].md5Checksum === me.sum && !dirty) { keep({ last: Date.now(), err: '' }); return; }
     const texts = []; for (const f of files) texts.push(await (await api(`${API}/${f.id}?alt=media`)).text());
     const now = Date.now(), at = edits, theirs = [];
     for (const t of texts) { let o; try { o = JSON.parse(t); } catch (e) { continue; } theirs.push([Core.clean(o, now), Number.isFinite(o.setAt) && o.setAt <= now + 864e5 ? o.setAt : 0]); }
@@ -53,7 +55,7 @@ const Sync = (() => {
     if (!files.length || body !== texts[0]) sum = (await write(files[0] && files[0].id, body)).md5Checksum;
     for (const f of files.slice(1)) await api(`${API}/${f.id}`, { method: 'DELETE' });
     if (edits === at) dirty = false;
-    keep({ last: Date.now(), sum });
+    keep({ last: Date.now(), sum, err: '' });
   }
   const token = () => new Promise((ok, no) => {
     if (fresh()) return ok();
@@ -63,7 +65,8 @@ const Sync = (() => {
       error_callback: e => no(Error(e.type === 'popup_failed_to_open' ? 'Your browser blocked Google’s window. Allow pop-ups for this site.' : 'Google’s window was closed too early.'))
     }).requestAccessToken(me.email ? { prompt: '', login_hint: me.email } : { prompt: 'select_account' });
   });
-  const fail = e => { msg = e instanceof Expired ? 'Google signed you out. Tap Sync now.' : e.message; };
+  /* Saved, so the reason is still there when the app is opened again. */
+  const fail = e => { msg = e instanceof Expired ? 'Google signed you out. Tap Sync now.' : e.message || 'Sync didn’t finish. Try again.'; if (me.on) keep({ err: msg }); };
   /* Called straight from the tap, so the browser allows Google's window. */
   async function now() {
     if (busy) return; busy = true; msg = 'Waiting for Google…'; paint();
@@ -75,7 +78,8 @@ const Sync = (() => {
   }
   /* By itself only while Google's one-hour sign-in lasts, and never on the black screen. */
   async function auto() {
-    if (busy || !me.on || !fresh() || document.hidden || black || Date.now() - tried < 15000) return;
+    if (busy || !me.on || !fresh() || document.hidden || black) return;
+    if (Date.now() - tried < 15000) { if (dirty) plan(15000); return; }
     busy = true; tried = Date.now(); paint(); try { await run(); msg = ''; } catch (e) { fail(e); } finally { busy = false; paint(); if (dirty) plan(20000); }
   }
   const plan = ms => { clearTimeout(timer); timer = setTimeout(auto, ms); };
@@ -98,9 +102,9 @@ const Sync = (() => {
     busy = true; msg = 'Deleting…'; paint();
     try { await token(); for (const f of await list()) await api(`${API}/${f.id}`, { method: 'DELETE' }); forget(); msg = 'The Drive copy is deleted. Sync is off.'; } catch (e) { fail(e); } finally { busy = false; paint(); }
   }
-  function forget() { me = {}; setTok(null); store.set('sync', me); dirty = true; }
+  function forget() { setTok(null); store.set('sync', me = {}); dirty = true; }
   function section() {
-    box = el('div', { style: 'display:grid;gap:10px' }); if (!busy) msg = ''; fill();
+    box = el('div', { style: 'display:grid;gap:10px' }); me = store.get('sync') || {}; if (!busy) msg = me.on && me.err ? 'Last try: ' + me.err : ''; fill();
     if (!Google.inApp && !ready) Google.load().then(() => { ready = true; paint(); }, e => { msg = e.message; paint(); });
     return box;
   }
