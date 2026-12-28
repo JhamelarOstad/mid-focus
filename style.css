@@ -94,8 +94,8 @@ button:active{transition:transform .13s ease-out}
 #nav [aria-current]{color:var(--p2)}
 #nav .pill{left:0;top:5px;width:90px;height:58px;border-radius:29px;background:rgba(255,255,255,.8);box-shadow:inset 1px 1px 1px #fff,0 1px 5px rgba(76,40,130,.14)}
 
-/* A new page comes from the side of its tab, its cards one shortly after another. .enter is only there while that happens. */
-.enter .g{animation:in .55s var(--glide) backwards;animation-delay:calc(var(--i,0)*45ms)}
+/* A new page comes from the side of its tab, its cards one shortly after another. */
+.g.enter{animation:in .55s var(--glide) backwards;animation-delay:calc(var(--i,0)*45ms)}
 @keyframes in{from{opacity:0;transform:translate3d(calc(var(--from,0)*36px),14px,0) scale(.97)}}
 .enter .bars .col i{animation:grow .65s .16s var(--glide) backwards;transform-origin:50% 100%}
 @keyframes grow{from{transform:scaleY(0)}}

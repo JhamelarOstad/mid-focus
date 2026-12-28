@@ -10,6 +10,8 @@ await A.click('[data-p=friends]');await A.waitForSelector('#gbtn');await A.waitF
 const B=await dev('B','?add=ana.k');await B.click('#gbtn');await B.fill('#p-friends .field','bob');await B.click('text=Save');await B.click('text=Send request');await B.waitForSelector('text=waiting');a.equal(new URL(B.url()).search,'');
 await A.click('[data-p=timer]');await A.click('[data-p=friends]');await A.click('text=Accept');await A.waitForSelector('text=bob');await A.waitForTimeout(4200);await shot(A,'b');
 await B.click('[data-p=stats]');await B.click('[data-p=friends]');await B.waitForSelector('text=1h 40m');a(await B.isVisible('text=5-day streak'));await B.click('.who >> text=ana.k');await B.waitForTimeout(400);await shot(B,'c');await B.click('.btn >> text="Block"');await B.waitForSelector('text=Blocked (1)');
+/* the cards slide in once, though the server answers in the middle of it */
+await A.route('**/me?*',async r=>{await new Promise(k=>setTimeout(k,250));await r.continue()});await A.click('[data-p=timer]');await A.waitForTimeout(1200);await A.evaluate(()=>{window.slid=0;addEventListener('animationstart',e=>{if(e.animationName==='in')slid++})});await A.click('[data-p=friends]');await A.waitForTimeout(1800);a.equal(await A.evaluate(()=>slid),await A.locator('#p-friends .g').count());
 await A.click('[data-p=timer]');await A.click('[data-p=friends]');await A.waitForSelector('text=Add a friend to see');
 await A.click('text=Turn off Friends');await A.click('text=Turn off and delete');await A.waitForSelector('#gbtn');a.equal((await (await mf.getD1Database('DB')).prepare('SELECT count(*) n FROM user').first()).n,1);a.equal(await A.evaluate(()=>db.sessions.length),5);
 // notifications: right end time, cancelled on pause

@@ -45,7 +45,11 @@ const Friends = (() => {
   async function stats() { if (!me.token || !me.name) return; const t = totals(), k = JSON.stringify(t); if (k === sentKey) return; await call('/stats', t); sentKey = k; }
   const plan = ms => { if (!me.token) return; clearTimeout(timer); timer = setTimeout(() => stats().catch(() => {}), ms); };
   addEventListener('midfocus-change', () => plan(6000));
-  async function refresh() { if (!me.token) return; try { await stats(); data = await call('/me?day=' + today()); if (data.name !== me.name) keep(Object.assign({}, me, { name: data.name })); err = ''; } catch (e) { err = e.message; } if (page === 'friends') paint(); }
+  async function refresh() { if (!me.token) return; try { await stats(); data = await call('/me?day=' + today()); if (data.name !== me.name) keep(Object.assign({}, me, { name: data.name })); err = ''; } catch (e) { err = e.message; } if (page === 'friends') repaint(); }
+  /* News from the server is drawn only if something is new, and not in the middle of the page sliding in. */
+  let drawn = '', later = 0;
+  const looks = () => JSON.stringify([data, err, me.token, me.name, edit, totals()]);
+  function repaint() { clearTimeout(later); if (looks() === drawn) return; const w = enteredAt + 720 - Date.now(); if (w > 0) later = setTimeout(() => { if (page === 'friends') repaint(); }, w); else paint(); }
   setInterval(() => { if (page === 'friends' && !document.hidden && !black && !busy) refresh(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (page === 'friends') refresh(); else plan(3000); } });
   async function act(what, name, ok) { if (busy) return; busy = true; try { data = await call('/friend', { do: what, name, day: today() }); err = ''; if (ok) toast(ok); return true; } catch (e) { toast(e.message); } finally { busy = false; paint(); } }
@@ -60,6 +64,7 @@ const Friends = (() => {
   async function setName(n) { if (busy) return; busy = true; try { const j = await call('/name', { name: n }); keep(Object.assign({}, me, { name: j.name })); edit = false; busy = false; await refresh(); useLink(); } catch (e) { toast(e.message); } finally { busy = false; } }
   function paint() {
     const a = document.activeElement; if (a && P.contains(a) && a.tagName === 'INPUT' && a.value) return; /* never wipe what someone is typing */
+    drawn = looks();
     if (!me.token) {
       const slot = el('div', { style: 'min-height:44px;margin-top:14px;color-scheme:light' });
       P.replaceChildren(card(el('h2', {}, 'Study with friends.'), el('p', { style: 'margin-top:8px' }, 'See each other’s time today, streak and month total. Friends never see your subjects, notes or sessions.'), Google.inApp ? p('Google sign-in doesn’t work inside this app. Open the page in your browser.', 'margin-top:12px') : slot, err && p(err, 'margin-top:10px')),

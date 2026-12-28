@@ -530,15 +530,18 @@ function go(p) {
   /* The bar answers the tap at once; the page itself is built right after, so the slide never waits for it. */
   clearTimeout(goT); if (first) show(p); else goT = setTimeout(show, 24, p, side);
 }
-let goT = 0, enterT = 0;
+let goT = 0, enterT = 0, enteredAt = 0;
 function show(p, side) {
   Pals.close(); for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
   if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
   if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
   if (p === 'friends') Friends.show();
   if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
-  const q = $('#p-' + p); [...q.querySelectorAll('.g')].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 6))); q.style.setProperty('--from', side || 0);
-  for (const x of document.querySelectorAll('.enter')) x.classList.remove('enter'); void q.offsetWidth; q.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => q.classList.remove('enter'), 1000);
+  /* Only the cards that are here now slide in. One that is drawn again later just stays in its place. */
+  for (const x of document.querySelectorAll('.enter')) x.classList.remove('enter');
+  const q = $('#p-' + p), cards = [...q.querySelectorAll('.g')]; q.style.setProperty('--from', side || 0); void q.offsetWidth;
+  cards.forEach((c, i) => { c.style.setProperty('--i', Math.min(i, 6)); c.classList.add('enter'); }); enteredAt = Date.now();
+  clearTimeout(enterT); enterT = setTimeout(() => cards.forEach(c => c.classList.remove('enter')), 1000);
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.p); });
 $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
