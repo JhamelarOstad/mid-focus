@@ -101,10 +101,16 @@ public class MainActivity extends Activity {
         Web.attach(this, box);
         dress();
         look();
-        if (b == null) signedIn(getIntent());
+        if (b == null) { signedIn(getIntent()); asked(getIntent()); }
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); signedIn(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); signedIn(i); asked(i); }
+
+    /** A tap on a widget. */
+    private static void asked(Intent i) {
+        String card = i == null ? null : i.getStringExtra("card"), id = card == null ? null : i.getStringExtra("id");
+        if (card != null) Web.js("Native.open(" + JSONObject.quote(card) + "," + JSONObject.quote(id == null ? "" : id) + "," + i.getBooleanExtra("add", false) + ")");
+    }
 
     /** The browser comes back from Google with midfocus://signin?code=...&state=... The page checks both. */
     private static void signedIn(Intent i) {

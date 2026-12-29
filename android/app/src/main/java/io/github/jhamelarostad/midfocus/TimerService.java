@@ -30,6 +30,7 @@ public class TimerService extends Service {
     private static final int LIVE = 1, UP = 2;
     private static final String C_LIVE = "timer", C_UP = "up";
     static boolean running;
+    private static boolean waking;
     private static JSONObject plan;
 
     static JSONObject plan() {
@@ -40,13 +41,26 @@ public class TimerService extends Service {
     static void plan(String json) {
         try { plan = new JSONObject(json); } catch (JSONException e) { return; }
         App.prefs().edit().putString("plan", json).apply();
+        if (plan.optBoolean("run")) waking = false;
         alarm();
         refresh();
+        Widgets.refresh();
         Tube.plan(plan);
+    }
+
+    /** A button on a widget. The page may have to start first. Android lets a tap start the service only right away, so it waits for the page here. */
+    static void wake(String js) {
+        if (!Web.loaded() && !running) {
+            waking = true;
+            try { App.it.startForegroundService(new Intent(App.it, TimerService.class)); } catch (IllegalStateException | SecurityException e) { /* the page still starts, only less safely */ }
+            Web.MAIN.postDelayed(() -> { if (waking) { waking = false; refresh(); } }, 20000);
+        }
+        Web.js(js);
     }
 
     /** A paused timer keeps its notification only while the app is out of sight, so it can be resumed from there. */
     static void refresh() {
+        if (waking) return;
         JSONObject p = plan();
         boolean want = p.optBoolean("run") || p.optBoolean("paused") && running && !MainActivity.visible;
         Intent i = new Intent(App.it, TimerService.class);
@@ -117,7 +131,7 @@ public class TimerService extends Service {
     }
 
     /** 16:55, or 1:02:03. Rounded up like the app's own clock when it counts down. */
-    private static String clock(long ms) {
+    static String clock(long ms) {
         long s = (Math.max(0, ms) + (plan().optBoolean("watch") ? 0 : 999)) / 1000;
         return s < 3600 ? String.format(Locale.ROOT, "%02d:%02d", s / 60, s % 60) : String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
     }
@@ -131,7 +145,7 @@ public class TimerService extends Service {
     }
 
     /** The bar doesn't move by itself. This rests while the phone sleeps and wakes nothing. */
-    private static final Runnable MOVE = () -> { if (!running) return; JSONObject p = plan(); if (p.optBoolean("run") && !p.optBoolean("watch")) manager().notify(LIVE, live()); move(); };
+    private static final Runnable MOVE = () -> { if (!running) return; JSONObject p = plan(); if (p.optBoolean("run") && !p.optBoolean("watch")) { manager().notify(LIVE, live()); Widgets.timer(); } move(); };
     private static void move() {
         Web.MAIN.removeCallbacks(MOVE);
         if (running && plan().optBoolean("run")) Web.MAIN.postDelayed(MOVE, Math.max(5000, Math.min(30000, plan().optLong("len") / 100)));
@@ -165,9 +179,10 @@ public class TimerService extends Service {
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
         running = true;
-        try { if (Build.VERSION.SDK_INT >= 34) startForeground(LIVE, live(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(LIVE, live()); }
+        Notification n = waking ? quiet("Starting") : live();
+        try { if (Build.VERSION.SDK_INT >= 34) startForeground(LIVE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(LIVE, n); }
         catch (IllegalStateException e) { running = false; stopSelf(); return START_NOT_STICKY; }
-        if (!plan().optBoolean("run") && !plan().optBoolean("paused")) { running = false; stopSelf(); return START_NOT_STICKY; }
+        if (!waking && !plan().optBoolean("run") && !plan().optBoolean("paused")) { running = false; stopSelf(); return START_NOT_STICKY; }
         move();
         Web.get(); /* after the system restarted us there is no page yet */
         return START_STICKY;

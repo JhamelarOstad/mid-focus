@@ -1,0 +1,33 @@
+<resources>
+    <!-- The widgets follow the phone's light or dark theme, not the app's look: they stand on the home screen, among others. -->
+    <color name="w_bg">#F8F4EE</color>
+    <color name="w_ink">#1D1D1F</color>
+    <color name="w_mute">#57514A</color>
+    <color name="w_accent">#6D28D9</color>
+    <color name="w_on">#FFFFFF</color>
+    <color name="w_fill">#14281060</color>
+    <color name="w_late">#B3261E</color>
+    <string name="w_timer">Focus timer</string>
+    <string name="w_today">Today</string>
+    <string name="w_streak">Streak</string>
+    <string name="w_week">This week</string>
+    <string name="w_calendar">Calendar</string>
+    <string name="w_reminders">Reminders</string>
+    <string name="w_todo">To-do</string>
+    <string name="w_notes">Notes</string>
+    <string name="w_alarm">Alarms</string>
+    <string name="wd_timer">Start, pause and skip without opening the app</string>
+    <string name="wd_today">What you studied today, and your daily goal</string>
+    <string name="wd_streak">How many days in a row you studied</string>
+    <string name="wd_week">Your study time, day by day</string>
+    <string name="wd_calendar">The month, your exams and what is coming up</string>
+    <string name="wd_reminders">What is coming up. Tick it off here</string>
+    <string name="wd_todo">Your list. Tick things off here</string>
+    <string name="wd_notes">Your notes, newest first</string>
+    <string name="wd_alarm">Turn your alarms on and off</string>
+    <style name="W" />
+    <style name="W.Text"><item name="android:textColor">@color/w_ink</item><item name="android:textSize">15sp</item></style>
+    <style name="W.Title"><item name="android:textColor">@color/w_mute</item><item name="android:textSize">13sp</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item></style>
+    <style name="W.Sub"><item name="android:textColor">@color/w_mute</item><item name="android:textSize">12sp</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item></style>
+    <style name="W.Digits"><item name="android:textColor">@color/w_ink</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:fontFeatureSettings">tnum</item><item name="android:includeFontPadding">false</item><item name="android:maxLines">1</item></style>
+</resources>

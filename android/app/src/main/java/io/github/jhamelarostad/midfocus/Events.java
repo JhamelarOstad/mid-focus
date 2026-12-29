@@ -25,6 +25,11 @@ public class Events extends BroadcastReceiver {
             case "cardLater" -> Cards.pressed(i.getStringExtra("card"), false);
             case "alarmStop" -> AlarmService.stop();
             case "alarmSnooze" -> AlarmService.snooze();
+            case "wStart" -> TimerService.wake("start()");
+            case "wPause" -> TimerService.wake("pause()");
+            case "wSkip" -> TimerService.wake("Native.skip()");
+            case "widget" -> Widgets.tap(i);
+            case "widgets" -> Widgets.refresh();
             case "installed" -> {
                 int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
                 if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {

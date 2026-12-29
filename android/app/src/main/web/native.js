@@ -81,7 +81,7 @@ const Native = (() => {
      Java rings them, whether this page is there or not. cards.js calls cards() just before it starts. */
   let C = null, webRinger = null, told = '';
   function cards(api) {
-    C = api; webRinger = api.ringer; api.ringer = () => N.cardsDue(); settle(); addEventListener('midfocus-cards', tellCards);
+    C = api; webRinger = api.ringer; api.ringer = () => N.cardsDue(); settle(); addEventListener('midfocus-cards', tellCards); addEventListener('midfocus-cards', tellSoon);
   }
   function tellCards() {
     const d = C.read(), of = { alarm: d.alarm, rem: d.rem }, list = C.upcoming().map(u => {
@@ -95,7 +95,7 @@ const Native = (() => {
   /* Catches up with what Java rang: single alarms go off, repeating reminders move on, and what was ticked off in a notification goes.
      As in cards.js these are automatic changes, so u + 1: they never beat an edit made later. */
   function settle() {
-    if (!C) return; const l = JSON.parse(N.cardsRung()), now = Date.now(); if (!l.length) return;
+    if (!C) return; ticks(); const l = JSON.parse(N.cardsRung()), now = Date.now(); if (!l.length) return;
     const rang = l.filter(x => !x.done).map(x => x.at), last = store.get('rung'); if (rang.length) store.set('rung', Math.max(Number.isFinite(last) && last <= now ? last : 0, ...rang));
     C.edit(d => { for (const x of l) {
       if (x.kind === 'alarm') { const a = d.alarm.find(a => a.id === x.id); if (a && a.on && !a.days && a.u <= x.at) { a.on = false; a.u++; } continue; }
@@ -103,6 +103,42 @@ const Native = (() => {
       if (r.rep) { if (r.at <= x.at) { r.at = Core.remNext(r, now); r.u++; } } else if (x.done && r.at <= x.at) { d.rem = d.rem.filter(y => y !== r); bury(d, r.id); }
     } });
   }
+  /* What was ticked on a widget. The person did that, so it counts from the moment of the tap. A reminder comes with settle()'s own list. */
+  function ticks() {
+    const l = JSON.parse(N.widgetTicks()).filter(t => t.k !== 'rem'); if (!l.length) return;
+    C.edit(d => { for (const t of l) { const x = d[t.k].find(x => x.id === t.id); if (!x || x.u > t.u) continue; if (t.k === 'alarm') x.on = t.on; else if (t.on) x.done = 1; else delete x.done; x.u = Math.max(x.u + 1, t.u); } });
+  }
+
+  /* ---------- home screen widgets ----------
+     Java draws them from this copy, also when the page is gone. */
+  let shownThere = '', soon = 0;
+  const NOTE = { b: 1, i: 2, u: 4, s: 8, h: 16 };
+  /* A note as [text, style] pieces, cut to what fits on a tile. */
+  function pieces(text) { return { title: '', runs: [[text.slice(0, 400), 0]] }; }
+  function widgetData() {
+    const d = C.read(), now = Date.now(), all = allDays(now), today = Core.dayKey(now), some = {}, streaks = {};
+    for (let i = -13; i <= 1; i++) { const k = Core.addDays(today, i); if (dayT(all, k)) some[k] = dayT(all, k); }
+    for (let i = 0; i < 8; i++) { const k = Core.addDays(today, i); streaks[k] = Core.streak(all, k); }
+    return { week: st.week, goal: st.goal * MIN, days: some, streaks, best: Core.bestStreak(all), exams: db.exams.filter(e => e.day >= today.slice(0, 8)).slice(0, 60).map(e => ({ name: e.name, day: e.day })),
+      todo: d.todo.sort((a, b) => (a.done || 0) - (b.done || 0) || a.c - b.c).slice(0, 60).map(x => ({ id: x.id, text: x.text, done: !!x.done })),
+      rem: d.rem.sort((a, b) => a.at - b.at).slice(0, 60).map(x => ({ id: x.id, text: x.text, at: x.at, rep: x.rep || '' })),
+      alarm: d.alarm.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : a.c - b.c).slice(0, 40).map(a => ({ id: a.id, t: a.t, days: a.days, on: a.on, name: a.name, at: a.on ? Core.alarmAfter(a, now) : 0 })),
+      pad: d.pad.filter(p => p.text.trim()).sort((a, b) => b.u - a.u).slice(0, 30).map(p => Object.assign({ id: p.id }, pieces(p.text))) };
+  }
+  function tellWidgets() { soon = 0; if (!C || N.tv()) return; const s = JSON.stringify(widgetData()); if (s !== shownThere) { shownThere = s; N.widgets(s); } }
+  const tellSoon = () => { if (!soon) soon = setTimeout(tellWidgets, 200); };
+  /* A tap on a widget opens the app at that card. */
+  function open(card, id, add) {
+    if (black) leaveBlack(); if (sheetOpen()) closeSheet(); go('timer');
+    if (add && card === 'notes' || id) { if (C.open) return C.open(card, id); }
+    const slot = $('.s-' + card); if (!slot) return; slot.scrollIntoView({ block: 'center' });
+    if (add) { const b = slot.querySelector('[aria-label^="New "]'), f = slot.querySelector('input'); if (b) b.click(); else if (f) f.focus(); }
+  }
+  const WIDGETS = { timer: 'Focus timer', today: 'Today', streak: 'Streak', week: 'This week', calendar: 'Calendar', reminders: 'Reminders', todo: 'To-do', notes: 'Notes', alarm: 'Alarms' };
+  const widgetSheet = () => sheet('Home screen widgets', [el('p', {}, 'Each card has its own widget. After you add one, hold it to change its size.'),
+    el('div', { className: 'box' }, Object.entries(WIDGETS).map(([k, n]) => el('div', { className: 'set' }, n, el('button', { className: 'btn small', style: 'flex:none;min-width:84px', 'aria-label': 'Add ' + n, onclick: () => N.pin(k) }, 'Add')))),
+    N.sdk() >= 36 && el('p', { className: 'sub' }, 'They work on the lock screen too, if your phone has room for widgets there.'), btn('Done', closeSheet, 'pri')]);
+
   /* A reminder while the app is open: the web app's own pop-up and sound. */
   const remind = due => webRinger(due.map(x => { const r = C.read().rem.find(r => r.id === x.id); return Object.assign({}, x, { id: r && !r.rep ? x.id : '' }); }));
 
@@ -161,7 +197,7 @@ const Native = (() => {
     const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm'))));
     const kept = find('Your history is kept'); if (kept) put(kept, 'Your history is kept on this device. Removing the app erases it, so sync or export a backup now and then.');
     const about = [...dlg.querySelectorAll('h3')].find(h => h.textContent === 'About');
-    if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), !N.tv() && el('button', { className: 'set', onclick: tubeSheet }, 'MarvelTubes clock', el('b', {}, tube().addr ? 'On' : 'Off')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
+    if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, N.canPin() && el('button', { className: 'set', onclick: widgetSheet }, 'Home screen widgets', el('b', {}, 'Add')), toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), !N.tv() && el('button', { className: 'set', onclick: tubeSheet }, 'MarvelTubes clock', el('b', {}, tube().addr ? 'On' : 'Off')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
   }
   function styleExtras() {
     const p = [...document.querySelectorAll('#p-style p')].find(p => p.textContent.startsWith('Turn your phone’s brightness')); if (!p) return;
@@ -169,7 +205,7 @@ const Native = (() => {
   }
 
   function init() {
-    if (!N.tv()) { NEWS.list.splice(1, 0, ['Alarms that ring', 'Alarms and reminders ring on time, also when the app is closed or your phone is locked.']); NEWS.list.push(['MarvelTubes clock', 'Your focus and breaks on a MarvelTubes clock at home. It’s in Settings, under This app.']); }
+    if (!N.tv()) { NEWS.list.splice(1, 0, ['Alarms that ring', 'Alarms and reminders ring on time, also when the app is closed or your phone is locked.'], ['Home screen widgets', 'One for each card on the Clock tab. Add them in Settings, under This app.']); NEWS.list.push(['MarvelTubes clock', 'Your focus and breaks on a MarvelTubes clock at home. It’s in Settings, under This app.']); }
     /* The page scrolls behind the status bar. This keeps the clock and icons there readable. */
     document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(var(--page) 62%,transparent)}.isblack::before{visibility:hidden}'
       /* these two have a Settings title bar of the other brightness than the page, so the phone's clock keeps the page's colour behind it */
@@ -184,16 +220,18 @@ const Native = (() => {
     stylePage = () => { style0(); styleExtras(); };
     new MutationObserver(() => N.black(black, load('dim') === '1')).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     addEventListener('midfocus-sync', tellPlan);
+    for (const e of ['midfocus-sync', 'midfocus-change']) addEventListener(e, tellSoon);
+    setInterval(() => { if (tm.run) tellSoon(); }, 60000);
     /* Turning sync or Friends off also gives Google's key back. */
     const set0 = store.set; store.set = (k, v) => { const was = store.get(k) || {}; if (k === 'sync' && was.on && !v.on) signOut('sync'); if (k === 'friends' && was.token && !v.token) signOut('friends'); return set0(k, v); };
-    addEventListener('load', () => { N.ready(); tellPlan(); renew(); setTimeout(() => {
+    addEventListener('load', () => { N.ready(); tellPlan(); tellSoon(); renew(); setTimeout(() => {
       if (!CSS.supports('width', '1cqw')) toast('Your Android System WebView is old, so some things may look wrong. Please update it.', null, null, 12000);
       if (load('setup') !== '1' && !tm.run && !N.tv()) setup(); else check();
     }, 600); });
     setInterval(renew, 240000);
   }
   return {
-    init, answer, cards, settle, remind, check, setup,
+    init, answer, cards, settle, open, remind, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); renew(); check(); },
     skip,

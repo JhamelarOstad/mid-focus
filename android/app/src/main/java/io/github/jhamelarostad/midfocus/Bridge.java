@@ -42,6 +42,12 @@ final class Bridge {
     @JavascriptInterface public void cardsDue() { ui(Cards::fire); }
     @JavascriptInterface public String cardsRung() { return Cards.rung(); }
 
+    /** What the home screen widgets show, and what was ticked on them. */
+    @JavascriptInterface public void widgets(String json) { ui(() -> Widgets.set(json)); }
+    @JavascriptInterface public String widgetTicks() { return Widgets.ticks(); }
+    @JavascriptInterface public boolean canPin() { return Widgets.canPin(); }
+    @JavascriptInterface public void pin(String kind) { ui(() -> Widgets.pin(kind)); }
+
     @JavascriptInterface public void hush() { ui(Ringer::stop); }
 
     @JavascriptInterface public void awake(boolean on) { ui(() -> MainActivity.awake = on); look(); }

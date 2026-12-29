@@ -74,11 +74,12 @@ final class Cards {
         while (rung.length() > 200) rung.remove(0);
         save("cardsRung", rung);
         schedule();
+        Web.MAIN.post(Widgets::refresh);
         if (due.length() > 0) ring(due);
     }
 
     /** The next time of something that repeats, or 0. */
-    private static long next(JSONObject x, long now) {
+    static long next(JSONObject x, long now) {
         ZoneId z = ZoneId.systemDefault();
         int days = x.optInt("days");
         if (x.has("t")) return days == 0 ? 0 : clock(x.optString("t"), days, now);
@@ -90,7 +91,7 @@ final class Cards {
     }
 
     /** The first moment after now when a clock shows this time on one of these days. Bit 0 is Sunday; no days means any. */
-    private static long clock(String t, int days, long now) {
+    static long clock(String t, int days, long now) {
         ZoneId z = ZoneId.systemDefault();
         LocalTime time;
         try { time = LocalTime.parse(t); } catch (java.time.DateTimeException e) { return 0; }
@@ -182,7 +183,38 @@ final class Cards {
         if (!done) { later(x, 10); return; }
         if (x.optString("id").isEmpty()) return;
         try { JSONArray a = array("cardsRung"); a.put(new JSONObject().put("kind", "rem").put("id", x.optString("id")).put("at", x.optLong("at")).put("done", true)); save("cardsRung", a); } catch (JSONException e) { return; }
+        Widgets.done(x.optString("id"), x.optLong("at"));
         Web.tell("Native.settle()");
+    }
+
+    /** Ticked off on a widget, maybe before its time. */
+    static synchronized void done(String id, long at) {
+        long now = System.currentTimeMillis();
+        JSONArray a = array("cards"), out = new JSONArray(), rung = array("cardsRung");
+        try {
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.optJSONObject(i);
+                if (x == null) continue;
+                if (id.equals(x.optString("id")) && x.optLong("at") <= at) { long next = next(x, now); if (next == 0) continue; x.put("at", next); }
+                out.put(x);
+            }
+            rung.put(new JSONObject().put("kind", "rem").put("id", id).put("at", at).put("done", true));
+        } catch (JSONException e) { return; }
+        save("cards", out);
+        save("cardsRung", rung);
+        manager().cancel("id:" + id, NOTE);
+        schedule();
+    }
+
+    /** An alarm's switch on a widget. a is {id, t, days, name}. */
+    static synchronized void toggle(JSONObject a, boolean on) {
+        JSONArray in = array("cards"), out = new JSONArray();
+        String id = a.optString("id");
+        for (int i = 0; i < in.length(); i++) if (in.optJSONObject(i) != null && !id.equals(in.optJSONObject(i).optString("id"))) out.put(in.optJSONObject(i));
+        long at = clock(a.optString("t"), a.optInt("days"), System.currentTimeMillis());
+        try { if (on && at > 0) out.put(new JSONObject().put("kind", "alarm").put("id", id).put("at", at).put("text", a.optString("name")).put("t", a.optString("t")).put("days", a.optInt("days"))); } catch (JSONException e) { return; }
+        save("cards", out);
+        schedule();
     }
 
     static synchronized void later(JSONObject x, int minutes) {
