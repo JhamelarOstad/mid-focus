@@ -42,4 +42,14 @@ const m=C.merge({sessions:[],subjects:[{id:'9',name:'chem',color:'#000000'}],exa
 a.equal(C.merge(m,m).sessions.length,1);
 a.equal(C.settings({focus:1e9,font:'evil',vol:'x'},{focus:25,font:'dots',vol:80},{focus:[1,180],font:['dots'],vol:[0,100]}).focus,180);
 for(const h of ['#FFFFFF','#FFB13D','#FF8FBA','#46CFE6','#000000','#FFFF00'])a(C.lum(C.onGlass(h))<=.11,h),a(C.lum(C.onBlack(h))>=.17,h);
+// notes: marks, lists, Enter, putting marks on and off
+{const f=t=>C.note(t).map(l=>(l.t?'T':'')+(l.m?`(${l.d}${l.m})`:'')+l.r.map(([x,k])=>k?`[${k}:${x}]`:x).join('')).join('/');
+const T=(i,o)=>{const g=f(i);a.equal(g,o)};
+T('**b** *i* _u_ ==h== ~~s~~','[b:b] [i:i] [u:u] [h:h] [s:s]');T('***x***','[bi:x]');T('*a **b***','[i:a ][ib:b]');T('**a *b***','[b:a ][bi:b]');T('2*3*4 a_b_c x == y == z','2*3*4 a_b_c x == y == z');T('** a **','** a **');T('_**==x==**_','[ubh:x]');T('* a\n- b\n• c\n  1. d\na) e\n5 * 6','(0•)a/(0•)b/(0•)c/(11.)d/(0a))e/5 * 6');T('Title\nbody','TTitle/body');T('**কোষ** ও _টিস্যু_','[b:কোষ] ও [u:টিস্যু]');T('H**2**O','H[b:2]O');T('____ and **','____ and **');T('*a* *b*','[i:a] [i:b]');T('**a** x **b**','[b:a] x [b:b]');T('iv. x','(0iv.)x');T('Dr. Khan','Dr. Khan');
+const e=(s,w)=>{const i=s.indexOf('|');const[t,c]=C.enter(s.replace('|',''),i,i);const g=t.slice(0,c)+'|'+t.slice(c);a.equal(g,w)};
+e('1. a|','1. a\n2. |');e('1. a|\n2. b\n3. c','1. a\n2. |\n3. b\n4. c');e('• a\n• |','• a\n|');e('A. x|','A. x\nB. |');e('h. x\ni. y|','h. x\ni. y\nj. |');e('i. y|','i. y\nii. |');e('iv. y\nv. z|','iv. y\nv. z\nvi. |');e('  a) q|w','  a) q\n  b) |w');e('9) x|','9) x\n10) |');e('pl|ain','pl\n|ain');
+const g=(s,m,w)=>{const i=s.indexOf('|'),q=s.replace('|',''),j=q.indexOf('|'),u=q.replace('|','');const[t,x,y]=C.toggleMark(u,i,j<0?i:j,m);const r=t.slice(0,x)+'|'+t.slice(x,y)+'|'+t.slice(y);a.equal(r,w)};
+g('a |b| c','**','a **|b|** c');g('a **|b|** c','**','a |b| c');g('a |**b**| c','**','a |b| c');g('wo|rd','*','*|word|*');g('**|x|**','*','***|x|***');g('***|x|***','*','**|x|**');g('***|x|***','**','*|x|*');g('|1. a\n2. b|','_','1. _|a_\n2. _b|_');g('a | b','**','a **||** b');g('H|2|O','*','*|H2O|*');}
+// the order of the cards on a phone: only known cards, each once, and the newest wins on its own
+{const o=C.cleanCards({order:{u:5,l:['alarm','timer','x','alarm','todo'],lock:1}},tue);a.deepEqual(o.order,{u:5,lock:1,l:['alarm','todo']});const n=C.noCards();n.deck={u:9,l:{todo:[0,0,5,5]}};n.order={u:2,l:['notes']};const g=C.mergeCards(o,n,tue);a.deepEqual([g.order.u,g.deck.u],[5,9])}
 console.log('core ok',process.env.TZ);
