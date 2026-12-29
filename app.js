@@ -566,7 +566,6 @@ const NEWS = { id: '2.0.0', seen: '2.0.0 final', list: [
   ['Holo theme', 'The old Android look, with everything still in it.'],
   ['Dark mode', 'For Glass, Aero, Metro, Material You, Flat and System 1. It follows your device unless you turn it on or off.'],
   ['Day off', 'One day a week can go without studying and your streak stays. It’s Friday until you pick another day in Settings. Weeks now start on Sunday.'],
-  ['Nicknames', 'Tap a friend to give them a nickname. Only you see it, and it syncs with your cards.'],
   ['Nine new clocks', 'Glass, Aero, Player, Counter, Flip, Wheel, Outline, Brick and ASCII. Most themes now start with a clock of their own, and any clock works in any theme.'],
   ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
 ] };

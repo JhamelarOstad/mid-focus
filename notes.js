@@ -44,36 +44,38 @@ const Notes = (() => {
     function put(t, a, b, what) { if (t.length > MAX) { toast('This note is full.'); t = t.slice(0, MAX); a = Math.min(a, MAX); b = Math.min(b == null ? a : b, MAX); } if (t !== val) save(what || 'step'); val = t; undoB.disabled = !past.length; draw(a, b, true); see(); changed(val); }
     const see = () => { const r = range(); if (!r) return; let q = r.getClientRects()[0]; if (!q) { const n = r.startContainer; q = (n.nodeType === 1 ? n : n.parentElement).getBoundingClientRect(); if (n === box || q.height > 60) { if (last[0] >= val.length - 1) box.scrollTop = box.scrollHeight; return; } } const v = box.getBoundingClientRect(); if (q.bottom > v.bottom - 8) box.scrollTop += q.bottom - v.bottom + 16; else if (q.top < v.top) box.scrollTop -= v.top - q.top + 16; };
     function step(from, to) { const x = from.pop(); if (!x) return; to.push([val, ...last]); val = x[0]; kind = ''; undoB.disabled = !past.length; draw(x[1], x[2], true); see(); changed(val); }
-    const undo = () => step(past, ahead), redo = () => step(ahead, past);
-    const type = t => { const [a, b] = sel(); put(val.slice(0, a) + t + val.slice(b), a + t.length); };
-    const enter = () => { const [a, b] = sel(), [t, c] = Core.enter(val, a, b); put(t, c); };
-    /* What the browser typed by itself. */
-    function typed() {
-      const t = box.textContent; if (t === val) return draw(...sel()); const was = val, [p, q] = last, by = t.length - was.length; live = false;
-      save(by > 0 ? 'type' : 'cut'); val = t; let [a, b] = sel(); undoB.disabled = false;
+    const undo = () => { sync(); step(past, ahead); }, redo = () => { sync(); step(ahead, past); };
+    /* A phone's keyboard changes the text while a word is still being written. Whatever comes next has to start from what stands there. */
+    const sync = () => { const t = box.textContent; live = false; if (t !== val) { save('type'); val = t; } };
+    const type = t => { sync(); const [a, b] = sel(); put(val.slice(0, a) + t + val.slice(b), a + t.length); };
+    const enter = () => { sync(); const [a, b] = sel(), [t, c] = Core.enter(val, a, b); put(t, c); };
+    /* What the browser typed by itself. In the middle of a word (soft) the page is left alone, or the keyboard would lose the word. */
+    function typed(soft) {
+      const t = box.textContent; if (t === val) return soft ? undefined : draw(...sel()); const was = val, [p, q] = last, by = t.length - was.length; live = !!soft;
+      save(by > 0 ? 'type' : 'cut'); val = t; let [a, b] = sel(); undoB.disabled = false; box.classList.toggle('nil', !t);
       /* the browser may have put the caret on the other side of a hidden mark */
       if (p === q && p + by >= 0 && (by > 0 ? t.slice(0, p) + t.slice(p + by) === was : t === was.slice(0, p + by) + was.slice(p))) a = b = p + by;
       if (t.length > MAX) { put(t.slice(0, MAX), Math.min(a, MAX)); return; }
       /* a phone's keyboard may put the Enter in without asking */
-      if (a === p + 1 && t[p] === '\n' && t === was.slice(0, p) + '\n' + was.slice(p)) { const [n, c] = Core.enter(was, p, p); val = n; draw(c, c, true); }
-      else { const head = t.slice(t.lastIndexOf('\n', a - 1) + 1, a); if (t.length > was.length && /^[ \t]*[*-] $/.test(head)) { val = t.slice(0, a - 2) + '• ' + t.slice(a); draw(a, a, true); } else draw(a, b); }
+      if (a === p + 1 && t[p] === '\n' && t === was.slice(0, p) + '\n' + was.slice(p)) { live = false; const [n, c] = Core.enter(was, p, p); val = n; draw(c, c, true); }
+      else { const head = t.slice(t.lastIndexOf('\n', a - 1) + 1, a); if (t.length > was.length && /^[ \t]*[*-] $/.test(head)) { live = false; val = t.slice(0, a - 2) + '• ' + t.slice(a); draw(a, a, true); } else if (!soft) draw(a, b); }
       changed(val);
     }
-    const fmt = m => { box.focus({ preventScroll: true }); pickBack(); const [a, b] = sel(), [t, x, y] = Core.toggleMark(val, a, b, m); put(t, x, y); }, pickBack = () => { if (!range()) pick(...last); };
+    const fmt = m => { sync(); box.focus({ preventScroll: true }); pickBack(); const [a, b] = sel(), [t, x, y] = Core.toggleMark(val, a, b, m); put(t, x, y); }, pickBack = () => { if (!range()) pick(...last); };
     /* bullets or numbers for every selected line, or off again */
     function listing(num) {
-      box.focus({ preventScroll: true }); pickBack(); const [a, b] = sel(), from = val.lastIndexOf('\n', a - 1) + 1; let to = val.indexOf('\n', b); if (to < 0) to = val.length;
+      sync(); box.focus({ preventScroll: true }); pickBack(); const [a, b] = sel(), from = val.lastIndexOf('\n', a - 1) + 1; let to = val.indexOf('\n', b); if (to < 0) to = val.length;
       const L = val.slice(from, to).split('\n'), P = L.map(Core.listOf), is = p => p && /[•*-]/.test(p.mark) !== num, off = L.every((l, i) => is(P[i]) || L.length > 1 && !l.trim()); let n = 0, d0 = 0;
       const R = L.map((l, i) => { const p = P[i]; if (L.length > 1 && !l.trim()) return l; const r = off ? p.pre + p.text : (p ? p.pre : '') + (num ? ++n + '. ' : '• ') + (p ? p.text : l); if (!i) d0 = r.length - l.length; return r; }), t = R.join('\n');
       const grow = t.length - (to - from); put(val.slice(0, from) + t + val.slice(to), L.length > 1 ? from : Math.max(from, a + d0), L.length > 1 ? from + t.length : Math.max(from, b + grow));
     }
-    const indent = by => { const [a, b] = sel(), from = val.lastIndexOf('\n', a - 1) + 1, l = val.slice(from).split('\n')[0]; if (!Core.listOf(l)) return false; if (by > 0) put(val.slice(0, from) + '  ' + val.slice(from), a + 2, b + 2); else { const n = l.match(/^ {0,2}/)[0].length; if (n) put(val.slice(0, from) + val.slice(from + n), Math.max(from, a - n), Math.max(from, b - n)); } return true; };
+    const indent = by => { sync(); const [a, b] = sel(), from = val.lastIndexOf('\n', a - 1) + 1, l = val.slice(from).split('\n')[0]; if (!Core.listOf(l)) return false; if (by > 0) put(val.slice(0, from) + '  ' + val.slice(from), a + 2, b + 2); else { const n = l.match(/^ {0,2}/)[0].length; if (n) put(val.slice(0, from) + val.slice(from + n), Math.max(from, a - n), Math.max(from, b - n)); } return true; };
 
     const on = (n, f) => box.addEventListener(n, f);
     on('beforeinput', e => {
       const t = e.inputType; if (t === 'historyUndo' || t === 'historyRedo') { e.preventDefault(); return t === 'historyUndo' ? undo() : redo(); }
-      if (e.isComposing || !e.cancelable) { sel(); return; }
-      if (t === 'insertParagraph' || t === 'insertLineBreak') { e.preventDefault(); enter(); }
+      if (e.cancelable && (t === 'insertParagraph' || t === 'insertLineBreak')) { e.preventDefault(); return enter(); }
+      if (e.isComposing || live || !e.cancelable) { sel(); return; }
       else if (/^format/.test(t)) { e.preventDefault(); const m = { formatBold: '**', formatItalic: '*', formatUnderline: '_', formatStrikeThrough: '~~' }[t]; if (m) fmt(m); }
       else if (t === 'insertFromPaste' || t === 'insertFromDrop') { const d = e.dataTransfer && e.dataTransfer.getData('text/plain'); if (d) { e.preventDefault(); type(Core.longStr(d, MAX)); } }
       else {
@@ -86,7 +88,7 @@ const Notes = (() => {
     });
     on('paste', e => { const d = e.clipboardData && e.clipboardData.getData('text/plain'); e.preventDefault(); if (d) type(Core.longStr(d, MAX)); });
     on('compositionstart', () => { live = true; sel(); }); on('compositionend', () => { live = false; typed(); });
-    on('input', e => { if (!e.isComposing && !live) typed(); else { box.classList.remove('nil'); if (box.textContent.length <= MAX) changed(box.textContent); } });
+    on('input', e => typed(e.isComposing || live));
     on('keydown', e => {
       if (e.isComposing) return; const k = e.key.toLowerCase(), c = (e.ctrlKey || e.metaKey) && !e.altKey;
       const f = c && k === 'z' ? (e.shiftKey ? redo : undo) : c && k === 'y' ? redo : c && k === 'b' ? () => fmt('**') : c && k === 'i' ? () => fmt('*') : c && k === 'u' ? () => fmt('_') : c && e.shiftKey && k === 'h' ? () => fmt('==') : null;
@@ -99,7 +101,7 @@ const Notes = (() => {
     const undoB = key('Undo', svg(ICONS.undo), undo); undoB.disabled = true;
     const bar = el('div', { className: 'nbar', role: 'toolbar', 'aria-label': 'Formatting' }, ...Object.values(keys), key('Bullets', svg(ICONS.bul), () => listing(false)), key('Numbers', svg(ICONS.num), () => listing(true)), undoB);
     draw();
-    return { box, bar, value: () => live ? box.textContent : val, focus() { box.focus({ preventScroll: true }); pick(val.length, val.length); see(); }, done() { document.removeEventListener('selectionchange', watch); } };
+    return { box, bar, value: () => live ? box.textContent.slice(0, MAX) : val, focus() { box.focus({ preventScroll: true }); pick(val.length, val.length); see(); }, done() { document.removeEventListener('selectionchange', watch); } };
   }
   return { show, editor };
 })();

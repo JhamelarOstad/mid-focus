@@ -143,6 +143,8 @@ const Cards = (() => {
   }
   /* For the widgets: shows a card ("notes", "todo", "reminders", "alarm", "calendar"). For notes, id opens that note and no id a new one. */
   api.open = (k, id) => { leaveBlack(); if (sheetOpen()) closeSheet(); if (page !== 'timer') go('timer'); if (!slot[k]) return; slot[k].scrollIntoView({ block: 'center' }); if (k === 'notes') { const x = data.pad.find(p => p.id === id); if (x || !id) noteSheet(x); } };
+  /* a long press must not open a menu, whatever the device says about having a mouse */
+  let finger = false; addEventListener('pointerdown', e => { finger = e.pointerType !== 'mouse'; }, true);
   let cols = [], lifted = false; const tileOf = new Map();
   /* like bricks: every tile goes under the shortest column */
   function lay(ids) {
@@ -172,10 +174,10 @@ const Cards = (() => {
           if (!to) { const c = cols.find(c => px >= c.offsetLeft - 4 && px <= c.offsetLeft + c.offsetWidth + 4), q = c && c.lastElementChild; if (c && !q) to = tileOf.get(l[l.length - 1]); else if (q && py > q.offsetTop + q.offsetHeight) to = q; } }
         if (to && to !== s) {
           const old = new Map([...tileOf.values()].map(q => [q, [q.offsetLeft, q.offsetTop]])), j = l.indexOf(to.dataset.id), m = l.filter(k => k !== id); m.splice(j, 0, id); l = m; spot = [px, py]; lay(l); buzz('tick');
-          for (const [q, [a, b]] of old) { const dx = a - q.offsetLeft, dy = b - q.offsetTop; if (q !== s && (dx || dy) && !calm.matches) q.animate({ translate: [`${dx}px ${dy}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); }
+          for (const [q, [a, b]] of old) { const dx = a - q.offsetLeft, dy = b - q.offsetTop; if (q !== s && (dx || dy) && !calm.matches) q.animate({ transform: [`translate(${dx}px,${dy}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); }
         }
       }
-      s.style.translate = `${px - gx - s.offsetLeft}px ${py - gy - s.offsetTop}px`;
+      s.style.transform = `translate(${px - gx - s.offsetLeft}px,${py - gy - s.offsetTop}px)`;
     };
     const roll = () => { const b = padList.getBoundingClientRect(), v = last.clientY < b.top + 44 ? last.clientY - b.top - 44 : last.clientY > b.bottom - 44 ? last.clientY - b.bottom + 44 : 0; if (v) { const was = padList.scrollTop; padList.scrollTop += Math.max(-9, Math.min(9, v / 5)); if (padList.scrollTop !== was) step(); } raf = requestAnimationFrame(roll); };
     const lift = () => { if (!s.isConnected) return stop(false); lifted = true; const b = padList.getBoundingClientRect(); gx = x - b.left + padList.scrollLeft - s.offsetLeft; gy = y - b.top + padList.scrollTop - s.offsetTop; s.classList.add('up'); document.documentElement.classList.add('held-any'); getSelection().removeAllRanges(); buzz('on'); raf = requestAnimationFrame(roll); step(); };
@@ -183,14 +185,14 @@ const Cards = (() => {
     const stop = ok => {
       clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('pointermove', go); removeEventListener('pointerup', up); removeEventListener('pointercancel', no); removeEventListener('keydown', esc, true); if (!lifted) return;
       const eat = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
-      const [px, py] = at(); if (!ok) lay(l = start); const dx = px - gx - s.offsetLeft, dy = py - gy - s.offsetTop; s.style.translate = ''; s.classList.remove('up'); document.documentElement.classList.remove('held-any'); lifted = false;
-      if (!calm.matches) s.animate({ translate: [`${dx}px ${dy}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' });
+      const [px, py] = at(); if (!ok) lay(l = start); const dx = px - gx - s.offsetLeft, dy = py - gy - s.offsetTop; s.style.transform = ''; s.classList.remove('up'); document.documentElement.classList.remove('held-any'); lifted = false;
+      if (!calm.matches) s.animate({ transform: [`translate(${dx}px,${dy}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' });
       if (l.join() !== start.join()) { padList.dataset.k = Core.canon([Math.max(1, Math.floor((padList.clientWidth + 8) / 150)), l.map(k => { const p = data.pad.find(p => p.id === k) || {}; return [p.id, p.text]; })]); edit(d => { d.tiles = { u: Date.now(), l }; }); } else notes();
     };
     const up = ev => { if (ev.pointerId === e.pointerId) stop(true); }, no = ev => { if (ev.pointerId === e.pointerId) stop(false); }, esc = ev => { if (lifted && ev.key === 'Escape') { ev.stopPropagation(); stop(false); } };
     addEventListener('pointermove', go); addEventListener('pointerup', up); addEventListener('pointercancel', no); addEventListener('keydown', esc, true); if (!mouse) t = setTimeout(lift, 350);
   });
-  padList.addEventListener('touchmove', e => { if (lifted && e.cancelable) e.preventDefault(); }, { passive: false }); padList.addEventListener('contextmenu', e => { if (coarse && e.target.closest('.tile')) e.preventDefault(); });
+  padList.addEventListener('touchmove', e => { if (lifted && e.cancelable) e.preventDefault(); }, { passive: false }); padList.addEventListener('contextmenu', e => { if (finger && e.target.closest('.tile')) e.preventDefault(); });
   const put_ = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 
   /* calendar */
@@ -273,7 +275,7 @@ const f = free(), mine = f ? data.deck : data.order; P.classList.toggle('free', 
     held = { k, on: false }; if (rs) e.preventDefault();
     const step = () => {
       const dx = last.clientX - x, dy = last.clientY + scrollY - y; let r;
-      if (!edge) { s.style.translate = `${dx}px ${dy}px`; r = [Math.max(0, Math.min(COLS - r0[2], Math.round((L + dx) / cw))), Math.max(0, Math.round((T_ + dy) / ROW)), r0[2], r0[3]]; }
+      if (!edge) { s.style.transform = `translate(${dx}px,${dy}px)`; r = [Math.max(0, Math.min(COLS - r0[2], Math.round((L + dx) / cw))), Math.max(0, Math.round((T_ + dy) / ROW)), r0[2], r0[3]]; }
       else {
         const w = edge === 'b' ? W : Math.max(SMALL[k][0], Math.min(W + dx, (COLS - r0[0]) * cw - gap)), c = Math.max(1, Math.min(COLS - r0[0], Math.round((w + gap) / cw))), low = least(k, c), h = Math.max(low[1] * ROW - gap, edge === 'r' ? H : H + dy);
         size(k, w, h); r = [r0[0], r0[1], Math.min(low[0], COLS - r0[0]), Math.max(low[1], Math.round((h + gap) / ROW))];
@@ -293,7 +295,7 @@ const f = free(), mine = f ? data.deck : data.order; P.classList.toggle('free', 
       const on = held.on; held = null; if (!on) return; ghost.hidden = true; P.classList.remove('moving'); document.documentElement.classList.remove('held-any');
       /* the click that follows a drag isn't one */
       const eat = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
-      if (!edge) { const [a, b] = px(ok ? l[k] : r0), dx = L + parseFloat(s.style.translate) - a, dy = T_ + parseFloat(s.style.translate.split(' ')[1] || 0) - b; if (s.animate && !calm.matches) s.animate({ translate: [`${dx}px ${dy}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.style.translate = ''; }
+      if (!edge) { const [a, b] = px(ok ? l[k] : r0), dx = L + last.clientX - x - a, dy = T_ + last.clientY + scrollY - y - b; if (s.animate && !calm.matches) s.animate({ transform: [`translate(${dx}px,${dy}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.style.transform = ''; }
       s.classList.remove('held'); if (ok && Core.canon(l) !== Core.canon(base)) keep(l); else layout();
     };
     const up = ev => { if (ev.pointerId === e.pointerId) stop(true); }, no = ev => { if (ev.pointerId === e.pointerId) stop(false); }, esc = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); stop(false); } };
@@ -302,29 +304,29 @@ const f = free(), mine = f ? data.deck : data.order; P.classList.toggle('free', 
   /* changing places in the column: hold a card's name (or just drag it with a mouse) */
   P.addEventListener('pointerdown', e => {
     const s = e.target.closest('.slot'), k = s && s.dataset.c, grip = e.target.closest('.tool>.row'); if (!grip || !P.classList.contains('sort') || !Core.TOOLS.includes(k) || e.button || !e.isPrimary || held || e.target.closest('button,a')) return;
-    const mouse = e.pointerType === 'mouse', x = e.clientX, y = e.clientY; let l = inRow(), last = e, raf = 0, grab = 0, t = 0; const was = l.join();
+    const mouse = e.pointerType === 'mouse', x = e.clientX, y = e.clientY; let l = inRow(), last = e, raf = 0, grab = 0, sunk = 0, t = 0; const was = l.join();
     const step = () => {
       const vis = () => last.clientY + scrollY - grab; for (;;) {
         const i = l.indexOf(k), top = vis(), n = l[i + 1] && slot[l[i + 1]], b = l[i - 1] && slot[l[i - 1]]; let j = i;
         if (n && top + s.offsetHeight > n.offsetTop + n.offsetHeight / 2) j = i + 1; else if (b && top < b.offsetTop + b.offsetHeight / 2) j = i - 1; if (j === i) break;
         const old = l.map(q => slot[q].offsetTop), m = l.slice(); m.splice(i, 1); m.splice(j, 0, k); m.forEach((q, c) => { slot[q].style.order = c + 1; });
-        l.forEach((q, c) => { const d = old[c] - slot[q].offsetTop; if (q !== k && d && !calm.matches) slot[q].animate({ translate: [`0 ${d}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); }); l = m; buzz('tick');
+        l.forEach((q, c) => { const d = old[c] - slot[q].offsetTop; if (q !== k && d && !calm.matches) slot[q].animate({ transform: [`translate(0,${d}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); }); l = m; buzz('tick');
       }
-      s.style.translate = `0 ${vis() - s.offsetTop}px`;
+      s.style.transform = `translate(0,${sunk = vis() - s.offsetTop}px)`;
     };
     const roll = () => { const v = last.clientY < 90 ? last.clientY - 90 : last.clientY > innerHeight - 150 ? last.clientY - innerHeight + 150 : 0; if (v) { scrollBy(0, v / 7); step(); } raf = requestAnimationFrame(roll); };
     const lift = () => { held = { k, on: true }; grab = y + scrollY - s.offsetTop; Core.TOOLS.forEach(q => { slot[q].style.order = l.indexOf(q) + 1; }); foot.style.order = 9; s.classList.add('held'); P.classList.add('moving'); document.documentElement.classList.add('held-any'); getSelection().removeAllRanges(); buzz('on'); raf = requestAnimationFrame(roll); step(); };
     const go = ev => { if (ev.pointerId !== e.pointerId) return; last = ev; if (held) return step(); if (Math.hypot(ev.clientX - x, ev.clientY - y) > (mouse ? 5 : 9)) mouse ? lift() : stop(false); };
     const stop = ok => {
       clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('pointermove', go); removeEventListener('pointerup', up); removeEventListener('pointercancel', no); removeEventListener('keydown', esc, true); if (!held) return;
-      const from = s.offsetTop + parseFloat(s.style.translate.split(' ')[1] || 0); held = null; if (!ok) l = was.split(','); P.classList.remove('moving'); document.documentElement.classList.remove('held-any'); for (const q of Core.TOOLS) slot[q].style.order = ''; foot.style.order = ''; s.style.translate = ''; stand(l);
-      const d = from - s.offsetTop; if (d && !calm.matches) s.animate({ translate: [`0 ${d}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.classList.remove('held'); if (l.join() !== was) row(l); else layout();
+      const from = s.offsetTop + sunk; held = null; if (!ok) l = was.split(','); P.classList.remove('moving'); document.documentElement.classList.remove('held-any'); for (const q of Core.TOOLS) slot[q].style.order = ''; foot.style.order = ''; s.style.transform = ''; stand(l);
+      const d = from - s.offsetTop; if (d && !calm.matches) s.animate({ transform: [`translate(0,${d}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.classList.remove('held'); if (l.join() !== was) row(l); else layout();
     };
     const up = ev => { if (ev.pointerId === e.pointerId) stop(true); }, no = ev => { if (ev.pointerId === e.pointerId) stop(false); }, esc = ev => { if (held && ev.key === 'Escape') { ev.stopPropagation(); stop(false); } };
     addEventListener('pointermove', go); addEventListener('pointerup', up); addEventListener('pointercancel', no); addEventListener('keydown', esc, true); if (!mouse) t = setTimeout(lift, 350);
   });
   /* only the names listen for this, so scrolling anywhere else never waits for it */
-  for (const k of Core.TOOLS) { const r = node[k].firstElementChild; r.addEventListener('touchmove', e => { if (held && e.cancelable) e.preventDefault(); }, { passive: false }); r.addEventListener('contextmenu', e => { if (P.classList.contains('sort') && !mouse.matches) e.preventDefault(); }); }
+  for (const k of Core.TOOLS) { const r = node[k].firstElementChild; r.addEventListener('touchmove', e => { if (held && e.cancelable) e.preventDefault(); }, { passive: false }); r.addEventListener('contextmenu', e => { if (P.classList.contains('sort') && finger) e.preventDefault(); }); }
   P.addEventListener('dragstart', e => { if (can()) e.preventDefault(); });
   function nudge(e, k) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !can()) return; e.preventDefault(); const r = now[k].slice();

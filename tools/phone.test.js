@@ -24,4 +24,10 @@ await p.evaluate(()=>Cards.edit(d=>{const x=d.pad.find(x=>x.id==='n0');x.text='c
 // held at the bottom edge the list scrolls along
 {const[x,y]=await at(12),b=await p.locator('.tiles').boundingBox();await t('touchStart',x,y);await p.waitForTimeout(450);await t('touchMove',x,b.y+b.height-60);await t('touchMove',x,b.y+b.height-6);await p.waitForTimeout(900);a(await p.evaluate(()=>document.querySelector('.tiles').scrollTop)>100);await t('touchEnd');await p.waitForTimeout(400)}
 await p.evaluate(()=>{document.querySelector('.tiles').scrollTop=0});await p.locator('.tile').first().tap();await p.waitForTimeout(400);a.equal(await p.evaluate(()=>dlg.open),true);
+// Bold, a list, Enter, Undo and Done in the middle of a word the keyboard is still writing: nothing gets lost
+{const part=async w=>{for(let i=1;i<=w.length;i++)await s.send('Input.imeSetComposition',{text:w.slice(0,i),selectionStart:i,selectionEnd:i})},K=p.keyboard,go=async(want,f)=>{await p.evaluate(()=>{if(dlg.open)closeSheet();Cards.open('notes')});await p.waitForTimeout(500);await f();await p.waitForTimeout(60);a.equal(await T(),want)};
+await go('a **hello**',async()=>{await ch('a ');await part('hello');await p.tap('[aria-label=Bold]')});await go('1. hello',async()=>{await part('hello');await p.tap('[aria-label=Numbers]')});
+await go('• one\n• **two** more',async()=>{await ch('*');await ch(' ');await part('one');await K.press('Enter');for(const x of '**two** more')await ch(x)});
+await go('• one\n• t',async()=>{await K.type('* o');await s.send('Input.imeSetComposition',{text:'o',selectionStart:1,selectionEnd:1,replacementStart:2,replacementEnd:3});await K.type('ne');await K.press('Enter');await K.type('t')});
+await go('a ',async()=>{await ch('a ');await p.waitForTimeout(1600);await part('hello');await p.tap('[aria-label=Undo]')});await go('kept',async()=>{await part('kept')});await p.tap('#sheet >> text="Done"');await p.waitForTimeout(300);a(await p.evaluate(()=>Cards.read().pad.some(x=>x.text==='kept')))}
 a.deepEqual(errs,[]);console.log('phone ok');await b.close()})().catch(e=>{console.error(e);process.exit(1)})
