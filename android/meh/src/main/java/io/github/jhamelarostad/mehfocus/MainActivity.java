@@ -330,7 +330,7 @@ public class MainActivity extends Activity implements Engine.Screen {
     }
 
     /* ---------- friends tab ---------- */
-    private LinearLayout friends; private String drawn = "";
+    private LinearLayout friends; private ProgressBar friendsBusy; private String drawn = "";
     private View friendsPage() { return friends = column(); }
     /** Looks for news now, and once a minute while the tab is open. */
     private final Runnable look = this::look;
@@ -340,10 +340,11 @@ public class MainActivity extends Activity implements Engine.Screen {
     private TextView words(String s) { TextView t = text(s, 16, Color.WHITE); t.setPadding(dp(8), dp(12), dp(8), dp(12)); return t; }
     private void wide(String s, Runnable r) { friends.addView(button(s, r), lp(FILL, WRAP, 0)); }
     @Override public void friends() {
-        if (page != 3) return; Friends.Data d = Friends.data; Friends.Friend me = Friends.mine(); StringBuilder k = new StringBuilder().append(Friends.on()).append(Friends.busy).append(Friends.message).append(me.name).append(me.today).append(' ').append(me.streak).append(' ').append(me.month);
+        if (page != 3) return; Friends.Data d = Friends.data; Friends.Friend me = Friends.mine(); StringBuilder k = new StringBuilder().append(Friends.on()).append(Friends.message).append(me.name).append(me.today).append(' ').append(me.streak).append(' ').append(me.month);
         if (d != null) { k.append(d.change).append(d.asks).append(d.sent).append(d.blocked); for (Friends.Friend f : d.friends) k.append(f.name).append(' ').append(f.today).append(' ').append(f.streak).append(' ').append(f.month); }
+        if (friendsBusy != null) friendsBusy.setVisibility(Friends.busy ? View.VISIBLE : View.INVISIBLE);
         if (drawn.contentEquals(k)) return; drawn = k.toString(); friends.removeAllViews();
-        ProgressBar busy = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); busy.setIndeterminate(true); busy.setVisibility(Friends.busy ? View.VISIBLE : View.INVISIBLE); friends.addView(busy, lp(FILL, WRAP, 0));
+        ProgressBar busy = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); busy.setIndeterminate(true); busy.setVisibility(Friends.busy ? View.VISIBLE : View.INVISIBLE); friends.addView(busy, lp(FILL, WRAP, 0)); friendsBusy = busy;
         if (!Friends.on()) {
             friends.addView(header("Study with friends")); friends.addView(words("See each other’s time today, streak and month total. Friends never see your subjects, notes or sessions."));
             wide("Continue with Google", () -> Friends.signIn(() -> Drive.connect(this, true))); if (!Friends.message.isEmpty()) friends.addView(hint(Friends.message));
