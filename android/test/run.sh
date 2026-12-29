@@ -4,6 +4,8 @@ A=apks/phone/debug/app-phone-debug.apk
 sleep 30
 # The Android 17 emulator's screen service crashes while it measures the colours behind the gesture bar. Buttons avoid that.
 for i in 1 2 3 4 5 6; do adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton && break; sleep 5; done
+# The Android 16 emulator hangs now and then while it draws this many pixels without a graphics card. Half as many each way, same layout.
+[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 36 ] && adb shell wm size 540x1200 && adb shell wm density 210
 sleep 10
 for i in $(seq 1 15); do
   adb wait-for-device
