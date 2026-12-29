@@ -199,6 +199,7 @@ final class Cards {
         NotificationChannel c = new NotificationChannel(CHANNEL, "Alarms and reminders", NotificationManager.IMPORTANCE_HIGH);
         c.setSound(null, null); /* the app plays the chosen ring itself */
         c.enableVibration(false);
+        c.setBypassDnd(true); /* so our own Do Not Disturb doesn’t hide them */
         c.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         manager().createNotificationChannel(c);
     }

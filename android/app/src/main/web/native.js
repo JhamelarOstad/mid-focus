@@ -154,11 +154,25 @@ const Native = (() => {
       el('p', { className: 'sub' }, 'Your focus lengths replace the ones saved on the clock.')]);
   }
 
+  /* ---------- Do Not Disturb ----------
+     Java turns it on and off with the timer. The switch is only on while the phone allows it. */
+  let dndBox = null;
+  const dndSet = v => { save('dnd', v ? '1' : '0'); N.dnd(); };
+  const dndRow = () => dndBox = toggle('Do Not Disturb while you focus', 'Only calls and alarms come through. It ends with the round, and in breaks and pauses.', load('dnd') === '1' && setupState().dnd, v => {
+    dndSet(v); if (v && !setupState().dnd) { N.ask('dnd'); toast('Allow Mid Focus here, then come back.'); }
+  });
+  /* Back in the app, perhaps from the phone's settings. */
+  function dndShown() {
+    if (load('dnd') !== '1') return;
+    if (setupState().dnd) return load('dndSeen') !== '1' && (save('dndSeen', '1'), N.dnd());
+    save('dnd', '0'); save('dndSeen', '0'); if (dndBox && dndBox.isConnected) dndBox.querySelector('input').checked = false;
+  }
+
   /* ---------- small changes to the app's own screens ---------- */
   function settingsExtras() {
     const ps = [...dlg.querySelectorAll('p')], find = t => ps.find(p => p.textContent.startsWith(t)), H = t => el('h3', { style: 'margin-top:8px' }, t);
     const on = k => load(k) !== '0', flip = k => v => save(k, v ? '1' : '0');
-    const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm'))));
+    const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm')), !N.tv() && dndRow()));
     const kept = find('Your history is kept'); if (kept) put(kept, 'Your history is kept on this device. Removing the app erases it, so sync or export a backup now and then.');
     const about = [...dlg.querySelectorAll('h3')].find(h => h.textContent === 'About');
     if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), !N.tv() && el('button', { className: 'set', onclick: tubeSheet }, 'MarvelTubes clock', el('b', {}, tube().addr ? 'On' : 'Off')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
@@ -176,6 +190,7 @@ const Native = (() => {
       + ':is(.brick,.classic) dialog[aria-label=Settings] .in>.row:first-child{background-image:linear-gradient(var(--page),var(--page));background-size:100% var(--sat,0px);background-repeat:no-repeat;box-shadow:none}'));
     ring = (name, test) => { N.ring(name || st.ring, st.vol, !test && st.vibrate); if (!test) setTimeout(() => N.timeUp(tm.phase === 'focus' ? 'Break’s over.' : 'Focus done.', tm.run ? (tm.phase === 'focus' ? 'Focus has started.' : 'Your break has started.') : tm.phase === 'focus' ? 'Ready for the next one?' : 'Time for a break.')); };
     if (typeof haptic === 'function') haptic = kind => N.haptic(String(kind || 'tap'));
+    if (!N.tv()) NEWS.list.splice(2, 0, ['Do Not Disturb while you focus', 'Only calls and alarms come through until your break. Turn it on in Settings, under Ring like an alarm.']);
     unlockAudio = () => {}; ringSrc = async () => '';
     download = async f => { try { await ask('save', f.name, f.type, await b64(f)); if (f.type.startsWith('image/')) toast('Saved to your downloads.'); } catch (e) { toast('Saving didn’t work.'); } };
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => N.hush(), { passive: true, capture: true });
@@ -195,7 +210,7 @@ const Native = (() => {
   return {
     init, answer, cards, settle, remind, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
-    shown() { if (setupBox && setupBox.isConnected) fillSetup(); renew(); check(); },
+    shown() { if (setupBox && setupBox.isConnected) fillSetup(); dndShown(); renew(); check(); },
     skip,
     back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
