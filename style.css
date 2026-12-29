@@ -113,7 +113,7 @@ button:active{transition:transform .13s ease-out}
 /* a sheet pushes the page back a little */
 body:has(dialog[open]) #app{transform:scale(.955)}
 #p-stats,#p-style,#p-friends{display:grid;gap:16px;align-items:start}
-.col{display:contents}.details{order:1}
+.duo{display:contents}.details{order:1}
 .arrow{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.4)}
 .arrow svg{width:18px}.arrow:disabled{opacity:.3}
 .subs{display:grid;gap:12px;margin-top:12px}
@@ -293,7 +293,7 @@ dialog[open]{transform:none;transition:transform .52s var(--glide),overlay .52s 
 @media(min-width:860px){
  #app{max-width:900px}
  #p-timer{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.side{margin:0;align-content:start}
- .col{display:flex;flex-direction:column;gap:inherit;align-self:stretch;min-width:0}.col>:last-child{flex:1 0 auto}.details{order:0}
+ .duo{display:flex;flex-direction:column;gap:inherit;align-self:stretch;min-width:0}.duo>:last-child{flex:1 0 auto}.details{order:0}
  #p-stats,#p-style,#p-friends{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}
  dialog{margin:auto;border-radius:36px;transform:translateY(30px);opacity:0;transition-property:transform,opacity,overlay,display}dialog[open]{opacity:1}
  @starting-style{dialog[open]{transform:translateY(30px);opacity:0}}
