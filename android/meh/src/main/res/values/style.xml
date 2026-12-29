@@ -1,0 +1,5 @@
+<resources>
+    <!-- Android's own Holo, as it still ships in every version. -->
+    <style name="Holo" parent="@android:style/Theme.Holo" />
+    <color name="icon_back">#FF10191F</color>
+</resources>

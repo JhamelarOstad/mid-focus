@@ -21,7 +21,7 @@ jobs:
       # The live server must know its Google secret: a made-up key gets "Sign in again." and not "Google didn't accept".
       - run: |
           mkdir -p shots; curl -sS -m 20 -w ' %{http_code}\n' -H 'Content-Type: application/json' -d '{"refresh_token":"x"}' https://mid-focus.jhost.workers.dev/app/renew | tee shots/renew.txt
-      - run: ./gradlew --no-daemon assembleTvDebug lintTvDebug
+      - run: ./gradlew --no-daemon :app:assembleTvDebug :app:lintTvDebug
         working-directory: android
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
