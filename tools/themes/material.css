@@ -1,0 +1,113 @@
+/* ============ Material You: every colour comes from the one the person picked. look.js works them out and sets them as --m-... ============ */
+@font-face{font-family:MFRobot;src:local("Roboto"),url(mfr-regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:MFRobot;src:local("Roboto Medium"),local("Roboto-Medium"),url(mfr-medium.woff2) format("woff2");font-weight:500}
+@font-face{font-family:MFRobot;src:local("Roboto Bold"),local("Roboto-Bold"),url(mfr-bold.woff2) format("woff2");font-weight:700}
+.material{--ink:var(--m-on);--mute:var(--m-onv);--page:var(--m-s0);--p:var(--m-p);--p2:var(--m-p);--focus:var(--m-p);--r:24px;--edge:var(--m-ol);--off:none;--on:var(--m-p);--tick:var(--m-op);--fill:var(--m-p);--track:var(--m-sc);--knob:var(--m-p);--knobline:none;--bad:#B3261E;color-scheme:light;
+ --cookie:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50.0 0.3L52.6 1.0L55.0 2.8L57.1 5.0L59.1 7.0L61.2 8.2L63.6 8.2L66.3 7.5L69.3 6.6L72.3 6.3L74.8 7.0L76.7 8.8L77.9 11.6L78.6 14.6L79.4 17.4L80.6 19.4L82.6 20.6L85.4 21.4L88.4 22.1L91.2 23.3L93.0 25.1L93.7 27.7L93.4 30.7L92.5 33.7L91.8 36.4L91.8 38.8L93.0 40.9L95.0 42.9L97.2 45.0L99.0 47.4L99.7 50.0L99.0 52.6L97.2 55.0L95.0 57.1L93.0 59.1L91.8 61.2L91.8 63.6L92.5 66.3L93.4 69.3L93.7 72.3L93.0 74.8L91.2 76.7L88.4 77.9L85.4 78.6L82.6 79.4L80.6 80.6L79.4 82.6L78.6 85.4L77.9 88.4L76.7 91.2L74.8 93.0L72.3 93.7L69.3 93.4L66.3 92.5L63.6 91.8L61.2 91.8L59.1 93.0L57.1 95.0L55.0 97.2L52.6 99.0L50.0 99.7L47.4 99.0L45.0 97.2L42.9 95.0L40.9 93.0L38.8 91.8L36.4 91.8L33.7 92.5L30.7 93.4L27.7 93.7L25.1 93.0L23.3 91.2L22.1 88.4L21.4 85.4L20.6 82.6L19.4 80.6L17.4 79.4L14.6 78.6L11.6 77.9L8.8 76.7L7.0 74.9L6.3 72.3L6.6 69.3L7.5 66.3L8.2 63.6L8.2 61.2L7.0 59.1L5.0 57.1L2.8 55.0L1.0 52.6L0.3 50.0L1.0 47.4L2.8 45.0L5.0 42.9L7.0 40.9L8.2 38.8L8.2 36.4L7.5 33.7L6.6 30.7L6.3 27.7L7.0 25.1L8.8 23.3L11.6 22.1L14.6 21.4L17.4 20.6L19.4 19.4L20.6 17.4L21.4 14.6L22.1 11.6L23.3 8.8L25.1 7.0L27.7 6.3L30.7 6.6L33.7 7.5L36.4 8.2L38.8 8.2L40.9 7.0L42.9 5.0L45.0 2.8L47.4 1.0z'/%3E%3C/svg%3E");
+ --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 14' preserveAspectRatio='none'%3E%3Cpath d='M-8 11C-3 11-5 3 0 3S11 11 16 11 27 3 32 3 35 11 40 11' fill='none' stroke='%23000' stroke-width='4.500'/%3E%3C/svg%3E")}
+.material.night{--bad:#F2B8B5;--hs:#33B5E5;color-scheme:dark}
+.material.night .l-dark{display:block}.material.night .logo:not(.l-dark){display:none}
+.material body{font-family:MFRobot,Roboto,system-ui,"Noto Sans Bengali",sans-serif;letter-spacing:.01em}
+.material .blobs{background:var(--m-s0)}
+.material .g{border-radius:28px;background:var(--m-s2);box-shadow:none}
+.material :is(h2,h3,.btn,.chip,.row b,.seg button,.name,.pick,.fonts button){font-weight:500}
+.material .clk b{font-weight:inherit}
+/* corners change shape under the finger */
+.material :is(button,.btn){transition:border-radius .35s var(--spring),background .2s!important}
+.material header{padding:4px 4px 16px}
+.material.material h1{font-size:min(22px,5.6vw);font-weight:500}
+.material #exam{color:var(--m-p);font-weight:500}
+.material #settings{width:48px;height:48px;color:var(--m-osc);background:var(--m-sc)}
+.material #settings:active{border-radius:14px}
+
+/* timer page: the time on a big cookie, a wave for the progress */
+.material .hero{padding:16px 16px 20px;border-radius:36px;background:var(--m-s2)}
+.material .seg{display:flex;gap:3px;padding:0;background:none}
+.material .seg button{flex:1;min-height:44px;padding:0;border-radius:10px;font-size:15px;color:var(--m-osc);background:var(--m-sc)}
+.material .seg button:nth-child(2){border-radius:22px 8px 8px 22px}.material .seg button:nth-child(3){border-radius:8px 22px 22px 8px}
+.material .seg button[aria-pressed=true]{border-radius:22px;color:var(--m-op);background:var(--m-p)}
+.material .hero .subj{margin:12px auto 0;padding:0 18px;min-height:44px;border-radius:14px;font-size:16px;font-weight:500;background:var(--m-s4)}
+.material .hero .subj:active{border-radius:22px}
+.material .hero .subj .dot{width:11px;height:11px}
+.material .clockbtn{position:relative;display:grid;place-items:center;width:min(300px,100%);aspect-ratio:1;margin:8px auto 6px;padding:0 38px}
+.material .clockbtn::before{content:"";position:absolute;inset:0;background:var(--m-ck);-webkit-mask:var(--cookie) 0 0/100% 100%;mask:var(--cookie) 0 0/100% 100%}
+.material:has(#play[data-r=true]):not(.blackout) .clockbtn::before{animation:cookie 90s linear infinite}
+@keyframes cookie{to{transform:rotate(1turn)}}
+.material #clock{--max:112px;position:relative;width:100%}
+.material.shadow #clock{text-shadow:none!important}.material.shadow #clock svg{filter:none!important}
+.material .bar{position:relative;height:14px;margin:0 6px;border-radius:0;background:none}
+.material .bar i{position:absolute;inset:0 auto 0 0;width:calc(var(--go,0)*100%);border-radius:0;transform:none!important;background:var(--m-p);-webkit-mask:var(--wave) 0 0/32px 14px repeat-x;mask:var(--wave) 0 0/32px 14px repeat-x}
+.material .bar::after{content:"";position:absolute;right:0;left:min(calc(var(--go,0)*100% + 5px),calc(100% - 5px));top:5px;height:4.5px;border-radius:3px;background:radial-gradient(circle at calc(100% - 2.2px) 50%,var(--m-p) 0 2.2px,transparent 2.7px),var(--m-sc)}
+.material .under{margin:8px 6px 0;color:var(--m-onv);font-weight:500}
+.material .ctl{gap:8px;margin-top:18px}
+.material :is(#reset,#skip){width:72px;height:72px;border-radius:36px;color:var(--m-osc);background:var(--m-sc)}
+.material :is(#reset,#skip) svg{width:25px;stroke-width:2.2}
+.material :is(#reset,#skip):active{border-radius:18px}
+.material #play{width:auto;flex:1;max-width:190px;height:72px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:36px;font-size:19px;font-weight:500;color:var(--m-op);background:var(--m-p);box-shadow:none}
+.material #play svg{fill:currentColor;width:25px}.material #play::after{content:attr(aria-label)}
+.material #play[data-r=true]{border-radius:22px}.material #play:active{border-radius:14px}
+
+.material .side,.material .two{gap:8px}.material .side{margin-top:8px}
+.material #today{color:var(--m-osc);background:var(--m-sc)}.material #streak{color:var(--m-otc);background:var(--m-tc)}
+.material .stat small{color:inherit;font-weight:500}.material .stat strong{font-size:25px;font-weight:700}
+.material .stat{min-height:100px}
+.material #today .ring{--p:var(--m-osc)}
+.material :is(.stat,.week,.card:is(button)):active{border-radius:16px}
+.material :is(#p-stats,#p-style,#p-friends){gap:8px}
+.material :is(.card,.week)>h3:first-child,.material .row>h3{font-size:16px;color:var(--m-on)}
+.material .row>b{color:var(--m-p)}
+.material .big3 h3{font-size:13px;color:var(--m-onv)}.material .big3 strong{font-weight:700;color:var(--m-p)}
+.material .bars .col i,.material .bars.tall .col i{width:62%;max-width:34px;border-radius:12px;min-height:12px;background:var(--m-sc)}
+.material .bars .now .col i,.material .bars [aria-pressed=true] .col i{background:var(--m-p)}
+.material .bars [aria-pressed=true]{color:var(--m-on)}
+.material .subs .line{height:9px;border-radius:5px;background:var(--m-s4)}.material .subs .line i{border-radius:5px}
+.material :is(.list>*,.set+.set,.pick+.pick,.credit){border-top-color:var(--m-olv)}
+
+.material .btn{color:var(--m-osc);background:var(--m-sc)}.material .btn:active{border-radius:12px}
+.material .btn.pri{color:var(--m-op);background:var(--m-p)}
+.material .btn.bad{color:var(--bad);background:none;box-shadow:inset 0 0 0 1px var(--m-ol)}
+.material :is(.arrow,.x){color:var(--m-osc);background:var(--m-sc)}
+.material .chip{border-radius:12px;color:var(--m-onv);background:none;box-shadow:inset 0 0 0 1px var(--m-olv)}
+.material .chip[aria-pressed=true]{border-radius:20px;color:var(--m-osc);background:var(--m-sc);box-shadow:none}
+.material .fonts button{border-radius:18px;background:var(--m-s4)}
+.material .fonts [aria-pressed=true]{--ink:var(--m-opc);color:var(--m-opc);background:var(--m-pc);box-shadow:inset 0 0 0 2px var(--m-p)}
+.material .sw{border:0}.material .sw[aria-pressed=true]{border-radius:32%;box-shadow:0 0 0 2.5px var(--m-s2),0 0 0 5px var(--m-p)}
+.material .pv,.material .palv{border-radius:28px}
+.material .step button{color:var(--m-osc);background:var(--m-sc)}.material .step button:active{border-radius:10px}
+.material .field{border-radius:14px;background:var(--m-s4);box-shadow:none}.material .field:focus{outline:2px solid var(--m-p)}.material .field::placeholder{color:var(--m-onv)}
+/* the switch, with a tick on its knob */
+.material .set input[type=checkbox]{display:block;width:52px;height:32px;margin:0;border:2px solid var(--m-ol);border-radius:16px;background:var(--m-s4)}
+.material .set input[type=checkbox]:checked{border-color:var(--m-p);background:var(--m-p)}
+.material .set input[type=checkbox]::after{position:absolute;left:6px;top:6px;width:16px!important;height:16px;margin:0;border:0;border-radius:50%;opacity:1;background:var(--m-ol)!important;transform:none!important;transition:left .3s var(--spring)!important}
+.material .set input[type=checkbox]:checked::after{left:22px;top:2px;width:24px!important;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 12.500 3.500 3.500L17 8.500' fill='none' stroke='%23777' stroke-width='2.400'/%3E%3C/svg%3E"),var(--m-op)!important}
+.material #rings .name::before{border:2px solid var(--m-ol)}.material #rings .name[aria-pressed=true]::before{border-color:var(--m-p);background:radial-gradient(circle,var(--m-p) 0 4.5px,transparent 5.2px)}
+.material input[type=range]{height:44px;border-radius:0;background:linear-gradient(var(--m-p),var(--m-p)) 0 50%/calc(var(--f,0)*(100% - 4px) - 6px) 16px no-repeat,linear-gradient(var(--m-sc),var(--m-sc)) 100% 50%/calc((1 - var(--f,0))*(100% - 4px) - 6px) 16px no-repeat}
+.material input[type=range]::-webkit-slider-thumb{width:4px;height:40px;border-radius:2px}
+.material input[type=range]::-moz-range-thumb{width:4px;height:40px;border-radius:2px}
+.material .spin{border-radius:14px;color:var(--m-osc);background:var(--m-sc);font-weight:500}
+.material .menu{padding:6px;border-radius:20px;color:var(--m-on);background:var(--m-s3);box-shadow:0 2px 6px 2px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.3)}
+.material .menu button{border-radius:14px}.material .menu button:active{background:var(--m-s4)}
+.material .menu [aria-pressed=true]{color:var(--m-otc);background:var(--m-tc);font-weight:500}
+
+/* navigation bar: a pill behind the icon of the page you are on */
+.material #nav,.material #nav.four{border-radius:0;background:var(--m-s2);--nav:70px;padding-top:7px}
+.material #app{--nav:70px}.material #toast{--nav:70px}
+.material #nav button{border-radius:18px;color:var(--m-onv);font-size:12.5px;font-weight:500;gap:4px}
+.material #nav svg{width:58px;height:32px;padding:4px 0;border-radius:16px;stroke-width:1.9}
+.material #nav [aria-current]{color:var(--m-on)}.material #nav [aria-current] svg{color:var(--m-osc);background:var(--m-sc)}
+
+.material dialog,.material dialog[open]{color:var(--m-on);background:var(--m-s1);box-shadow:none;border-radius:28px}
+.material dialog[aria-label=Settings],.material dialog[aria-label=Settings][open]{background:var(--m-s0);border-radius:0}
+.material dialog::backdrop{background:rgba(0,0,0,.42)}
+@media(max-width:859px){
+.material dialog:not([aria-label=Settings]),.material dialog[open]:not([aria-label=Settings]){width:100vw;margin:auto auto 0;border-radius:28px 28px 0 0;opacity:1;transition:transform .42s var(--glide),overlay .42s allow-discrete,display .42s allow-discrete}
+.material dialog:not([open]):not([aria-label=Settings]){transform:translateY(100%)}
+@starting-style{.material dialog[open]:not([aria-label=Settings]){opacity:1;transform:translateY(100%)}}
+.material dialog:not([aria-label=Settings]) .in{padding-bottom:calc(24px + var(--bot))}}
+.material .in>.row:first-child{background:inherit;min-height:64px}
+.material dialog:not([aria-label=Settings]) .in>.row:first-child{background:var(--m-s1)}.material dialog[aria-label=Settings] .in>.row:first-child{background:var(--m-s0)}
+.material .in h2{font-size:22px;font-weight:500;letter-spacing:0}.material dialog[aria-label=Settings] h2{font-size:28px;font-weight:400}
+.material .in>h3{margin:4px 0 -6px 4px;color:var(--m-p)}
+.material .set:has(.sub){padding:9px 0}
+.material .box{border-radius:22px;background:var(--m-s2)}.material dialog:not([aria-label=Settings]) .box{background:var(--m-s3)}
+.material #toast{border-radius:14px;color:var(--m-ion);background:var(--m-is)}.material #toast button{color:var(--m-ip)}

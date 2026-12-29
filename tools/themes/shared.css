@@ -41,6 +41,7 @@
 :win .step button{width:38px;height:38px;border-radius:50%}
 :win .step input{height:36px;width:48px}
 :win .sw{border-radius:50%}
+:win .seeds{display:grid;gap:12px;padding:12px 0 14px}:win .seeds .sws{margin:0}
 :win .pv,:win .palv{border-radius:12px}
 :win .av{font-weight:400}
 :win .set input[type=checkbox]{width:28px;height:28px;margin:0 2px;border-radius:7px;display:grid;place-items:center;border:1px solid var(--edge);background:var(--off)}
@@ -58,7 +59,7 @@
 :win input[type=range]::-moz-range-track{background:none}
 
 /* drop-downs */
-:win .spin{position:relative;min-width:132px;max-width:62%;padding:10px 36px 10px 13px;border-radius:var(--r);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:win .spin{flex:none;position:relative;min-width:132px;max-width:62%;padding:10px 36px 10px 13px;border-radius:var(--r);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :win .spin::after{content:"";position:absolute;right:15px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 :win #spin{display:none}
 :win .menu{display:block;position:fixed;inset:auto;width:max-content;margin:0;padding:5px;border:0;border-radius:11px;overflow-y:auto;z-index:30}

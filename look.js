@@ -1,13 +1,14 @@
-/* Which look is on: Glass (light or dark), Holo, or one of the downloaded ones (Aero, Metro, Luna, Classic). Runs in the page's head, before anything is painted, so the wrong colours never flash.
+/* Which look is on: Glass (light or dark), Holo, or one of the downloaded ones (Aero, Metro, Luna, Classic, Skeuomorphism, Material You, Flat). Runs in the page's head, before anything is painted, so the wrong colours never flash.
    Kept on this device only: it isn't synced and isn't in the backup file. */
 const Look = (() => {
   'use strict';
   /* theme: [version, bytes]. Filled in by tools/build.sh. */
-  const FILES = { aero: ['87b4b072', 35507], classic: ['2f9f2ba5', 20893], luna: ['84b34355', 36943], metro: ['2455f125', 36001] };
-  const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna', classic: 'Classic' };
-  const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#D9F1FC', 'aero-dark': '#072B5C', metro: '#FFFFFF', 'metro-dark': '#000000', luna: '#1450B4', classic: '#008080' };
-  let v = { ui: 'glass', dark: 'off' };
-  const tidy = o => ({ ui: o && NAMES[o.ui] ? o.ui : 'glass', dark: o && ['on', 'auto'].includes(o.dark) ? o.dark : 'off' });
+  const FILES = { aero: ['88bdb6ec', 35600], classic: ['6625ba37', 30514], flat: ['e41cc35b', 15403], luna: ['1da740cc', 37036], material: ['1513edba', 50362], metro: ['2455f125', 36001], skeuo: ['fd2f52a0', 90769] };
+  const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna', classic: 'Classic', skeuo: 'Skeuomorphism', material: 'Material You', flat: 'Flat' };
+  const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#D9F1FC', 'aero-dark': '#072B5C', metro: '#FFFFFF', 'metro-dark': '#000000', luna: '#1450B4', classic: '#008080', skeuo: '#5A2D14', flat: '#F2F2F7', 'flat-dark': '#000000' };
+  const SEED = '#7C3AED';
+  let v = { ui: 'glass', dark: 'off', seed: SEED };
+  const tidy = o => ({ ui: o && NAMES[o.ui] ? o.ui : 'glass', dark: o && ['on', 'auto'].includes(o.dark) ? o.dark : 'off', seed: o && /^#[0-9a-f]{6}$/i.test(o.seed) ? o.seed.toUpperCase() : SEED });
   const read = () => { try { v = tidy(JSON.parse(localStorage.getItem(KEY))); } catch (e) {} };
 
   /* ---- downloaded looks: the style sheet, with its fonts inside, is kept as text in localStorage because that can be read before the first paint ---- */
@@ -29,21 +30,52 @@ const Look = (() => {
     if (!s) { s = document.createElement('style'); s.id = 'skin'; document.head.append(s); } s.dataset.k = k; s.textContent = o.css;
   }
 
+  /* ---- Material You: every colour comes from one. A website can't read the wallpaper, so the person picks it. ----
+     Works in OKLCH: the hue is kept, and each role gets its own strength and its own tone (0 black, 100 white, the same brightness for every hue, so text always stands out). */
+  const lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4, gam = c => c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055;
+  function hue(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    const a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, q = .0259040371 * l + .7827717662 * m - .808675766 * s;
+    return [Math.atan2(q, a), Math.hypot(a, q)];
+  }
+  const rgb = (L, c, h) => {
+    const a = c * Math.cos(h), b = c * Math.sin(h), l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+  };
+  function tone(t, c, h) {
+    const Y = t > 8 ? ((t + 16) / 116) ** 3 : t / 903.3;
+    for (; ; c = Math.max(0, c - .004)) {
+      let a = 0, b = 1, x; for (let i = 0; i < 18; i++) { const L = (a + b) / 2; x = rgb(L, c, h); .2126 * x[0] + .7152 * x[1] + .0722 * x[2] < Y ? a = L : b = L; }
+      if (c <= 0 || x.every(n => n > -.002 && n < 1.002)) return '#' + x.map(n => Math.round(gam(Math.min(1, Math.max(0, n))) * 255).toString(16).padStart(2, '0')).join('');
+    }
+  }
+  const ROLES = { p: [0, 40, 80], op: [0, 100, 20], pc: [0, 90, 30], opc: [0, 30, 90], ck: [0, 85, 24], sc: [1, 90, 30], osc: [1, 30, 90], tc: [2, 90, 30], otc: [2, 30, 90], t: [2, 40, 80], s0: [3, 98, 6], s1: [3, 96, 10], s2: [3, 94, 12], s3: [3, 92, 17], s4: [3, 90, 22], on: [3, 10, 90], onv: [4, 30, 80], ol: [4, 50, 60], olv: [4, 80, 30], is: [3, 20, 90], ion: [3, 95, 20], ip: [0, 80, 40] };
+  let made = '', pal = {};
+  function palette(seed, dk) {
+    if (made === seed + dk) return pal; made = seed + dk; const [h, c] = hue(seed), k = Math.min(1, c / .06), q = h + Math.PI / 3; pal = {};
+    const P = [[Math.min(.17, Math.max(c, .1 * k)), h], [.05 * k, h], [.085 * k, q], [.012 * k, h], [.022 * k, h]];
+    for (const r in ROLES) { const [i, a, b] = ROLES[r]; pal[r] = tone(dk ? b : a, P[i][0], P[i][1]); } return pal;
+  }
+
   /* The Android app answers for the phone, because a page inside an app isn't told. */
   const night = () => window.MidNative && MidNative.night ? MidNative.night() : sys.matches;
   const ui = () => have(v.ui) ? v.ui : 'glass';
-  const holo = () => ui() === 'holo', retro = () => ui() !== 'glass', dual = () => ['glass', 'aero', 'metro'].includes(ui()), dark = () => dual() && (v.dark === 'on' || v.dark === 'auto' && night());
-  /* glass and dark are the two halves of Glass; Aero and Metro add -dark. Holo, Luna and Classic have one look each. */
-  const name = () => !dark() ? ui() : retro() ? ui() + '-dark' : 'dark', bar = () => BAR[name()];
+  const holo = () => ui() === 'holo', retro = () => ui() !== 'glass', dual = () => ['glass', 'aero', 'metro', 'material', 'flat'].includes(ui()), dark = () => dual() && (v.dark === 'on' || v.dark === 'auto' && night());
+  /* glass and dark are the two halves of Glass; the other looks with both add -dark. Holo, Luna, Classic and Skeuomorphism have one look each. */
+  const name = () => !dark() ? ui() : retro() ? ui() + '-dark' : 'dark', bar = () => ui() === 'material' ? palette(v.seed, dark()).s0 : BAR[name()];
   /* looks where the time stands on something dark and needs a light colour */
   const deep = () => dark() || !dual();
+  /* looks that show the time left on something round or wavy */
+  const dial = () => ['skeuo', 'material', 'flat'].includes(ui());
   let shown = '';
   function apply() {
-    const n = name(), was = shown, c = document.documentElement.classList; shown = n;
-    wear(ui()); for (const k of ['dark', 'holo', 'aero', 'metro', 'luna', 'classic']) c.toggle(k, n.replace('-dark', '') === k); c.toggle('night', n.endsWith('-dark'));
-    const m = document.querySelector('meta[name=theme-color]'); if (m && !c.contains('blackout')) m.content = BAR[n];
+    const n = name(), key = n + (n.startsWith('material') ? v.seed : ''), was = shown, r = document.documentElement, c = r.classList; shown = key;
+    wear(ui()); for (const k of ['dark', 'holo', 'aero', 'metro', 'luna', 'classic', 'skeuo', 'material', 'flat']) c.toggle(k, n.replace('-dark', '') === k); c.toggle('night', n.endsWith('-dark'));
+    for (const k in ROLES) ui() === 'material' ? r.style.setProperty('--m-' + k, palette(v.seed, dark())[k]) : r.style.removeProperty('--m-' + k);
+    const m = document.querySelector('meta[name=theme-color]'); if (m && !c.contains('blackout')) m.content = bar();
     if (window.MidNative && MidNative.look) MidNative.look(n);
-    if (was && was !== n) dispatchEvent(new Event('midfocus-look'));
+    if (was && was !== key) dispatchEvent(new Event('midfocus-look'));
   }
   function set(o) { v = tidy(Object.assign({}, v, o)); try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} apply(); }
   function forget() { for (const id in FILES) { delete mem[id]; try { localStorage.removeItem(BOX + id); } catch (e) {} } }
@@ -51,5 +83,5 @@ const Look = (() => {
   if (extra(v.ui)) addEventListener('load', () => { const id = v.ui; ready(id).then(() => { if (v.ui === id) apply(); }).catch(() => {}); });
   sys.addEventListener('change', apply);
   addEventListener('storage', e => { if (!e.key || e.key === KEY) { read(); apply(); } });
-  return { NAMES, get: () => v, set, apply, holo, dark, dual, retro, deep, bar, have, size, ready, forget, name };
+  return { NAMES, get: () => v, set, apply, holo, dark, dual, retro, deep, dial, bar, have, size, ready, forget, name };
 })();

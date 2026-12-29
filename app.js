@@ -233,13 +233,16 @@ function draw() {
   else {
     clk.set(text, st.font, st.anim);
     const goal = st.goal * MIN, d = allDays(now), k = Core.dayKey(now), t = dayT(d, k);
-    $('#bar i').style.transform = `scaleX(${tm.mode === 'watch' ? (goal ? Math.min(1, t / goal) : 0) : T.elapsed(tm, now) / tm.len || 0})`;
+    const watch = tm.mode === 'watch', done = watch ? (goal ? Math.min(1, t / goal) : 0) : T.elapsed(tm, now) / tm.len || 0; $('#bar i').style.transform = `scaleX(${done})`;
+    /* for looks that draw a ring, a wave or a dial: how far it is, what a ring shows, and the minutes as degrees on a one-hour dial */
+    if (Look.dial()) for (const [k, x] of [['--go', done.toFixed(4)], ['--ring', (watch ? done : 1 - done).toFixed(4)], ['--turn', ((watch ? T.elapsed(tm, now) : T.left(tm, now)) / 1e4).toFixed(1) + 'deg']]) hero.style.setProperty(k, x);
     if (page === 'timer') drawSide(d, k, t, goal);
     if (shownDay !== k) { shownDay = k; if (page === 'stats') statsPage(); examLine(); }
   }
   const title = tm.run ? text + (tm.phase === 'focus' ? ' Focus' : ' Break') : 'Just a Mid Focus App';
   if (document.title !== title) document.title = title;
 }
+const hero = $('.hero');
 let sideKey = '';
 const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const barsOf = (keys, d, today) => { const max = Math.max(MIN * 30, ...keys.map(k => dayT(d, k))); return keys.map(k => [k, Math.round(dayT(d, k) / max * 100), k === today]); };
@@ -495,7 +498,14 @@ function apkLink() {
 const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
 /* A new look: the open settings are built again where they were, the page behind by the event below. */
 function relook(o) { Look.set(o); if (!dlg.open || dlg.getAttribute('aria-label') !== 'Settings') return; const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
-const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels and big pixels' };
+const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels on teal', skeuo: 'Leather, paper, wood and a kitchen timer', material: 'Every colour from the one you pick', flat: 'iPhone before the glass' };
+const SEEDS = { Purple: '#7C3AED', Blue: '#2F6FEB', Teal: '#00858A', Green: '#3D8B37', Yellow: '#B08900', Orange: '#D9622B', Pink: '#D6336C' };
+/* Material You only: the one colour everything else comes from */
+function seedRow() {
+  const now = Look.get().seed, own = !Object.values(SEEDS).includes(now);
+  return el('div', { className: 'seeds' }, el('span', {}, 'Colour'), el('div', { className: 'sws', style: 'grid-template-columns:repeat(8,1fr)' }, Object.entries(SEEDS).map(([n, c]) => el('button', { className: 'sw', style: 'background:' + c, 'aria-label': n, 'aria-pressed': now === c, onclick: () => relook({ seed: c }) })),
+    el('label', { className: 'sw', 'aria-pressed': own, style: 'background:' + (own ? now : 'conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)') }, el('input', { type: 'color', value: now.toLowerCase(), 'aria-label': 'Your own colour', oninput() { Look.set({ seed: this.value }); }, onchange() { relook({ seed: this.value }); } }))));
+}
 /* These looks are small downloads, fetched the first time they are chosen. The last choice wins if two are tapped quickly. */
 let lookAsk = 0;
 async function wearLook(id) {
@@ -509,7 +519,7 @@ function settingsSheet() {
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
   sheet('Settings', [apkLink(), releases(), install, H('Look'), el('div', { className: 'box', id: 'look' },
       setRow('Theme', LOOKS[Look.have(Look.get().ui) ? Look.get().ui : 'glass'] || 'More looks to download', choice(Object.fromEntries(Object.entries(Look.NAMES).map(([k, n]) => [k, Look.have(k) ? n : `${n} (${Look.size(k)})`])), Look.have(Look.get().ui) ? Look.get().ui : 'glass', wearLook, 'Theme')),
-      Look.dual() && setRow('Dark mode', '', choice({ off: 'Off', on: 'On', auto: ios || /Android/i.test(navigator.userAgent) ? 'Same as phone' : 'Same as device' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode'))),
+      Look.dual() && setRow('Dark mode', '', choice({ off: 'Off', on: 'On', auto: ios || /Android/i.test(navigator.userAgent) ? 'Same as phone' : 'Same as device' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode')), Look.name().startsWith('material') && seedRow()),
     H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
@@ -520,7 +530,7 @@ function settingsSheet() {
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
     H('Sync'), Sync.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
-    H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'Version ' + NEWS.id))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG, Roboto and Selawik, under the SIL Open Font License, and DejaVu Sans. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
+    H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'Version ' + NEWS.id))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG, Roboto, Selawik, Arimo and Patrick Hand, under the SIL Open Font License, and DejaVu Sans. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
   ]);
 }
 /* ---------- what's new ----------
@@ -530,8 +540,11 @@ const NEWS = { id: '1.1.0', list: [
   ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
   ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
   ['Classic theme', 'Grey keys that really press in, in the spirit of Windows 95.'],
+  ['Skeuomorphism theme', 'Stitched leather, paper, a wooden desk and a kitchen timer that turns, in the spirit of the first iPhones.'],
+  ['Material You theme', 'You pick one colour and the whole app follows it, like on newer Androids.'],
+  ['Flat theme', 'Clean and white, with a thin ring around the time, in the spirit of iPhones before the glass.'],
   ['Holo theme', 'The old Android look, with everything still in it.'],
-  ['Dark mode', 'For Glass, Aero and Metro. It can follow your device.'],
+  ['Dark mode', 'For Glass, Aero, Metro, Material You and Flat. It can follow your device.'],
   ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
 ] };
 let newsDue = false, newsT = 0;

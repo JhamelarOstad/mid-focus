@@ -1,15 +1,15 @@
-/* ============ Classic: grey bevels, teal and big pixels, the way screens looked around 1995 ============ */
-@font-face{font-family:MFPixel;src:url(mfp-regular.woff2) format("woff2");font-weight:400}
-@font-face{font-family:MFPixel;src:url(mfp-bold.woff2) format("woff2");font-weight:700}
-.classic{--ink:#000;--mute:#404040;--page:#008080;--p:#000080;--p2:#000080;--hs:#33B5E5;--focus:#000;--r:0;--edge:#000;--tick:#000;--off:#fff;--on:#fff;--fill:#000080;--track:#808080;--knob:#C0C0C0;--knobline:var(--up);--face:#C0C0C0;
+/* ============ Classic: grey bevels on teal, the way screens looked around 1995 ============ */
+@font-face{font-family:MFGrotesk;src:local("Arial"),url(mfg-regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:MFGrotesk;src:local("Arial Bold"),local("Arial-BoldMT"),url(mfg-bold.woff2) format("woff2");font-weight:700}
+.classic{--ink:#000;--mute:#333;--page:#008080;--p:#000080;--p2:#000080;--hs:#33B5E5;--focus:#000;--r:0;--edge:#000;--tick:#000;--off:#fff;--on:#fff;--fill:#000080;--track:#808080;--knob:#C0C0C0;--knobline:var(--up);--face:#C0C0C0;
  --up:inset -1px -1px #0A0A0A,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #DFDFDF;
  --in:inset -1px -1px #fff,inset 1px 1px #808080,inset -2px -2px #DFDFDF,inset 2px 2px #0A0A0A;
  --panel:inset 2px 2px #fff,inset -2px -2px #808080,2px 2px 0 #000;
- --check:repeating-conic-gradient(#fff 0 25%,#C0C0C0 0 50%) 0 0/4px 4px;color-scheme:light}
-.classic body{font-family:MFPixel,"MS Sans Serif",Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:16px;-webkit-font-smoothing:none}
+ --check:#E6E6E6;color-scheme:light}
+.classic body{font-family:MFGrotesk,Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:16px}
 .classic *,.classic .frost{border-radius:0!important}
 .classic :is(.dot,.sw){image-rendering:pixelated}
-.classic svg{shape-rendering:crispEdges;stroke-linecap:butt;stroke-linejoin:miter}
+.classic svg{stroke-linecap:butt;stroke-linejoin:miter}
 .classic .g.enter{animation:none}
 .classic dialog,.classic dialog[open]{transition:none!important}
 .classic .clk b{font-weight:inherit}
