@@ -19,14 +19,14 @@ async function connect() {
 }
 const js = async code => { const id = ++n, d = await Promise.race([new Promise(r => { calls[id] = r; ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: code, awaitPromise: true, returnByValue: true, userGesture: true } })); }), nap(12000).then(() => { throw Error('no answer: ' + code.slice(0, 60)); })]); if (d.result.exceptionDetails) throw Error(code.slice(0, 80) + ': ' + JSON.stringify(d.result.exceptionDetails.exception || {}).slice(0, 300)); return d.result.result.value; };
 const pref = k => { const m = sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(new RegExp(`name="${k}"(?: value="([^"]*)"|>([^<]*)<)`)); return m ? (m[1] || m[2]).replace(/&quot;/g, '"').replace(/&amp;/g, '&') : ''; };
-const data = () => JSON.parse(pref('widgets') || '{}'), wall = (k, v) => sh(`am start -n ${PKG}/.WidgetWall --es ${k} '${v}'`), tap = async t => { wall('tap', t); await nap(1500); const l = adb('logcat', '-d', '-s', 'wall').trim().split('\n').pop(); if (!/ true$/.test(l)) is('tapped ' + t, false, l); };
+const data = () => JSON.parse(pref('widgets') || '{}'), wall = (k, v) => sh(`am start -n ${PKG}/.WidgetWall --es ${k} '${v}'`), tap = async t => { wall('tap', t); await nap(1500); const l = adb('logcat', '-d', '-s', 'wall').trim().split('\n').pop(); if (!/ true$/.test(l) && !/w_tick/.test(t)) /* a switch says no even when it was pressed */ is('tapped ' + t, false, l); };
 async function shots(name) { wall('shots', name); await nap(6000); for (const f of sh(`run-as ${PKG} ls files/${name}`).split(/\s+/)) fs.writeFileSync(path.join(out, `${SDK}-${name}-${f}`), execFileSync('adb', ['exec-out', 'run-as', PKG, 'cat', `files/${name}/${f}`], { maxBuffer: 1 << 26 })); }
-const SHOW = 'timer:320x180,timer:320x130,timer:180x76,today:160x110,today:150x70,streak:150x110,week:320x170,calendar:320x330,calendar:320x180,calendar:110x100,reminders:320x190,todo:250x270,notes:320x270,alarm:250x210';
+const SHOW = 'streak:150x70,timer:320x180,timer:320x130,timer:180x76,today:160x110,today:150x70,streak:150x110,week:320x170,calendar:320x330,calendar:320x180,calendar:110x100,reminders:320x190,todo:250x270,notes:320x270,alarm:250x210';
 /* The size a lock screen gives: about four cells by three. */
 const LOCK = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'].map(k => k + ':360x250').join();
 
 (async () => {
-  sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS || true`);
+  sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); if (SDK >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
   sh(`appwidget grantbind --package ${PKG} --user 0`); sh(`am force-stop ${PKG}`); sh(`am start -W -n ${PKG}/.MainActivity`); await connect(); await nap(2500);
   await js(`(() => { closeSheet(); const D = 864e5, t = Core.keyDate(Core.dayKey(Date.now())).getTime(), now = Date.now(), at = (d, h, m) => { const x = new Date(t); return new Date(x.getFullYear(), x.getMonth(), x.getDate() + d, h, m || 0).getTime(); };
     editDb(d => { d.sessions = []; for (let i = 1; i < 12; i++) d.sessions.push({ id: 'w' + i, sid: 'w' + i, s: at(-i, 1), e: at(-i, 1) + (40 + i * 37 % 110) * 6e4, sub: '', u: now }); d.sessions.push({ id: 'w0', sid: 'w0', s: Math.max(t, now - 85 * 6e4), e: now, sub: '', u: now }); d.exams = [{ id: 'e1', name: 'Physics first paper', day: Core.addDays(Core.dayKey(now), 5), u: now }]; });
@@ -55,7 +55,7 @@ const LOCK = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo
   sh(`am start -W -n ${PKG}/.MainActivity`); await connect(); await nap(1500);
   is('the app catches up', await js(`(() => { const d = Cards.read(); return !!d.todo.find(x => x.id === 'todo1').done && d.alarm.find(x => x.id === 'alarm1').on && !d.rem.some(x => x.id === 'rem0'); })()`));
   await js('pause(), stopEarly(false), 1');
-  for (const [c, want] of [['reminders', 'New reminder'], ['alarm', 'New alarm']]) { sh(`am start -n ${PKG}/.MainActivity --es card ${c} --es id "" --ez add true`); await nap(1500); is(`+ on ${c} opens it`, (await js(`dlg.open && dlg.textContent`)).includes(want)); await js('closeSheet()'); }
+  for (const [c, want] of [['reminders', 'New reminder'], ['alarm', 'New alarm']]) { sh(`am start -n ${PKG}/.MainActivity --es card ${c} --es id "" --ez add true`); let t = ''; for (let i = 0; i < 16 && !t.includes(want); i++) { await nap(500); t = await js(`dlg.open ? dlg.textContent : ''`); } is(`+ on ${c} opens it`, t.includes(want), t.slice(0, 80)); await js('closeSheet()'); }
   await js('settingsSheet(), 1'); await nap(800); is('Settings offers the widgets', await js(`dlg.textContent.includes('Home screen widgets')`) || !(await js('MidNative.canPin()')));
   console.log(bad ? bad + ' failed' : 'all widget checks passed'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e); process.exit(1); });

@@ -240,13 +240,17 @@ final class Widgets {
         return v;
     }
 
+    /** On a tall widget, such as the one size a lock screen has, the number grows too. */
+    private static void big(RemoteViews v, float h) { v.setTextViewTextSize(R.id.w_value, android.util.TypedValue.COMPLEX_UNIT_SP, h >= 180 ? 48 : h >= 140 ? 34 : 26); }
+
     private static RemoteViews today(float h) {
         RemoteViews v = of(R.layout.w_stat);
         long t = studied(LocalDate.now()), goal = data().optLong("goal", 120 * 60000);
         v.setTextViewText(R.id.w_title, "Today");
+        big(v, h);
         v.setTextViewText(R.id.w_value, dur(t));
         show(v, R.id.w_bar, goal > 0 && h >= 84);
-        show(v, R.id.w_sub, goal > 0 && h >= 104);
+        show(v, R.id.w_sub, goal > 0 && h >= 100);
         if (goal > 0) { v.setProgressBar(R.id.w_bar, 1000, (int) Math.min(1000, t * 1000 / goal), false); v.setTextViewText(R.id.w_sub, t >= goal ? "Goal reached" : "of " + dur(goal)); }
         whole(v, "today");
         return v;
@@ -257,6 +261,7 @@ final class Widgets {
         JSONObject s = data().optJSONObject("streaks");
         int n = s == null ? 0 : s.optInt(LocalDate.now().toString()), best = Math.max(n, data().optInt("best"));
         v.setTextViewText(R.id.w_title, "Streak");
+        big(v, h);
         v.setTextViewText(R.id.w_value, n + (n == 1 ? " day" : " days"));
         show(v, R.id.w_bar, false);
         show(v, R.id.w_sub, h >= 84);
@@ -440,6 +445,7 @@ final class Widgets {
             String title = n.optString("title"), id = n.optString("id");
             show(v, R.id.w_title, !title.isEmpty());
             v.setTextViewText(R.id.w_title, title);
+            v.setInt(R.id.w_text, "setMaxLines", title.isEmpty() ? 5 : 4);
             v.setTextViewText(R.id.w_text, styled(n.optJSONArray("runs")));
             v.setOnClickFillInIntent(R.id.w_tile, open("notes", id, false));
             rows.add(v); ids.add(id);
