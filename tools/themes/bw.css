@@ -1,0 +1,96 @@
+/* ============ System 1: black, white and small patterns, the way screens looked in 1984 ============ */
+@font-face{font-family:MFBrick;src:url(mfj-regular.woff2) format("woff2")}
+@font-face{font-family:MFGrotesk;src:local("Arial"),url(mfg-regular.woff2) format("woff2");font-weight:400}
+.bw{--fs:calc(var(--px)*18.6667);--q:calc(var(--px)*2);--ink:#000;--mute:#000;--page:#fff;--p:#000;--p2:#000;--hs:#000;--focus:#000;--r:10px;--edge:#000;--off:#fff;--on:#fff;--tick:#000;--fill:#000;--track:#000;--knob:#fff;--knobline:0 0 0 2px #000;
+ --half:repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/calc(var(--px)*4) calc(var(--px)*4);--dots:conic-gradient(#000 25%,transparent 0) 0 0/calc(var(--px)*4) calc(var(--px)*4);color-scheme:light}
+.bw body{font-family:MFGrotesk,Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:15px;font-synthesis:none}
+/* the bold pixel letters are for names and buttons, small text stays in a plain font */
+.bw.bw :is(h1,h2,h3,.btn,.chip,.seg button,.subj,.stat small,.stat strong,.big3 strong,.row>b,.spin,.menu button,.round,.fonts button),.bw :is(#nav button,#play){font-family:MFBrick,Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:var(--fs);font-weight:400;letter-spacing:0;line-height:1.15}
+.bw .clk b{font-weight:inherit}
+.bw .g.enter{animation:none}
+/* the grey that is really black and white */
+.bw .blobs{background:var(--half)}
+.bw .g{border:var(--q) solid #000;border-radius:12px;background:#fff;box-shadow:var(--q) var(--q) 0 #000}
+.bw .logo{content:icon(glass);width:calc(var(--px)*24);height:calc(var(--px)*28)}.bw .l-dark{display:none}
+.bw header{margin:calc(-14px - var(--top)) -14px 16px;padding:calc(9px + var(--top)) 14px 9px;background:#fff;border-bottom:var(--q) solid #000}
+.bw header{box-shadow:-50vw 0 #fff,50vw 0 #fff,-50vw var(--q) #000,50vw var(--q) #000}
+.bw #settings{border:0;border-radius:8px;box-shadow:none}
+.bw #settings svg,.bw #nav svg,.bw .x svg,.bw #subject svg{display:none}
+.bw #settings::before,.bw #nav button::before,.bw #subject::after,.bw .x::after{content:"";flex:none;background:currentColor;-webkit-mask:var(--i) 50%/contain no-repeat;mask:var(--i) 50%/contain no-repeat;width:calc(var(--px)*24);height:calc(var(--px)*22)}
+.bw #settings::before{--i:icon(settings)}.bw [data-p=timer]{--i:icon(timer)}.bw [data-p=stats]{--i:icon(stats)}.bw [data-p=style]{--i:icon(style)}.bw [data-p=friends]{--i:icon(friends)}
+.bw #subject::after{--i:icon(down);width:calc(var(--px)*14);height:calc(var(--px)*8);margin-left:auto}
+.bw .x::after{--i:icon(close);width:calc(var(--px)*12);height:calc(var(--px)*12)}
+
+.bw .hero{padding:18px 16px}
+.bw .seg{display:flex;padding:0;border:var(--q) solid #000;border-radius:10px;overflow:hidden;background:#fff}
+.bw .seg button{flex:1;padding:10px 0;color:#000;border-radius:0}.bw .seg [aria-pressed=true]{color:#fff;background:#000}
+.bw .hero .subj{width:100%;justify-content:flex-start;margin:14px 0 0;padding:11px 13px;border:var(--q) solid #000;box-shadow:var(--q) var(--q) 0 #000}
+.bw .dot{width:calc(var(--px)*8);height:calc(var(--px)*8);border-radius:0;background:#000!important}
+.bw .clockbtn{margin:26px 0 24px;border-radius:0}
+.bw #clock{--tc:#000}
+.bw.shadow #clock{text-shadow:none!important}.bw.shadow #clock svg{filter:none!important}
+.bw .bar{position:relative;height:calc(var(--px)*16);margin:0;border:var(--q) solid #000;border-radius:0;background:#fff}
+.bw .bar i{border-radius:0;background:var(--half)}
+.bw .bar i{transform:none!important;width:calc(var(--go,0)*100%);border-right:var(--q) solid #000}
+.bw .under{margin:9px 0 0;color:#000}
+.bw .ctl{gap:12px;margin-top:20px}
+.bw :is(#reset,#play,#skip){flex:1;width:auto;height:48px;border:var(--q) solid #000;border-radius:12px;color:#000;background:#fff;box-shadow:none}
+/* the button that Return would press has a second, thick line */
+.bw #play{flex:1.5;margin:0 calc(var(--px)*3);box-shadow:0 0 0 calc(var(--px)*2) #fff,0 0 0 calc(var(--px)*5) #000}
+.bw :is(#reset,#play,#skip) svg{display:none}.bw :is(#reset,#play,#skip)::after{content:attr(aria-label)}
+.bw :is(#reset,#play,#skip,.btn,.chip,.arrow,.step button,.spin,.subj,.x,#settings):active{color:#fff;background:#000}
+.bw :is(.stat,.week,.card:is(button)):active{background:var(--dots),#fff}
+
+.bw .side{gap:16px;margin-top:18px}.bw .two{gap:16px}.bw :is(#p-stats,#p-style,#p-friends){gap:18px}
+.bw :is(.card,.week,.stat){border-radius:0}
+/* names sit in a band of thin lines */
+.bw .stat{display:block;min-height:0;padding:0 14px 14px}.bw .stat .ring{display:none}
+.bw .stat small,.bw :is(.card,.week)>h3:first-child,.bw :is(.card,.week)>.row:first-child:has(>h3){--ln:calc(var(--px)*4);display:flex;justify-content:center;gap:0;margin:0 -14px 13px;padding:5px 12px;border-bottom:var(--q) solid #000;background:repeating-linear-gradient(#fff 0 calc(var(--px)*2),#000 0 calc(var(--px)*3)) 0 calc(var(--px)*3)/100% calc(var(--px)*21) no-repeat #fff}
+.bw :is(.stat small,.card>h3:first-child,.week>h3:first-child){color:#000}
+.bw .stat small::before{content:""}
+.bw .stat small{background:linear-gradient(#fff,#fff) 50% 0/64px 100% no-repeat,repeating-linear-gradient(#fff 0 calc(var(--px)*2),#000 0 calc(var(--px)*3))}
+.bw :is(.card,.week)>h3:first-child{justify-content:flex-start;background:#fff}
+.bw :is(.card,.week)>.row:first-child:has(>h3){justify-content:space-between;background:#fff}
+.bw :is(.card,.week){padding:0 14px 14px}.bw .card.big3{padding:14px}.bw .big3 h3{display:block!important;margin:0!important;padding:0 0 4px!important;border:0!important}
+.bw .card:has(.arrow)>.row:first-child{padding:8px 10px}
+.bw h3{color:#000}
+.bw.bw .stat strong{display:block;text-align:center;font-size:calc(var(--fs)*1.66667)}
+.bw .bars .col{border-bottom:var(--q) solid #000}
+.bw .bars .col i{width:60%;border:var(--q) solid #000;border-bottom:0;border-radius:0;background:var(--dots)}
+.bw .bars .now .col i,.bw .bars [aria-pressed=true] .col i{background:#000}.bw .bars [aria-pressed=true]{color:#000}
+.bw .subs .line{height:calc(var(--px)*12);border:var(--q) solid #000;border-radius:0;background:#fff}.bw .subs .line i{border-radius:0;background:var(--half)!important;border-right:var(--q) solid #000}
+.bw :is(.list>*,.set+.set,.pick+.pick,.credit){border-top:1px dotted #000}
+.bw :is(.btn,.chip,.arrow,.step button,.spin,.fonts button){color:#000;background:#fff;border:var(--q) solid #000}
+.bw .btn.pri{margin:calc(var(--px)*5);box-shadow:0 0 0 calc(var(--px)*2) #fff,0 0 0 calc(var(--px)*5) #000}.bw .btns{align-items:center}
+.bw .chip[aria-pressed=true],.bw .fonts [aria-pressed=true]{--ink:#fff;color:#fff;background:#000;box-shadow:none}
+.bw .arrow{width:38px;height:38px;border-radius:8px}
+.bw .spin{min-width:0;border-radius:0;box-shadow:var(--q) var(--q) 0 #000}.bw .spin::after{width:calc(var(--px)*14);height:calc(var(--px)*8);right:12px;margin-top:calc(var(--px)*-4);border:0;transform:none;background:currentColor;-webkit-mask:icon(down) 50%/contain no-repeat;mask:icon(down) 50%/contain no-repeat}
+.bw .step button{border-radius:8px}
+.bw .sw{border:var(--q) solid #000;border-radius:0}.bw .sw[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 5px #000}
+.bw .pv,.bw .palv{border:var(--q) solid #000;border-radius:14px}
+.bw .field,.bw .step input{border:var(--q) solid #000;border-radius:0;background:#fff}.bw .step input{margin:0 5px;width:50px;font-weight:400}.bw .field:focus{outline:var(--q) solid #000}.bw .field::placeholder{color:#444}
+/* a cross in a box */
+.bw .set input[type=checkbox]{border:var(--q) solid #000;border-radius:0;background:#fff}
+.bw .set input[type=checkbox]:checked{background:linear-gradient(45deg,transparent 46%,#000 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#000 46% 54%,transparent 54%),#fff}
+.bw .set input[type=checkbox]::after{display:none}
+.bw #rings .name::before{border:var(--q) solid #000}.bw #rings .name[aria-pressed=true]::before{background:radial-gradient(#000 0 5px,transparent 5.5px)}
+.bw input[type=range]{background:var(--half);background-size:calc(var(--px)*4) calc(var(--px)*4);background-clip:content-box;height:38px;padding:13px 0;outline-offset:-10px}
+.bw input[type=range]{border:0;box-shadow:none}
+.bw input[type=range]::-webkit-slider-thumb{width:18px;height:26px;margin-top:0;border:var(--q) solid #000;border-radius:0;box-shadow:none}
+.bw input[type=range]::-moz-range-thumb{width:18px;height:26px;border:var(--q) solid #000;border-radius:0;box-shadow:none}
+
+.bw #nav,.bw #nav.four{--nav:70px;padding:0 max(0px,calc(50vw - 250px)) var(--bot);gap:0;border:0;border-top:var(--q) solid #000;border-radius:0;background:#fff;box-shadow:none}.bw #app,.bw #toast{--nav:70px}
+.bw #nav button{gap:5px;border-radius:0;color:#000;font-size:var(--fs)}.bw #nav [aria-current]{color:#fff;background:#000}
+.bw .menu{padding:3px 0;border:var(--q) solid #000;border-radius:0;color:#000;background:#fff;box-shadow:var(--q) var(--q) 0 #000}
+.bw .menu button{border-radius:0}.bw .menu :is([aria-pressed=true],button:active){color:#fff;background:#000}
+.bw dialog,.bw dialog[open]{color:#000;background:#fff;border:var(--q) solid #000;border-radius:0;box-shadow:inset 0 0 0 calc(var(--px)*2) #fff,inset 0 0 0 calc(var(--px)*4) #000,var(--q) var(--q) 0 #000;transition:none!important}
+.bw dialog[aria-label=Settings],.bw dialog[aria-label=Settings][open]{border:0;box-shadow:none}
+.bw dialog::backdrop{background:var(--dots);transition:none}
+.bw dialog:not([aria-label=Settings]) .in{padding:calc(var(--px)*4) 18px 20px}.bw dialog:not([aria-label=Settings]) .in>.row:first-child{top:calc(var(--px)*4);margin:0 calc(-18px + var(--px)*4)}
+.bw .in>.row:first-child{border-bottom:var(--q) solid #000;background:#fff}
+.bw.bw .in h2,.bw dialog[aria-label=Settings] h2{font-size:calc(var(--fs)*1.33333)}
+.bw .x{border:var(--q) solid #000;border-radius:0;background:#fff;width:30px;height:30px}
+.bw .box{border:var(--q) solid #000;border-radius:0;background:#fff}
+.bw .in>h3{margin-bottom:-5px}
+.bw #toast{border:var(--q) solid #000;border-radius:0;color:#000;background:#fff;box-shadow:var(--q) var(--q) 0 #000}.bw #toast button{color:#000;text-decoration:underline}
+.bw .card:has(>h2:first-child){padding-top:14px}.bw .set:has(.sub){padding:8px 0}

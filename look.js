@@ -1,11 +1,11 @@
-/* Which look is on: Glass (light or dark), Holo, or one of the downloaded ones (Aero, Metro, Luna, Classic, Skeuomorphism, Material You, Flat). Runs in the page's head, before anything is painted, so the wrong colours never flash.
+/* Which look is on: Glass (light or dark), Holo, or one of the downloaded ones (Aero, Metro, Luna, Classic, Skeuomorphism, Material You, Flat and so on). Runs in the page's head, before anything is painted, so the wrong colours never flash.
    Kept on this device only: it isn't synced and isn't in the backup file. */
 const Look = (() => {
   'use strict';
   /* theme: [version, bytes]. Filled in by tools/build.sh. */
-  const FILES = { aero: ['88bdb6ec', 35600], classic: ['6625ba37', 30514], flat: ['e41cc35b', 15403], luna: ['1da740cc', 37036], material: ['1513edba', 50362], metro: ['2455f125', 36001], skeuo: ['fd2f52a0', 90769] };
-  const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna', classic: 'Classic', skeuo: 'Skeuomorphism', material: 'Material You', flat: 'Flat' };
-  const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#D9F1FC', 'aero-dark': '#072B5C', metro: '#FFFFFF', 'metro-dark': '#000000', luna: '#1450B4', classic: '#008080', skeuo: '#5A2D14', flat: '#F2F2F7', 'flat-dark': '#000000' };
+  const FILES = { aero: ['88bdb6ec', 35600], brick: ['948c75cb', 22846], bw: ['539d6b9f', 30213], classic: ['6625ba37', 30514], flat: ['e41cc35b', 15403], luna: ['1da740cc', 37036], material: ['1513edba', 50362], metro: ['2455f125', 36001], skeuo: ['fd2f52a0', 90769], terminal: ['ac66e01b', 14821], web: ['271966ef', 34269] };
+  const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna', classic: 'Classic', skeuo: 'Skeuomorphism', material: 'Material You', flat: 'Flat', bw: 'System 1', brick: '3310', terminal: 'Terminal', web: 'Web 1.0' };
+  const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#D9F1FC', 'aero-dark': '#072B5C', metro: '#FFFFFF', 'metro-dark': '#000000', luna: '#1450B4', classic: '#008080', skeuo: '#5A2D14', flat: '#F2F2F7', 'flat-dark': '#000000', bw: '#FFFFFF', brick: '#B7C78B', terminal: '#000000', web: '#00002A' };
   const SEED = '#7C3AED';
   let v = { ui: 'glass', dark: 'off', seed: SEED };
   const tidy = o => ({ ui: o && NAMES[o.ui] ? o.ui : 'glass', dark: o && ['on', 'auto'].includes(o.dark) ? o.dark : 'off', seed: o && /^#[0-9a-f]{6}$/i.test(o.seed) ? o.seed.toUpperCase() : SEED });
@@ -62,17 +62,21 @@ const Look = (() => {
   const night = () => window.MidNative && MidNative.night ? MidNative.night() : sys.matches;
   const ui = () => have(v.ui) ? v.ui : 'glass';
   const holo = () => ui() === 'holo', retro = () => ui() !== 'glass', dual = () => ['glass', 'aero', 'metro', 'material', 'flat'].includes(ui()), dark = () => dual() && (v.dark === 'on' || v.dark === 'auto' && night());
-  /* glass and dark are the two halves of Glass; the other looks with both add -dark. Holo, Luna, Classic and Skeuomorphism have one look each. */
+  /* glass and dark are the two halves of Glass; the other looks with both add -dark. The rest have one look each. */
   const name = () => !dark() ? ui() : retro() ? ui() + '-dark' : 'dark', bar = () => ui() === 'material' ? palette(v.seed, dark()).s0 : BAR[name()];
   /* looks where the time stands on something dark and needs a light colour */
-  const deep = () => dark() || !dual();
+  const deep = () => dark() || !dual() && !['bw', 'brick'].includes(ui());
+  /* looks with a single colour, which the time on the page takes too */
+  const mono = () => ['bw', 'brick', 'terminal'].includes(ui());
   /* looks that show the time left on something round or wavy */
-  const dial = () => ['skeuo', 'material', 'flat'].includes(ui());
+  const dial = () => ['skeuo', 'material', 'flat', 'brick', 'bw'].includes(ui());
   let shown = '';
   function apply() {
     const n = name(), key = n + (n.startsWith('material') ? v.seed : ''), was = shown, r = document.documentElement, c = r.classList; shown = key;
-    wear(ui()); for (const k of ['dark', 'holo', 'aero', 'metro', 'luna', 'classic', 'skeuo', 'material', 'flat']) c.toggle(k, n.replace('-dark', '') === k); c.toggle('night', n.endsWith('-dark'));
+    wear(ui()); for (const k of ['dark', 'holo', 'aero', 'metro', 'luna', 'classic', 'skeuo', 'material', 'flat', 'bw', 'brick', 'terminal', 'web']) c.toggle(k, n.replace('-dark', '') === k); c.toggle('night', n.endsWith('-dark'));
     for (const k in ROLES) ui() === 'material' ? r.style.setProperty('--m-' + k, palette(v.seed, dark())[k]) : r.style.removeProperty('--m-' + k);
+    /* One square of a pixel letter, as a whole number of the screen's own dots, or some strokes would come out thicker than others. */
+    r.style.setProperty('--px', Math.max(1, Math.round(1.14 * devicePixelRatio)) / devicePixelRatio + 'px');
     const m = document.querySelector('meta[name=theme-color]'); if (m && !c.contains('blackout')) m.content = bar();
     if (window.MidNative && MidNative.look) MidNative.look(n);
     if (was && was !== key) dispatchEvent(new Event('midfocus-look'));
@@ -83,5 +87,5 @@ const Look = (() => {
   if (extra(v.ui)) addEventListener('load', () => { const id = v.ui; ready(id).then(() => { if (v.ui === id) apply(); }).catch(() => {}); });
   sys.addEventListener('change', apply);
   addEventListener('storage', e => { if (!e.key || e.key === KEY) { read(); apply(); } });
-  return { NAMES, get: () => v, set, apply, holo, dark, dual, retro, deep, dial, bar, have, size, ready, forget, name };
+  return { NAMES, get: () => v, set, apply, holo, dark, dual, retro, deep, dial, mono, bar, have, size, ready, forget, name };
 })();

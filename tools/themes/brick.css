@@ -1,0 +1,93 @@
+/* ============ 3310: a green screen with big dark squares, the way phones looked around 2000 ============ */
+@font-face{font-family:MFBrick;src:url(mfj-regular.woff2) format("woff2")}
+/* --px is one square of a letter. Every size here is a whole number of them, so all strokes stay even. */
+.brick{--fs:calc(var(--px)*18.6667);--q:calc(var(--px)*2);--ink:#1C2612;--mute:#1C2612;--lcd:#B7C78B;--page:#B7C78B;--p:#1C2612;--p2:#1C2612;--hs:#1C2612;--focus:#1C2612;--r:0;--edge:var(--ink);--off:none;--on:none;--tick:var(--ink);--fill:var(--ink);--track:transparent;--knob:var(--ink);--knobline:none;color-scheme:light}
+.brick body,.brick :is(b,strong,h1,h2,h3,button,input,.btn,.sub,small,p){font-family:MFBrick,system-ui,"Noto Sans Bengali",monospace;font-weight:400!important;font-size:var(--fs);line-height:1.15;letter-spacing:0;font-synthesis:none}
+.brick.brick :is(.link,.under,.menu button,.bars>*,.stat small,.pm button,.credit,.name){font-size:var(--fs)}
+.brick .clk,.brick .clk b{font-size:inherit}.brick .clk{line-height:1;font-size:min(calc(100cqw / var(--w,2.9)),var(--max,130px))}
+.brick .f-clean,.brick .f-clean b{font-family:Inter;font-weight:600!important}.brick :is(.f-thin,.f-thin b){font-family:MThin}.brick :is(.f-round,.f-round b){font-family:MRound}.brick :is(.f-serif,.f-serif b){font-family:MSerif}.brick :is(.f-led,.f-led b){font-family:MLed}.brick :is(.f-holo,.f-holo b){font-family:MHolo;font-weight:100!important}.brick .f-holo .hv b{font-weight:700!important}
+.brick *{border-radius:0!important}
+/* the screen, with the gaps between its squares */
+.brick .blobs{background:linear-gradient(rgba(60,80,20,.09) 1px,transparent 1px) 0 0/100% 3px,linear-gradient(90deg,rgba(60,80,20,.09) 1px,transparent 1px) 0 0/3px 100%,radial-gradient(120% 80% at 50% 35%,#C3D298,#AFC081)}
+.brick .g{background:none;box-shadow:none}
+.brick .g.enter{animation:none}
+.brick .logo{content:icon(glass);width:calc(var(--px)*24);height:calc(var(--px)*28)}.brick .l-dark{display:none}
+.brick header{padding-bottom:10px;margin-bottom:12px;border-bottom:var(--q) solid var(--ink)}
+.brick #exam{text-decoration:none}
+.brick #settings{color:var(--ink)}
+/* icons made of squares */
+.brick #settings svg,.brick #nav svg,.brick .x svg,.brick #subject svg{display:none}
+.brick #settings::before,.brick #nav button::before,.brick #subject::after,.brick .x::after{content:"";flex:none;background:currentColor;-webkit-mask:var(--i) 50%/contain no-repeat;mask:var(--i) 50%/contain no-repeat;width:calc(var(--px)*24);height:calc(var(--px)*22)}
+.brick #settings::before{--i:icon(settings)}.brick [data-p=timer]{--i:icon(timer)}.brick [data-p=stats]{--i:icon(stats)}.brick [data-p=style]{--i:icon(style)}.brick [data-p=friends]{--i:icon(friends)}
+.brick #subject::after{--i:icon(down);width:calc(var(--px)*14);height:calc(var(--px)*8);margin-left:auto}
+.brick .x::after{--i:icon(close);width:calc(var(--px)*16);height:calc(var(--px)*16)}
+
+/* what is chosen turns dark, as in the old menus */
+.brick .hero{padding:0}
+.brick .seg{display:flex;padding:0;background:none;border:var(--q) solid var(--ink)}
+.brick .seg button{flex:1;padding:10px 0;color:var(--ink)}
+.brick .seg [aria-pressed=true]{color:var(--lcd);background:var(--ink)}
+.brick .hero .subj{width:100%;justify-content:flex-start;margin:12px 0 0;padding:11px 12px;border:var(--q) solid var(--ink)}
+.brick .dot{width:calc(var(--px)*8);height:calc(var(--px)*8);background:var(--ink)!important}
+.brick .clockbtn{margin:22px 0 20px}
+.brick #clock{--tc:var(--ink);--max:130px}
+.brick.shadow #clock{text-shadow:none!important}.brick.shadow #clock svg{filter:none!important}
+.brick .clk .dg rect{opacity:.07}.brick .clk .dg rect.on{opacity:1}.brick :is(#bclock,.pv .clk) .dg rect:not(.on){opacity:0}
+/* the progress is a snake on its way to its food */
+.brick .bar{position:relative;height:calc(var(--px)*16);margin:0;background:none;border:var(--q) solid var(--ink);overflow:hidden}
+.brick .bar i{position:absolute;left:calc(var(--px)*2);top:calc(var(--px)*3);height:calc(var(--px)*6);width:calc(var(--px)*14 + var(--go,0)*(100% - var(--px)*30));transform:none!important;background:linear-gradient(var(--ink),var(--ink)) 100% 0/calc(var(--px)*8) 100% no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 calc(var(--px)*6),transparent 0 calc(var(--px)*8))}
+.brick .bar i::after{content:"";position:absolute;right:calc(var(--px)*2);top:calc(var(--px)*1);width:calc(var(--px)*2);height:calc(var(--px)*2);background:var(--lcd)}
+.brick .bar::after{content:"";position:absolute;right:calc(var(--px)*4);top:calc(var(--px)*3);width:calc(var(--px)*6);height:calc(var(--px)*6);background:conic-gradient(var(--ink) 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0) 0 0/calc(var(--px)*4) calc(var(--px)*4),radial-gradient(var(--ink) 40%,transparent 41%)}
+.brick .under{margin:9px 0 0;color:var(--ink)}
+.brick .ctl{gap:10px;margin-top:18px}
+.brick :is(#reset,#play,#skip){flex:1;width:auto;height:54px;color:var(--ink);border:var(--q) solid var(--ink);background:none;box-shadow:none}
+.brick #play{flex:1.5;color:var(--lcd);background:var(--ink)}
+.brick :is(#reset,#play,#skip) svg{display:none}.brick :is(#reset,#play,#skip)::after{content:attr(aria-label)}
+.brick :is(#reset,#skip,.btn,.chip,.arrow,.step button,.spin,.subj,.x,#settings,.stat,.week):active{color:var(--lcd);background:var(--ink)}
+
+.brick .side{gap:12px;margin-top:20px}
+.brick :is(.stat,.card,.week){border:var(--q) solid var(--ink)}
+.brick .stat{display:block;min-height:0;padding:0 0 12px}.brick .stat .ring{display:none}
+.brick .stat small,.brick :is(.card,.week)>h3:first-child,.brick :is(.card,.week)>.row:first-child:has(>h3){padding:6px 11px 7px;color:var(--lcd);background:var(--ink)}
+.brick .stat strong{display:block;padding:12px 11px 0;font-size:calc(var(--fs)*2);line-height:1}
+.brick :is(.card,.week){padding:0 12px 14px}.brick :is(.card,.week)>h3:first-child,.brick :is(.card,.week)>.row:first-child:has(>h3){margin:0 -12px 12px}
+.brick .card.big3{padding:12px;gap:6px}.brick .big3 h3{padding:0;color:var(--ink);background:none}
+.brick .card:has(.arrow)>.row:first-child{padding:8px;color:var(--ink);background:none;border-bottom:var(--q) solid var(--ink)}
+.brick h3{color:inherit}
+.brick .bars .col{border-bottom:var(--q) solid var(--ink)}
+.brick .bars .col i{width:62%;background:repeating-conic-gradient(var(--ink) 0 25%,transparent 0 50%) 0 100%/var(--q2,4px) 4px;border:var(--q) solid var(--ink);border-bottom:0}
+.brick .bars .now .col i,.brick .bars [aria-pressed=true] .col i{background:var(--ink)}
+.brick .bars [aria-pressed=true]{color:var(--ink)}
+.brick .subs .line{height:calc(var(--px)*10);padding:var(--px);background:none;border:var(--q) solid var(--ink)}.brick .subs .line i{background:var(--ink)!important}
+.brick :is(.list>*,.set+.set,.pick+.pick,.credit){border-top:var(--q) dotted var(--ink)}
+.brick :is(.btn,.chip,.arrow,.step button,.spin,.fonts button){color:var(--ink);background:none;border:var(--q) solid var(--ink)}
+.brick :is(.btn.pri,.chip[aria-pressed=true],.fonts [aria-pressed=true]){--ink:#B7C78B;color:var(--lcd);background:#1C2612;border-color:#1C2612;box-shadow:none}
+.brick .arrow{width:38px;height:38px}.brick .arrow svg,.brick .chip svg{shape-rendering:crispEdges;stroke-width:3}
+.brick .sw{border:var(--q) solid var(--ink)}.brick .sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--lcd),0 0 0 5px var(--ink)}
+.brick .pv,.brick .palv{border:var(--q) solid var(--ink)}
+.brick .field,.brick .step input{background:none;border:var(--q) solid var(--ink)}.brick .step input{margin:0 5px;width:52px}.brick .field:focus{outline:var(--q) solid var(--ink)}.brick .field::placeholder{color:var(--ink);opacity:.75}
+.brick .step button{height:36px}
+.brick .set input[type=checkbox]{border:var(--q) solid var(--ink);background:none}
+.brick .set input[type=checkbox]::after{width:calc(var(--px)*18)!important;height:calc(var(--px)*12);margin:0;border:0;transform:none!important;background:var(--ink)!important;-webkit-mask:icon(check) 50%/contain no-repeat;mask:icon(check) 50%/contain no-repeat}
+.brick #rings .name::before{border:var(--q) solid var(--ink)}.brick #rings .name[aria-pressed=true]::before{background:linear-gradient(var(--ink),var(--ink)) 50%/50% 50% no-repeat}
+.brick input[type=range]{background:linear-gradient(var(--ink),var(--ink)) 0 50%/calc(var(--f,0)*100%) 10px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 50%/100% var(--q) no-repeat}
+.brick input[type=range]::-webkit-slider-thumb{width:12px;height:28px}.brick input[type=range]::-moz-range-thumb{width:12px;height:28px}
+.brick .spin{min-width:0}.brick .spin::after{width:calc(var(--px)*14);height:calc(var(--px)*8);right:12px;margin-top:calc(var(--px)*-4);border:0;transform:none;background:currentColor;-webkit-mask:icon(down) 50%/contain no-repeat;mask:icon(down) 50%/contain no-repeat}
+
+.brick #nav,.brick #nav.four{--nav:72px;padding:0 max(0px,calc(50vw - 250px)) var(--bot);gap:0;background:var(--lcd);border-top:var(--q) solid var(--ink)}.brick #app,.brick #toast{--nav:72px}
+.brick #nav button{gap:6px;color:var(--ink);font-size:var(--fs)}
+.brick #nav [aria-current]{color:var(--lcd);background:var(--ink)}
+.brick .menu{padding:0;color:var(--ink);background:var(--lcd);border:var(--q) solid var(--ink);box-shadow:5px 5px 0 rgba(28,38,18,.45)}
+.brick .menu :is([aria-pressed=true],button:active){color:var(--lcd);background:var(--ink)}
+.brick dialog,.brick dialog[open]{color:var(--ink);background:var(--lcd);border:var(--q) solid var(--ink);box-shadow:none;transition:none!important}
+.brick dialog[aria-label=Settings]{border:0}
+.brick dialog::backdrop{background:rgba(120,138,80,.82);transition:none}
+.brick .in>.row:first-child{color:var(--lcd);background:var(--ink)}
+.brick .in h2,.brick dialog[aria-label=Settings] h2{font-size:calc(var(--fs)*1.33333);color:var(--lcd)}
+.brick .x{color:var(--lcd);background:none}
+.brick .box{background:none;border:var(--q) solid var(--ink);padding:4px 12px}
+.brick .in>h3{margin-bottom:-4px;text-decoration:underline;text-decoration-thickness:var(--q);text-underline-offset:4px}
+.brick #toast{color:var(--lcd);background:var(--ink)}.brick #toast button{color:var(--lcd);text-decoration:underline}
+.brick #exam{font-size:var(--fs)}
+.brick .card:has(>h2:first-child){padding-top:12px}.brick .set:has(.sub){padding:8px 0}
+.brick input[type=range]::-webkit-slider-thumb{border-radius:0}
