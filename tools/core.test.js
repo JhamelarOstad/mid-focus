@@ -11,6 +11,13 @@ a.equal(C.bestStreak(mk(['2026-02-27',30],['2026-02-28',30],['2026-03-01',30],['
 const y=C.splitDays(L(2026,1,1),L(2027,1,1));a.equal(y.length,365);a.equal(y.reduce((p,q)=>p+q[1],0),L(2027,1,1)-L(2026,1,1));
 a.equal(C.daysBetween('2026-01-01','2027-01-01'),365);
 a.deepEqual(C.weekKeys('2026-12-28',1,0)[0],'2026-12-28');a.equal(C.weekKeys('2026-12-28',6,0)[0],'2026-12-26');a.equal(C.weekKeys('2026-12-28',0,-1)[0],'2026-12-20');
+// alarms: later today, tomorrow once passed, only on their days; reminders that repeat keep their time of day
+const al=(t,days,ms)=>new Date(C.alarmAfter({t,days,on:true},ms)),tue=L(2026,12,29,17,0);a.equal(+al('18:00',0,tue),L(2026,12,29,18));a.equal(+al('17:00',0,tue),L(2026,12,30,17));a.equal(+al('07:00',1<<2,tue),L(2027,1,5,7));a.equal(C.alarmAfter({t:'07:00',days:0,on:false},tue),Infinity);
+a.equal(C.remNext({at:L(2026,12,20,9),rep:'day'},tue),L(2026,12,30,9));a.equal(C.remNext({at:L(2026,12,20,9),rep:'week'},tue),L(2027,1,3,9));
+// cards from a file: nothing odd gets in, lines in notes stay
+{const c=C.cleanCards({todo:[{id:'a',text:'x'},{id:'a',text:'twice'},{id:'__proto__',text:'y'},5],pad:[{id:'p',text:'1\r\n2'}],alarm:[{id:'q',t:'25:00'}],deck:{u:1,l:{todo:[20,0,8,5],timer:[0,0,9,9]}}},tue);a.deepEqual([c.todo.length,c.pad[0].text,c.alarm.length,Object.keys(c.deck.l)],[1,'1\n2',0,['timer']]);a.deepEqual(C.cleanCards(null,tue),C.noCards());}
+// the board: the moved card stays, what it lands on goes below it
+a.deepEqual(C.settle({a:[0,0,4,4],b:[0,4,4,4],c:[4,0,4,4]},'a').b,[0,4,4,4]);{const r=C.settle({a:[0,2,4,4],b:[0,4,4,4],c:[0,8,4,4]},'a');a.deepEqual([r.a,r.b,r.c],[[0,2,4,4],[0,6,4,4],[0,10,4,4]]);}
 // timer
 const st={focus:25,short:5,long:15,cycles:4};let t=T.start(T.fresh(st,'pomo'),1e12);
 a.equal(C.clock(T.left(t,1e12)),'25:00');a.equal(C.clock(T.left(t,1e12+1)),'25:00');a.equal(C.clock(T.left(t,1e12+1000)),'24:59');

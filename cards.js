@@ -45,7 +45,12 @@ const Cards = (() => {
     const sn = snoozed(), left = sn.filter(s => s.at > now); if (left.length < sn.length) { store.set('snooze', left); due.push(...sn.filter(s => s.at <= now && now - s.at <= LATE)); }
     if (missed.length) store.set('missed', missed.slice(-3));
     if (moved) { put(d); changed(); } else data = d;
-    fresh(); if (due.length) api.ringer(due);
+    fresh(); if (due.length) claim(due);
+  }
+  /* Two open tabs wake at the same moment, before either can read what the other has just saved. Only the one that gets the lock rings. */
+  function claim(due) {
+    if (!navigator.locks) return api.ringer(due);
+    navigator.locks.request('midfocus-ring-' + due.map(x => x.kind + x.at).join(), { ifAvailable: true }, l => { if (!l) return; api.ringer(due); return new Promise(r => setTimeout(r, 5000)); }).catch(() => {});
   }
   /* The web's own way to ring. The Android app may put its own in Cards.ringer. */
   function ringer(due) {
@@ -53,8 +58,8 @@ const Cards = (() => {
     leaveBlack(); ring(null, false, alarm);
     if (document.hidden && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification(title, { body: words.join('\n'), tag: 'midfocus-card', renotify: true, requireInteraction: true, icon: 'icons/icon-192.png' })).catch(() => {});
     const again = m => () => { store.set('snooze', [...snoozed(), ...due.map(x => ({ kind: x.kind, text: x.text, at: Date.now() + m * MIN }))]); closeSheet(); plan(); toast(`Again in ${m} minutes.`); };
-    const ids = due.map(x => x.id).filter(Boolean), stop = () => { hushNow(); };
-    sheet(title, [words.map(w => el('p', { style: 'font-size:18px;font-weight:600;overflow-wrap:anywhere' }, w)), el('div', { className: 'btns' }, btn(alarm ? 'Snooze 5 min' : 'In 10 min', again(alarm ? 5 : 10)), btn(alarm ? 'Stop' : 'Done', () => { closeSheet(); if (ids.length) edit(d => { d.rem = d.rem.filter(r => !ids.includes(r.id) || bury(d, r.id)); }); }, 'pri'))], stop);
+    const ids = due.map(x => x.id).filter(Boolean);
+    sheet(title, [words.map(w => el('p', { style: 'font-size:18px;font-weight:600;overflow-wrap:anywhere' }, w)), el('div', { className: 'btns' }, btn(alarm ? 'Snooze 5 min' : 'In 10 min', again(alarm ? 5 : 10)), btn(alarm ? 'Stop' : 'Done', () => { closeSheet(); if (ids.length) edit(d => { d.rem = d.rem.filter(r => !ids.includes(r.id) || bury(d, r.id)); }); }, 'pri'))], hushNow);
   }
   /* Asked the first time something is set to ring, so a tab in the background can show it. */
   const askNotify = () => { unlockAudio(); askPersist(); if ('Notification' in window && Notification.permission === 'default' && typeof Native === 'undefined') try { Notification.requestPermission().catch(() => {}); } catch (e) {} };
@@ -219,12 +224,12 @@ const Cards = (() => {
     const roll = () => { const v = last.clientY < 60 ? last.clientY - 60 : last.clientY > innerHeight - 70 ? last.clientY - innerHeight + 70 : 0; if (v) { scrollBy(0, v / 5); step(); } raf = requestAnimationFrame(roll); };
     const go = ev => {
       if (ev.pointerId !== e.pointerId) return; last = ev;
-      if (!held.on) { if (Math.hypot(ev.clientX - x, ev.clientY + scrollY - y) < 5) return; held.on = true; try { s.setPointerCapture(e.pointerId); } catch (x) {} s.classList.add('held'); P.classList.add('moving'); ghost.hidden = false; raf = requestAnimationFrame(roll); }
+      if (!held.on) { if (Math.hypot(ev.clientX - x, ev.clientY + scrollY - y) < 5) return; held.on = true; try { s.setPointerCapture(e.pointerId); } catch (x) {} s.classList.add('held'); P.classList.add('moving'); document.documentElement.classList.add('held-any'); getSelection().removeAllRanges(); ghost.hidden = false; raf = requestAnimationFrame(roll); }
       step();
     };
     const stop = ok => {
       removeEventListener('pointermove', go); removeEventListener('pointerup', up); removeEventListener('pointercancel', no); removeEventListener('keydown', esc, true); cancelAnimationFrame(raf);
-      const on = held.on; held = null; if (!on) return; ghost.hidden = true; P.classList.remove('moving');
+      const on = held.on; held = null; if (!on) return; ghost.hidden = true; P.classList.remove('moving'); document.documentElement.classList.remove('held-any');
       /* the click that follows a drag isn't one */
       const eat = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
       if (!edge) { const [a, b] = px(ok ? l[k] : r0), dx = L + parseFloat(s.style.translate) - a, dy = T_ + parseFloat(s.style.translate.split(' ')[1] || 0) - b; if (s.animate && !calm.matches) s.animate({ translate: [`${dx}px ${dy}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.style.translate = ''; }
