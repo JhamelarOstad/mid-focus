@@ -28,15 +28,22 @@
     return days;
   }
   const isStreakDay = d => !!d && d.t >= STREAK_MS - 1000;
-  function streak(days, today) {
-    let n = 0, k = isStreakDay(days[today]) ? today : addDays(today, -1);
-    while (isStreakDay(days[k])) { n++; k = addDays(k, -1); }
-    return n;
+  /* The weekly day off: [[from, weekday], ...], oldest first, -1 for none. A new choice counts from the day it was made, so the weeks before it keep the day off they had.
+     A day off without studying doesn't break a streak and doesn't add to it. With studying it counts like any other day. */
+  const isRest = (rest, k) => { let w = -1; for (const [from, d] of rest || []) if (from <= k) w = d; return w >= 0 && keyDate(k).getDay() === w; };
+  function setRest(rest, w, today) {
+    const out = rest.filter(x => x[0] < today); if (out[out.length - 1][1] !== w) out.push([today, w]);
+    if (out.length > 60) out.splice(0, 2, ['', out[1][1]]); return out;
   }
-  function bestStreak(days) {
+  function streak(days, today, rest) {
+    let n = 0, k = isStreakDay(days[today]) ? today : addDays(today, -1);
+    for (; ; k = addDays(k, -1)) if (isStreakDay(days[k])) n++; else if (!isRest(rest, k)) return n;
+  }
+  function bestStreak(days, rest) {
     let best = 0, run = 0, prev = null;
     for (const k of Object.keys(days).filter(k => isStreakDay(days[k])).sort()) {
-      run = prev && addDays(prev, 1) === k ? run + 1 : 1; prev = k; if (run > best) best = run;
+      let x = prev && addDays(prev, 1); while (x && x < k && isRest(rest, x)) x = addDays(x, 1);
+      run = x === k ? run + 1 : 1; prev = k; if (run > best) best = run;
     }
     return best;
   }
@@ -131,10 +138,12 @@
     return { sessions: join(have.sessions, ses).sort((a, b) => a.s - b.s), subjects, exams: join(have.exams, add.exams), notes: Object.assign({}, add.notes, have.notes) };
   }
   /* ---- the cards on the Clock tab: to-dos, reminders, note pages, alarms, and where the cards stand on a computer ----
-     at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was changed, lock: nothing can be moved. */
+     at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was changed, lock: nothing can be moved.
+     order: how the cards stand below each other on a phone, with its own u and lock. tiles: note ids in the order they were dragged into (see tiles()).
+     nick: what the person calls a friend; its id comes from the server. rest: the weekly day off (see isRest). These two are here because Meh Focus writes the history file back without what it doesn't know. */
   const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
-  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], LISTS = ['todo', 'rem', 'pad', 'alarm'];
-  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], gone: {}, deck: { u: 0, l: {} } });
+  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
+  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, order: { u: 0, l: [] }, tiles: { u: 0, l: [] }, rest: { u: 0, v: [['', 5]] } });
   function cleanCards(o, now) {
     const out = noCards(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;
     const each = (k, fn) => { const ids = new Set(); for (const x of Array.isArray(o[k]) ? o[k] : []) { if (!x || !isId(x.id) || ids.has(x.id)) continue; const v = fn(x); if (v) { ids.add(x.id); out[k].push(Object.assign({ id: x.id }, v, { c: at(x.c) ? x.c : 1, u: at(x.u) ? x.u : 1 })); } } };
@@ -142,15 +151,81 @@
     each('rem', x => str(x.text, 200) && Number.isFinite(x.at) && x.at > 9e11 && x.at < 1e13 && Object.assign({ text: str(x.text, 200), at: x.at }, ['day', 'week'].includes(x.rep) ? { rep: x.rep } : {}));
     each('pad', x => typeof x.text === 'string' && { text: longStr(x.text, 20000) });
     each('alarm', x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x.t) && { t: x.t, days: Number.isInteger(x.days) ? x.days & 127 : 0, on: !!x.on, name: str(x.name, 60) });
+    each('nick', x => str(x.text, 30) && { text: str(x.text, 30) });
+    { const r = o.rest, v = r && at(r.u) && Array.isArray(r.v) ? r.v : []; if (v.length && v.length <= 60 && v.every((x, i) => Array.isArray(x) && x.length === 2 && (i ? isDay(x[0]) && x[0] > v[i - 1][0] : x[0] === '') && Number.isInteger(x[1]) && x[1] >= -1 && x[1] <= 6)) out.rest = { u: r.u, v: v.map(x => x.slice()) }; }
     if (o.gone && typeof o.gone === 'object') for (const k of Object.keys(o.gone)) if (isId(k) && at(o.gone[k])) out.gone[k] = o.gone[k];
     const d = o.deck; if (d && at(d.u) && d.l && typeof d.l === 'object') { out.deck.u = d.u; if (d.lock) out.deck.lock = 1; for (const k of CARDS) { const r = d.l[k]; if (Array.isArray(r) && r.length === 4 && r.every(Number.isInteger) && r[0] >= 0 && r[1] >= 0 && r[1] < 2000 && r[2] > 0 && r[0] + r[2] <= 24 && r[3] > 0 && r[3] < 200) out.deck.l[k] = r.slice(); } }
+    const z = o.tiles; if (z && at(z.u) && Array.isArray(z.l)) out.tiles = { u: z.u, l: [...new Set(z.l.filter(isId))].slice(0, 3000) };
+    const q = o.order; if (q && at(q.u) && Array.isArray(q.l)) { out.order.u = q.u; if (q.lock) out.order.lock = 1; out.order.l = q.l.filter((k, i) => TOOLS.includes(k) && q.l.indexOf(k) === i); }
     return out;
   }
   function mergeCards(a, b, now) {
     const out = noCards(), old = now - 400 * 864e5;
     for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) out.gone[k] = Math.max(out.gone[k] || 0, o.gone[k]);
     for (const k of LISTS) out[k] = newest(a[k], b[k], out.gone).sort((x, y) => x.c - y.c || (x.id < y.id ? -1 : 1));
-    out.deck = a.deck.u > b.deck.u || a.deck.u === b.deck.u && canon(a.deck) >= canon(b.deck) ? a.deck : b.deck; return out;
+    for (const k of ['deck', 'order', 'tiles', 'rest']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
+  }
+  /* The notes as their tiles stand: new ones first, then the ones that were given a place. The widgets use it too. */
+  const tiles = d => { const at = new Map(d.tiles.l.map((id, i) => [id, i])), pos = x => at.has(x.id) ? at.get(x.id) : -1; return d.pad.filter(x => x.text.trim()).sort((a, b) => pos(a) - pos(b) || b.c - a.c || (a.id < b.id ? -1 : 1)); };
+  /* ---- notes ----
+     A note is plain text with a few marks in it: **bold**, *italic*, _underline_, ==highlight==, ~~crossed out~~.
+     marks(line) gives strings and { k, m, c }: the kind (b i u h s), the mark itself, and what is inside. A mark that touches a letter or a space on the wrong side is just a character: 2*3*4, a_b_c, x == y. */
+  const MARK = [['b', '**'], ['h', '=='], ['s', '~~'], ['i', '*'], ['u', '_']], wordy = c => !!c && /[\p{L}\p{M}\p{N}]/u.test(c);
+  function marks(s, depth) {
+    const out = []; let from = 0, i = 0; depth = depth || 0;
+    scan: while (depth < 6 && i < s.length) {
+      if ('*=~_'.includes(s[i])) for (const [k, m] of MARK) {
+        const n = m.length, one = n === 1; if (!s.startsWith(m, i) || !s[i + n] || /\s/.test(s[i + n]) || one && (s[i + 1] === m || wordy(s[i - 1]))) continue;
+        for (let e = s.indexOf(m, i + n + 1); e > 0; e = s.indexOf(m, e + 1)) {
+          /* where marks touch, the inner one closes first: two stars belong to a bold inside, of three the last one is ours */
+          if (one) { let r = 1; while (s[e + r] === m) r++; if (r === 2) { e++; continue; } e += r - 1; } else if (s[e + n] === m[0]) continue;
+          if (/\s/.test(s[e - 1]) || one && wordy(s[e + n])) continue;
+          if (i > from) out.push(s.slice(from, i)); out.push({ k, m, c: marks(s.slice(i + n, e), depth + 1) }); i = from = e + n; continue scan;
+        }
+      }
+      i++;
+    }
+    if (from < s.length) out.push(s.slice(from)); return out;
+  }
+  /* A list line: spaces, "•" (typed as * or -) or a number or a letter, a space, the text. */
+  const listOf = l => { const m = /^([ \t]*)([•*-]|\d{1,3}[.)]|[a-zA-Z][.)]|[ivx]{2,5}[.)]|[IVX]{2,5}[.)])[ \t](.*)$/.exec(l); return m && { pre: m[1], mark: m[2], text: m[3], len: l.length - m[3].length }; };
+  /* A note ready to show: one { r: [[text, 'bi'], …], m: '•' or '2.', d: steps in, t: 1 for the title } for each line. The widgets use it too. */
+  function note(text) {
+    const L = String(text).split('\n'), flat = (c, f, out) => { for (const x of c) if (typeof x === 'string') out.push([x, f]); else flat(x.c, f + x.k, out); return out; };
+    return L.map((l, i) => { const p = listOf(l), o = { r: flat(marks(p ? p.text : l), '', []) }; if (p) { o.m = /[•*-]/.test(p.mark) ? '•' : p.mark; o.d = Math.min(4, p.pre.replace(/\t/g, '  ').length >> 1); } else if (!i && l.trim() && l.length <= 100 && L.slice(1).some(x => x.trim())) o.t = 1; return o; });
+  }
+  const ROM = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii', 'xviii', 'xix', 'xx'];
+  /* What follows "2." or "b)" or "iv." in a list; before is the mark on the line above, which tells the letter i from the number i. */
+  function nextMark(m, before) {
+    const end = m.slice(-1), v = m.slice(0, -1); if (/[•*-]/.test(m)) return '•'; if (/^\d+$/.test(v)) return (+v + 1) + end;
+    const low = v.toLowerCase(), up = v !== low, b = (before || '').slice(0, -1).toLowerCase(), n = ROM.indexOf(low), c = low.charCodeAt(0);
+    if (n > 0 && (v.length > 1 || n > 1 && b === ROM[n - 1] || n === 1 && b !== 'h')) return ROM[n + 1] ? (up ? ROM[n + 1].toUpperCase() : ROM[n + 1]) + end : '';
+    return v.length === 1 && low !== 'z' ? String.fromCharCode(v.charCodeAt(0) + 1) + end : '';
+  }
+  /* Enter in a note: goes on with the list, or ends it on an empty line, and counts the lines below on. Gives [text, caret]. */
+  function enter(s, a, b) {
+    const from = s.lastIndexOf('\n', a - 1) + 1, head = s.slice(from, a), p = listOf(head), rest = s.slice(b); if (!p) return [s.slice(0, a) + '\n' + rest, a + 1];
+    if (!p.text.trim() && !rest.split('\n')[0].trim()) return [s.slice(0, from) + rest, from];
+    const up = from ? listOf(s.slice(s.lastIndexOf('\n', from - 2) + 1, from - 1)) : null; let m = nextMark(p.mark, up && up.mark); if (!m) return [s.slice(0, a) + '\n' + rest, a + 1];
+    const add = '\n' + p.pre + m + ' ', L = rest.split('\n'); let was = p.mark;
+    if (m !== '•') for (let i = 1; i < L.length; i++) { const q = listOf(L[i]); if (!q || q.pre !== p.pre || q.mark !== m) break; const n = nextMark(m, was); if (!n) break; L[i] = q.pre + n + ' ' + q.text; was = m; m = n; }
+    return [s.slice(0, a) + add + L.join('\n'), a + add.length];
+  }
+  /* Puts a mark around what is selected (or the word at the caret), or takes it off. Gives [text, from, to]. */
+  function toggleMark(s, a, b, m) {
+    const n = m.length, out = p => { while (p[0] > 0 && wordy(s[p[0] - 1])) p[0]--; while (p[1] < s.length && wordy(s[p[1]])) p[1]++; return p; };
+    if (a === b) { [a, b] = out([a, b]); if (a === b) return [s.slice(0, a) + m + m + s.slice(a), a + n, a + n]; }
+    const parts = []; for (let i = a; i <= b;) {
+      let e = s.indexOf('\n', i); if (e < 0 || e > b) e = b; let l = i, r = e; const p = !i || s[i - 1] === '\n' ? listOf(s.slice(i, e)) : null; if (p) l += p.len;
+      while (l < r && /\s/.test(s[l])) l++; while (r > l && /\s/.test(s[r - 1])) r--; if (l < r) parts.push(n === 1 ? out([l, r]) : [l, r]); i = e + 1;
+    }
+    if (!parts.length) return [s, a, b];
+    /* where a mark already stands around this part, be it selected too or not: [after the first, before the last] */
+    const odd = i => { let l = i, r = i; while (s[l - 1] === m) l--; while (s[r + 1] === m) r++; return (r - l) % 2 === 0; };
+    const has = ([l, r]) => { if (s.startsWith(m, l) && (m !== '*' || odd(l))) l += n; if (s.slice(r - n, r) === m && (m !== '*' || odd(r - 1))) r -= n; return l < r && l >= n && s.slice(l - n, l) === m && s.slice(r, r + n) === m && (m !== '*' || odd(l - 1) && odd(r)) && [l, r]; };
+    const off = parts.every(has), ed = []; for (const p of parts) { const h = has(p); if (off) ed.push([h[0] - n, n], [h[1], n]); else if (!h) ed.push([p[0], 0], [p[1], 0]); }
+    const at = (p, end) => p + ed.reduce((t, [q, d]) => t + (d ? (q < p ? -Math.min(d, p - q) : 0) : q < p || q === p && !end ? n : 0), 0), from = at(parts[0][0], false), to = at(parts[parts.length - 1][1], true);
+    for (const [q, d] of ed.reverse()) s = s.slice(0, q) + (d ? '' : m) + s.slice(q + d); return [s, from, to];
   }
   /* The first time an alarm or a reminder rings after a moment. Infinity: never. */
   function alarmAfter(a, ms) {
@@ -211,6 +286,6 @@
     }
     return out;
   }
-  root.Core = { hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
+  root.Core = { tiles, longStr, marks, listOf, note, nextMark, enter, toggleMark, TOOLS, hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, isRest, setRest, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof self !== 'undefined' ? self : globalThis);

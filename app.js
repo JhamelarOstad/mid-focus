@@ -17,8 +17,8 @@ const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', 
 const FONTS = { auto: 'Theme’s own', dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED', holo: 'Holo', glass: 'Glass', aero: 'Aero', player: 'Player', counter: 'Counter', flip: 'Flip', wheel: 'Wheel', outline: 'Outline', brick: 'Brick', ascii: 'ASCII' };
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
-const DEF = { dv: 3, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'auto', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
-const LIM = { dv: [3, 3], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
+const DEF = { dv: 4, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 0, font: 'auto', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
+const LIM = { dv: [4, 4], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
 const store = {
@@ -29,8 +29,8 @@ const store = {
     catch (e) { if (storageOk) { storageOk = false; toast('This browser isn’t saving your data. Export a backup.', 'Export', exportData, 9000); } return false; }
   }
 };
-/* dv is the version of the defaults. Before 2 both auto-starts were off, so an "off" saved back then was only the old default. Before 3 the font was dot matrix until changed; now each theme brings its own clock. */
-const readSet = v => { if (v && typeof v === 'object' && !(v.dv >= 3)) { v = Object.assign({}, v); if (!(v.dv >= 2)) for (const k of ['autoBreak', 'autoFocus']) if (!v[k]) delete v[k]; if (v.font === 'dots') delete v.font; } return Core.settings(v, DEF, LIM); };
+/* dv is the version of the defaults. Before 2 both auto-starts were off, so an "off" saved back then was only the old default. Before 3 the font was dot matrix until changed; now each theme brings its own clock. Before 4 the week started on Monday until changed. */
+const readSet = v => { if (v && typeof v === 'object' && !(v.dv >= 4)) { v = Object.assign({}, v); if (!(v.dv >= 2)) for (const k of ['autoBreak', 'autoFocus']) if (!v[k]) delete v[k]; if (!(v.dv >= 3) && v.font === 'dots') delete v.font; if (v.week === 1) delete v.week; } return Core.settings(v, DEF, LIM); };
 let st, db, tm, days, lastSub;
 const freshDb = () => ({ sessions: [], subjects: [], exams: [], notes: {}, gone: {}, nu: {} });
 function loadDb() {
@@ -39,7 +39,9 @@ function loadDb() {
   delete db.settings; days = Core.buildDays(db.sessions);
 }
 function load() {
-  st = readSet(store.get('settings')); loadDb();
+  const s = store.get('settings'); st = readSet(s); loadDb();
+  /* Saved at once and a moment newer than before, so the move to Sunday also wins in Drive. */
+  if (s && s.week === 1 && !(s.dv >= 4)) { store.set('settings', st); store.set('setAt', (store.get('setAt') || 0) + 1); }
   lastSub = store.get('subject') || '';
   const t = store.get('timer');
   tm = t && typeof t === 'object' && ['pomo', 'watch'].includes(t.mode) && ['focus', 'short', 'long'].includes(t.phase) && [t.at, t.acc, t.len, t.cyc, t.n].every(Number.isFinite) && typeof t.sid === 'string' ? t : T.fresh(st, 'pomo');
@@ -65,6 +67,9 @@ function allDays(now) {
   return out;
 }
 const dayT = (d, k) => d[k] ? d[k].t : 0;
+/* The day off is kept with the cards, which load after this file. */
+const offDays = () => { try { return Cards.rest(); } catch (e) { return Core.cleanCards(store.get('cards'), Date.now()).rest.v; } };
+const streakOf = (d, k) => Core.streak(d, k, offDays());
 
 /* ---------- timer actions ---------- */
 const saveSeg = seg => seg && editDb(d => { if (!d.sessions.some(x => x.id === seg.id)) d.sessions.push(seg); });
@@ -103,9 +108,9 @@ const askNote = sid => toast('Focus done.', 'Add note', () => noteSheet(sid));
 /* The countdown reached zero, maybe while the app was asleep or closed. */
 function complete() {
   const end = T.endAt(tm), late = Date.now() - end, was = tm.phase, sid = tm.sid, r = T.pause(tm, end);
-  const before = Core.streak(days, Core.dayKey(end));
+  const before = streakOf(days, Core.dayKey(end));
   saveSeg(r.seg); tm = r.t;
-  const ms = was === 'focus' ? sidMs(sid) : 0, today = Core.dayKey(Date.now()), grew = was === 'focus' && Core.streak(days, today) > before;
+  const ms = was === 'focus' ? sidMs(sid) : 0, today = Core.dayKey(Date.now()), grew = was === 'focus' && streakOf(days, today) > before;
   const [ph, cyc] = T.next(tm, st);
   setPhase(ph, cyc);
   const away = late > 90000;
@@ -194,7 +199,7 @@ function shift() {
   shiftAt = Date.now(); const n = Math.floor(shiftAt / 60000) % 60, a = n * 2.4, h = $('#shift').clientHeight || innerHeight;
   $('#bclock').style.transform = `translate(${(Math.cos(a) * Math.min(14, innerWidth * .035)).toFixed(1)}px,${(Math.sin(a * 1.7) * Math.min(46, h * .06)).toFixed(1)}px)`; Pals.shift(a);
 }
-const typing = () => { const a = document.activeElement; return a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'range'; };
+const typing = () => { const a = document.activeElement; return a && (a.isContentEditable || /INPUT|SELECT|TEXTAREA/.test(a.tagName)) && a.type !== 'checkbox' && a.type !== 'range'; };
 let mx = null;
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input']) addEventListener(ev, () => { lastInput = Date.now(); hush(); }, { passive: true, capture: true });
 addEventListener('scroll', () => { lastInput = Date.now(); }, { passive: true, capture: true });
@@ -249,7 +254,7 @@ let sideKey = '';
 const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const barsOf = (keys, d, today) => { const max = Math.max(MIN * 30, ...keys.map(k => dayT(d, k))); return keys.map(k => [k, Math.round(dayT(d, k) / max * 100), k === today]); };
 function drawSide(d, k, t, goal) {
-  const keys = Core.weekKeys(k, st.week, 0), wk = keys.reduce((a, x) => a + dayT(d, x), 0), s = Core.streak(d, k);
+  const keys = Core.weekKeys(k, st.week, 0), wk = keys.reduce((a, x) => a + dayT(d, x), 0), s = streakOf(d, k);
   const key = [k, Core.dur(t), Core.dur(wk), s, goal, st.week, goal && Math.floor(t / goal * 60)].join(); if (key === sideKey) return; sideKey = key;
   put($('#today strong'), Core.dur(t)); $('#today strong').dataset.goal = goal ? ' of ' + Core.dur(goal) : ''; put($('#streak strong'), s + (s === 1 ? ' day' : ' days'));
   $('#today .ring').replaceChildren(...(goal ? [goalRing(t / goal)] : []));
@@ -313,12 +318,13 @@ addEventListener('pageshow', e => { if (e.persisted) { load(); sync(); tick(); }
 addEventListener('storage', e => { if (!e.key || e.key.startsWith(K)) { load(); sync(); tick(); } });
 
 /* ---------- toast and sheets ---------- */
-let toastT = 0;
+/* Nothing is drawn while the app is out of sight, so the frame that shows a message can come long after its time is up. Hiding calls that frame off too. */
+let toastT = 0, toastF = 0;
 function toast(msg, act, fn, ms) {
-  const t = $('#toast'), hide = () => { t.classList.remove('show'); setTimeout(() => { if (!t.classList.contains('show')) try { t.hidePopover(); } catch (e) {} }, 300); };
-  clearTimeout(toastT); t.replaceChildren(el('span', {}, msg), act ? el('button', { onclick() { hide(); fn(); } }, act) : '');
+  const t = $('#toast'), hide = () => { cancelAnimationFrame(toastF); t.classList.remove('show'); setTimeout(() => { if (!t.classList.contains('show')) try { t.hidePopover(); } catch (e) {} }, 300); };
+  clearTimeout(toastT); cancelAnimationFrame(toastF); t.replaceChildren(el('span', {}, msg), act ? el('button', { onclick() { hide(); fn(); } }, act) : '');
   try { t.hidePopover(); } catch (e) {} try { t.showPopover(); } catch (e) {}
-  requestAnimationFrame(() => t.classList.add('show')); toastT = setTimeout(hide, ms || (act ? 7000 : 3800));
+  toastF = requestAnimationFrame(() => t.classList.add('show')); toastT = setTimeout(hide, ms || (act ? 7000 : 3800));
 }
 const dlg = $('#sheet'); let onShut = null;
 const sheetOpen = () => dlg.open;
@@ -338,7 +344,7 @@ const saveNote = (sid, v) => { v = Core.str(v, 140); if ((db.notes[sid] || '') !
 const noteField = sid => el('input', { className: 'field', maxLength: 140, placeholder: 'What did you work on?', value: db.notes[sid] || '', 'aria-label': 'Session note', enterKeyHint: 'done', on: { keydown(e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); saveNote(sid, this.value); } } } });
 function noteSheet(sid) { const f = noteField(sid); sheet('Session note', [f, btn('Save', closeSheet, 'pri')], () => saveNote(sid, f.value)); }
 function finishSheet({ sid, ms, away, grew, watch }) {
-  const f = noteField(sid), d = allDays(Date.now()), k = Core.dayKey(Date.now()), t = dayT(d, k), s = Core.streak(d, k);
+  const f = noteField(sid), d = allDays(Date.now()), k = Core.dayKey(Date.now()), t = dayT(d, k), s = streakOf(d, k);
   const seg = db.sessions.find(x => x.sid === sid), goal = st.goal * MIN;
   sheet(away ? 'Finished while you were away.' : watch ? 'Nice work.' : 'Focus done.', [
     el('p', {}, `${Core.dur(ms)}${seg && seg.sub ? ' of ' + subName(seg.sub) : ''}. ${Core.dur(t)} today${goal ? (t >= goal ? ', goal reached' : ` of ${Core.dur(goal)}`) : ''}.`),
@@ -414,7 +420,7 @@ function statsPage() {
         el('button', { className: 'btn', style: 'width:100%;margin-top:14px', onclick: shareSheet }, 'Share this week')),
       el('button', { className: 'g card row o4', onclick: examSheet }, el('span', { style: 'min-width:0' }, el('h3', {}, 'Exam countdown'), el('b', { style: 'font-size:18px;overflow-wrap:anywhere' }, exam ? exam.name : 'Add your exam')), exam ? el('b', { style: 'font-size:25px;letter-spacing:-.03em;white-space:nowrap' }, xn ? xn + (xn === 1 ? ' day' : ' days') : 'Today') : '')),
     el('div', { className: 'duo' },
-      el('section', { className: 'g card big3 o1' }, el('div', {}, el('h3', {}, 'Today'), el('strong', {}, Core.dur(dayT(d, today))), goal ? el('span', { className: 'sub' }, 'of ' + Core.dur(goal)) : ''), el('div', {}, el('h3', {}, 'Streak'), el('strong', {}, Core.streak(d, today) + ' d'), el('span', { className: 'sub' }, 'best ' + Core.bestStreak(d) + ' d')), el('div', {}, el('h3', {}, 'All time'), el('strong', {}, Core.dur(Object.values(d).reduce((a, x) => a + x.t, 0))), el('span', { className: 'sub' }, past + (past === 1 ? ' day' : ' days')))),
+      el('section', { className: 'g card big3 o1' }, el('div', {}, el('h3', {}, 'Today'), el('strong', {}, Core.dur(dayT(d, today))), goal ? el('span', { className: 'sub' }, 'of ' + Core.dur(goal)) : ''), el('div', {}, el('h3', {}, 'Streak'), el('strong', {}, streakOf(d, today) + ' d'), el('span', { className: 'sub' }, 'best ' + Core.bestStreak(d, offDays()) + ' d')), el('div', {}, el('h3', {}, 'All time'), el('strong', {}, Core.dur(Object.values(d).reduce((a, x) => a + x.t, 0))), el('span', { className: 'sub' }, past + (past === 1 ? ' day' : ' days')))),
       el('section', { className: 'g card o3' }, el('div', { className: 'row' }, el('h3', {}, 'By subject'), el('b', {}, Core.dur(sum))), el('div', { className: 'chips' }, [['week', wkOff ? 'That week' : 'Week'], ['month', 'Month'], ['all', 'All time']].map(([v, n]) => el('button', { className: 'chip', 'aria-pressed': range === v, onclick() { range = v; statsPage(); } }, n))),
         el('div', { className: 'subs' }, subs.length ? subs.map(([id, ms]) => el('div', {}, el('div', { className: 'row' }, el('span', { className: 'name' }, subName(id)), el('b', {}, Core.dur(ms))), el('div', { className: 'line' }, el('i', { style: `width:${ms / top * 100}%;background:${subColor(id)}` })))) : el('p', { className: 'sub' }, 'Nothing here yet.')))),
     el('section', { className: 'g card wide o5' }, el('h3', {}, sel ? 'Sessions that day' : 'Sessions'), el('div', { className: 'list' }, all.length ? all.slice(0, showN).map(g => el('button', { onclick: () => editSession(g) }, el('div', { className: 'row' }, el('span', { className: 'name' }, el('i', { className: 'dot', style: 'background:' + subColor(g.sub) }), el('span', { className: 'name', style: 'display:block' }, subName(g.sub))), el('b', {}, Core.dur(g.ms))), el('div', { className: 'sub' }, `${niceDay(Core.dayKey(g.s))}, ${hm(g.s)} – ${hm(g.e)}`), db.notes[g.sid] && el('div', { style: 'overflow-wrap:anywhere' }, db.notes[g.sid]))) : el('p', { className: 'sub' }, 'Your finished sessions show up here.')), all.length > showN && el('button', { className: 'btn', style: 'width:100%', onclick() { showN += 30; statsPage(); } }, 'Show more'))
@@ -437,7 +443,7 @@ function editSession(g) {
 function shareSheet() {
   const d = allDays(Date.now()), today = Core.dayKey(Date.now()), keys = Core.weekKeys(today, st.week, wkOff), by = {}; let withSubs = true, cv;
   for (const k of keys) if (d[k]) for (const s in d[k].by) by[s] = (by[s] || 0) + d[k].by[s];
-  const n = Core.streak(d, today), img = el('img', { className: 'share', alt: 'Weekly share card' });
+  const n = streakOf(d, today), img = el('img', { className: 'share', alt: 'Weekly share card' });
   const make = async () => {
     try { await Promise.all([500, 600, 700].map(w => document.fonts.load(w + ' 40px Inter'))); } catch (e) {}
     cv = ShareCard({ range: `${niceDay(keys[0])} – ${niceDay(keys[6], true)}`, total: Core.dur(keys.reduce((a, k) => a + dayT(d, k), 0)), streak: n + (n === 1 ? ' day' : ' days'), best: Core.dur(Math.max(...keys.map(k => dayT(d, k)))), bars: keys.map(k => ({ l: DN[Core.keyDate(k).getDay()][0], ms: dayT(d, k) })), subs: withSubs ? Object.entries(by).sort((a, b) => b[1] - a[1]).map(([id, ms]) => ({ name: subName(id), color: subColor(id), t: Core.dur(ms) })) : [] });
@@ -516,7 +522,7 @@ function seedRow() {
 /* These looks are small downloads, fetched the first time they are chosen. The last choice wins if two are tapped quickly. */
 let lookAsk = 0;
 async function wearLook(id) {
-  const n = ++lookAsk, first = !Look.have(id); if (first) toast(`Downloading ${Look.NAMES[id]}…`);
+  const n = ++lookAsk, first = !Look.near(id); if (first) toast(`Downloading ${Look.NAMES[id]}…`);
   try { await Look.ready(id); } catch (e) { if (n === lookAsk) { toast(e.message); relook({}); } return; }
   if (n !== lookAsk) return; relook({ ui: id }); if (first) toast(`${Look.NAMES[id]} is on. It works offline too.`);
 }
@@ -525,8 +531,8 @@ function settingsSheet() {
   const H = t => el('h3', { style: 'margin-top:8px' }, t), imp = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange() { if (this.files[0]) importData(this.files[0]); this.value = ''; } });
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
   sheet('Settings', [apkLink(), releases(), install, H('Look'), el('div', { className: 'box', id: 'look' },
-      setRow('Theme', LOOKS[Look.have(Look.get().ui) ? Look.get().ui : 'glass'] || 'More looks to download', choice(Object.fromEntries(Object.entries(Look.NAMES).map(([k, n]) => [k, Look.have(k) ? n : `${n} (${Look.size(k)})`])), Look.have(Look.get().ui) ? Look.get().ui : 'glass', wearLook, 'Theme')),
-      Look.dual() && setRow('Dark mode', '', choice({ off: 'Off', on: 'On', auto: ios || /Android/i.test(navigator.userAgent) ? 'Same as phone' : 'Same as device' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode')), Look.name().startsWith('material') && seedRow()),
+      setRow('Theme', LOOKS[Look.have(Look.get().ui) ? Look.get().ui : 'glass'] || (Look.near('aero') && Look.near('luna') ? '' : 'More looks to download'), choice(Object.fromEntries(Object.entries(Look.NAMES).map(([k, n]) => [k, Look.near(k) ? n : `${n} (${Look.size(k)})`])), Look.have(Look.get().ui) ? Look.get().ui : 'glass', wearLook, 'Theme')),
+      Look.dual() && setRow('Dark mode', '', choice({ auto: 'System default', off: 'Off', on: 'On' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode')), Look.name().startsWith('material') && seedRow()),
     H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
@@ -534,17 +540,19 @@ function settingsSheet() {
     canBuzz() && el('div', { className: 'box' }, hapticSwitch()),
     Bell.row(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
     H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen when black', 'Hides the status bar, where the browser allows it', st.full, v => put1('full', v)) : null),
-    H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
-    H('Sync'), Sync.section(),
+    H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')),
+      setRow('Day off', 'Skip it, keep your streak', choice({ ...DN, '-1': 'None' }, String(offDays().slice(-1)[0][1]), v => Cards.setRest(+v), 'Day off')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
+    H('Sync'), Sync.section(), Friends.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
     H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'Version ' + NEWS.id))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG, Roboto, Selawik, Arimo, Patrick Hand and Jersey 10, under the SIL Open Font License, and DejaVu Sans. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
   ]);
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '2.0.0', seen: '2.0.0 cards', list: [
+const NEWS = { id: '2.0.0', seen: '2.0.0 final', list: [
   ['Clock tab', 'The Timer tab is now Clock, with new cards for a calendar, reminders, to-dos, notes and alarms.'],
-  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. A switch below the cards locks them in place. Your layout and your cards sync through your own Google Drive.'],
+  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. A switch below the cards locks them in place. On a phone, hold a card’s name and drag it up or down. Your layout and your cards sync through your own Google Drive.'],
+  ['Notes', 'Notes are tiles now, with **bold**, *italic*, _underline_ and ==highlight==. Start a line with * or 1. for a list. Hold a tile to move it, or drag it with a mouse.'],
   ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
   ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
   ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
@@ -556,7 +564,8 @@ const NEWS = { id: '2.0.0', seen: '2.0.0 cards', list: [
   ['3310 theme', 'A green screen with chunky pixels. The progress bar is a snake.'],
   ['Terminal theme', 'Green text on black. The smallest theme of all.'],
   ['Holo theme', 'The old Android look, with everything still in it.'],
-  ['Dark mode', 'For Glass, Aero, Metro, Material You, Flat and System 1. It can follow your device.'],
+  ['Dark mode', 'For Glass, Aero, Metro, Material You, Flat and System 1. It follows your device unless you turn it on or off.'],
+  ['Day off', 'One day a week can go without studying and your streak stays. It’s Friday until you pick another day in Settings. Weeks now start on Sunday.'],
   ['Nine new clocks', 'Glass, Aero, Player, Counter, Flip, Wheel, Outline, Brick and ASCII. Most themes now start with a clock of their own, and any clock works in any theme.'],
   ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
 ] };
@@ -585,7 +594,7 @@ async function importData(f) {
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'off' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'auto' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
@@ -650,7 +659,7 @@ $('#subject').onclick = () => {
   if (!Look.retro() || onTv) return subjectSheet();
   const live = db.subjects.filter(s => !s.gone); menu($('#subject'), [['', 'No subject'], ...live.map(s => [s.id, s.name]), [1, live.length ? 'Edit subjects…' : 'Add subjects…']], tm.sub, v => v === 1 ? subjectSheet() : setSubject(v));
 };
-$('#spin').onclick = () => menu($('#spin'), [['pomo', 'Timer'], ['watch', 'Stopwatch']], tm.mode, setMode);
+$('#spin').onclick = () => onTv ? setMode(tm.mode === 'watch' ? 'pomo' : 'watch') : menu($('#spin'), [['pomo', 'Timer'], ['watch', 'Stopwatch']], tm.mode, setMode);
 $('#clockBtn').onclick = () => { if (tm.mode === 'pomo') lengthSheet(); };
 $('#settings').onclick = settingsSheet; $('#exam').onclick = examSheet;
 for (const s of ['#today', '#streak', '#week']) $(s).onclick = () => go('stats');

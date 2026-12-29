@@ -32,6 +32,10 @@ await E(A,T+`d.todo.push({id:'t1',text:'from A',c:n,u:n});d.pad.push({id:'p1',te
 await sync(A);await sync(B);await sync(A);a.equal(await C(A),await C(B));let c=JSON.parse(await C(A));a.deepEqual([c.todo.length,c.pad[0].text,c.alarm.length,c.deck.l.todo[0]+c.deck.lock],[2,'one\ntwo',1,5]);a.equal(drive.size,2);
 await E(A,`d.todo=d.todo.filter(x=>x.id!='t1');d.gone.t1=Date.now()`);await E(B,`const x=d.pad[0];x.text='newer';x.u=Date.now()`);await sync(B);await sync(A);await sync(B);c=JSON.parse(await C(B));a.deepEqual([c.todo.map(x=>x.id),c.pad[0].text],[['t2'],'newer']);a.equal(await C(A),await C(B));
 const main=[...drive].find(([k])=>names.get(k)=='mid-focus.v1.json');a(!/todo|newer/.test(main[1]),'history file unchanged');a.equal((await D(A)).s.length,1);
+// nicknames and the day off travel with the cards
+await A.evaluate(()=>{Cards.setNick('f1','Bobby');Cards.setRest(6)});await sync(A);await sync(B);a.deepEqual(await B.evaluate(()=>[Cards.nick('f1'),offDays().at(-1)[1]]),['Bobby',6]);await B.evaluate(()=>Cards.setNick('f1',''));await sync(B);await sync(A);a.equal(await A.evaluate(()=>Cards.nick('f1')),'');
+// Meh Focus changes a setting: its Monday is an old default and doesn't come back, the setting does; then all is quiet
+{const k=[...drive.keys()].find(k=>names.get(k)=='mid-focus.v1.json'),o=JSON.parse(drive.get(k));o.settings={...o.settings,dv:3,week:1,goal:300};o.setAt=Date.now();drive.set(k,JSON.stringify(o));await sync(A);await sync(B);for(const p of [A,B])a.deepEqual(await p.evaluate(()=>[st.week,st.goal]),[0,300]);}
 let w=writes;await sync(A);await sync(B);a.equal(writes,w,'quiet when nothing changed');
 // an automatic change on a copy that was closed doesn't beat an edit made since
 await E(A,`const x=d.alarm[0];x.name='edited';x.u=Date.now()`);await sync(A);await E(B,`const x=d.alarm[0];x.on=false;x.u++`);await sync(B);a.equal(JSON.parse(await C(B)).alarm[0].name,'edited');a.equal(JSON.parse(await C(B)).alarm[0].on,true);}

@@ -65,13 +65,17 @@ const Cards = (() => {
   /* Asked the first time something is set to ring, so a tab in the background can show it. */
   const askNotify = () => { unlockAudio(); askPersist(); if ('Notification' in window && Notification.permission === 'default' && typeof Native === 'undefined') try { Notification.requestPermission().catch(() => {}); } catch (e) {} };
 
-  const api = { read, take(d) { put(d); fresh(); }, edit, upcoming, ringer, check, flush() {}, reload() { data = read(); fresh(); },
+  const api = { read, take(d) { const r = Core.canon(data.rest); put(d); fresh(); if (Core.canon(d.rest) !== r) sync(); }, edit,
+    rest: () => data.rest.v, setRest(w) { edit(d => { d.rest = { u: Date.now(), v: Core.setRest(d.rest.v, w, Core.dayKey(Date.now())) }; }); sync(); },
+    nick: id => (data.nick.find(x => x.id === id) || {}).text || '',
+    setNick(id, v) { v = Core.str(v, 30); if (v === api.nick(id)) return; edit(d => { const x = d.nick.find(x => x.id === id); if (!v) { d.nick = d.nick.filter(x => x.id !== id); bury(d, id); } else if (x) stamp(x).text = v; else d.nick.push(unbury(d, { id, text: v, c: Date.now() })); }); },
+    upcoming, ringer, check, flush() {}, reload() { data = read(); fresh(); },
     /* From a backup: what is newer on the device stays, what was deleted comes back. */
-    add(o) { const now = Date.now(), c = Core.cleanCards(o, now), was = Core.canon(read()); edit(d => { for (const k of ['todo', 'rem', 'pad', 'alarm']) for (const x of c[k]) if (d.gone[x.id]) unbury(d, x); Object.assign(d, Core.mergeCards(d, Object.assign(c, { gone: {} }), now)); }); return Core.canon(read()) !== was; } };
+    add(o) { const now = Date.now(), c = Core.cleanCards(o, now), was = Core.canon(read()); edit(d => { for (const k of ['todo', 'rem', 'pad', 'alarm', 'nick']) for (const x of c[k]) if (d.gone[x.id]) unbury(d, x); Object.assign(d, Core.mergeCards(d, Object.assign(c, { gone: {} }), now)); }); return Core.canon(read()) !== was; } };
   if (onTv) return api;
 
   /* ---------- the cards ---------- */
-  const P = $('#p-timer'), PLUS = '<path d="M12 5v14M5 12h14"/>', BIN = '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>';
+  const P = $('#p-timer'), PLUS = '<path d="M12 5v14M5 12h14"/>';
   const mini = (label, d, fn) => el('button', { className: 'mini', 'aria-label': label, onclick: fn }, svg(d));
   const card = (name, tools, ...kids) => el('section', { className: 'g card tool' }, el('div', { className: 'row' }, el('h3', {}, name), el('span', { className: 'tools' }, tools)), ...kids);
   const today = () => Core.dayKey(Date.now()), dayName = k => { const n = Core.daysBetween(today(), k); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : `${DN[Core.keyDate(k).getDay()].slice(0, 3)}, ${niceDay(k)}`; };
@@ -119,24 +123,76 @@ const Cards = (() => {
     sheet(a ? 'Alarm' : 'New alarm', [t, el('div', { className: 'chips wk', style: 'margin:0' }, wdays().map(i => el('button', { className: 'chip', 'aria-pressed': !!(days >> i & 1), 'aria-label': DN[i], onclick() { days ^= 1 << i; this.setAttribute('aria-pressed', !!(days >> i & 1)); } }, DN[i][0]))), el('p', { className: 'sub' }, 'Pick days to repeat it, or none to ring once.'), n, openNote(), el('div', { className: 'btns' }, a && btn('Delete', () => { closeSheet(); drop('alarm', [a.id], 'Alarm deleted.'); }, 'bad'), btn('Save', save, 'pri'))]);
   }
 
-  /* notes: pages of plain text, written straight on the card */
-  let padId = '', padT = 0; const pads = () => data.pad, padNo = el('span', { className: 'no' });
-  const area = el('textarea', { className: 'pad', placeholder: 'Write anything…', 'aria-label': 'Note', maxLength: 20000, oninput() { clearTimeout(padT); padT = setTimeout(flush, 700); }, onblur: () => flush() });
+  /* notes: tiles that can be dragged to another place, new ones come first. A note is written in a sheet, see notes.js. */
+  const padList = el('div', { className: 'items tiles' }); let open = null, padW = 0;
+  const pads = () => Core.tiles(data);
   function flush() {
-    clearTimeout(padT); const v = area.value, x = pads().find(p => p.id === padId); if (x ? x.text === v : !v.trim()) return;
-    if (x) change('pad', x.id, { text: v }); else { const n = make({ text: v }); padId = n.id; edit(d => d.pad.push(n)); }
+    if (!open) return; clearTimeout(open.t); const v = open.ed.value(), x = data.pad.find(p => p.id === open.id); if (v === open.was) return;
+    /* an empty note is kept only until its sheet closes */
+    if (x) change('pad', x.id, { text: v }); else if (v.trim()) { const n = make({ text: v }); open.id = n.id; edit(d => d.pad.push(n)); } open.was = v;
   }
   api.flush = flush;
-  function turn(by) { flush(); const l = pads(), i = Math.max(0, l.findIndex(p => p.id === padId)) + by; if (l[i]) { padId = l[i].id; area.value = l[i].text; draw(); } }
-  const prev = mini('Page before', IC.left, () => turn(-1)), next = mini('Next page', IC.right, () => turn(1)), bin = mini('Delete this page', BIN, () => { flush(); if (!padId) return; const l = pads(), i = l.findIndex(p => p.id === padId), id = padId; padId = (l[i + 1] || l[i - 1] || { id: '' }).id; area.value = ''; drop('pad', [id], 'Page deleted.'); });
-  const more = mini('New page', PLUS, () => { flush(); const x = pads().find(p => p.id === padId); if (!x || !x.text.trim()) return area.focus(); const n = make({ text: '' }); padId = n.id; area.value = ''; edit(d => d.pad.push(n)); area.focus(); });
-  function notes() {
-    const l = pads(); let i = l.findIndex(p => p.id === padId);
-    /* what is being typed right now stays, whatever a sync brings */
-    if (i < 0 && l.length && !(document.activeElement === area && area.value)) { padId = l[0].id; i = 0; } else if (i < 0) padId = '';
-    const x = l[i]; if (document.activeElement !== area) { const v = x ? x.text : ''; if (area.value !== v) area.value = v; }
-    put_(padNo, l.length > 1 ? `${i + 1}/${l.length}` : ''); prev.hidden = next.hidden = l.length < 2; prev.disabled = i <= 0; next.disabled = i >= l.length - 1; bin.hidden = !x;
+  function noteSheet(x) {
+    const ed = Notes.editor(x ? x.text : '', () => { clearTimeout(o.t); o.t = setTimeout(flush, 700); }), o = { id: x ? x.id : '', was: x ? x.text : '', ed, t: 0 }; let dead = false;
+    const vv = window.visualViewport, sit = () => { const up = vv && coarse ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; dlg.classList.toggle('up', up > 80); dlg.style.setProperty('--up', up + 'px'); dlg.style.setProperty('--vh', (vv && up > 80 ? vv.height : innerHeight) + 'px'); };
+    sheet('Note', [ed.bar, ed.box, el('div', { className: 'btns' }, btn('Delete', () => { flush(); dead = true; const id = o.id; closeSheet(); if (id) drop('pad', [id], 'Note deleted.'); }, 'bad'), btn('Done', closeSheet, 'pri'))], () => {
+      if (!dead) flush(); clearTimeout(o.t); ed.done(); open = null; dlg.classList.remove('up'); if (vv) vv.removeEventListener('resize', sit); if (dead) return;
+      const e = data.pad.find(p => p.id === o.id); if (e && !e.text.trim()) edit(d => { d.pad = d.pad.filter(p => p.id !== e.id || bury(d, p.id)); });
+    });
+    open = o; sit(); if (vv) vv.addEventListener('resize', sit); if (!x || !coarse) ed.focus();
   }
+  /* For the widgets: shows a card ("notes", "todo", "reminders", "alarm", "calendar"). For notes, id opens that note and no id a new one. */
+  api.open = (k, id) => { leaveBlack(); if (sheetOpen()) closeSheet(); if (page !== 'timer') go('timer'); if (!slot[k]) return; slot[k].scrollIntoView({ block: 'center' }); if (k === 'notes') { const x = data.pad.find(p => p.id === id); if (x || !id) noteSheet(x); } };
+  /* a long press must not open a menu, whatever the device says about having a mouse */
+  let finger = false; addEventListener('pointerdown', e => { finger = e.pointerType !== 'mouse'; }, true);
+  let cols = [], lifted = false; const tileOf = new Map();
+  /* like bricks: every tile goes under the shortest column */
+  function lay(ids) {
+    const high = cols.map(() => 0), at = cols.map(() => 0);
+    for (const id of ids) { const t = tileOf.get(id), i = high.indexOf(Math.min(...high)), c = cols[i], now = c.children[at[i]++]; if (now !== t) c.insertBefore(t, now || null); if (padW && !t.high) t.high = t.offsetHeight; high[i] += (t.high || 40) + 8; }
+  }
+  function notes(again) {
+    if (lifted) return; const l = pads(), n = Math.max(1, Math.floor((padList.clientWidth + 8) / 150)), key = Core.canon([n, l.map(x => [x.id, x.text])]); if (!again && padList.dataset.k === key) return; padList.dataset.k = key; const top = padList.scrollTop;
+    tileOf.clear(); if (!l.length) return padList.replaceChildren(none('Nothing written yet.'));
+    cols = Array.from({ length: Math.min(n, Math.max(2, l.length)) }, () => el('div', { className: 'tcol' })); padList.replaceChildren(...cols);
+    for (const x of l) tileOf.set(x.id, el('button', { className: 'tile', 'data-id': x.id, onclick: () => noteSheet(data.pad.find(p => p.id === x.id) || x) }, Notes.show(x.text)));
+    lay(l.map(x => x.id)); for (const t of tileOf.values()) t.classList.toggle('cut', t.scrollHeight > t.clientHeight + 2); padList.scrollTop = top;
+  }
+  new ResizeObserver(() => { const w = padList.clientWidth; if (w !== padW) { padW = w; notes(true); } }).observe(padList);
+
+  /* giving a tile another place: hold it on a touch screen, or just drag it with a mouse */
+  padList.addEventListener('pointerdown', e => {
+    const s = e.target.closest('.tile'); if (!s || lifted || e.button || !e.isPrimary || tileOf.size < 2) return;
+    const mouse = e.pointerType === 'mouse', id = s.dataset.id, x = e.clientX, y = e.clientY, start = pads().map(p => p.id); let l = start, last = e, raf = 0, t = 0, gx = 0, gy = 0, spot = null;
+    const at = () => { const b = padList.getBoundingClientRect(); return [last.clientX - b.left + padList.scrollLeft, last.clientY - b.top + padList.scrollTop]; };
+    const inside = (q, px, py, m) => px >= q.offsetLeft - m && px <= q.offsetLeft + q.offsetWidth + m && py >= q.offsetTop - m && py <= q.offsetTop + q.offsetHeight + m;
+    const step = () => {
+      const [px, py] = at();
+      /* after a change the pointer has to move on a little, or tiles of different sizes would keep trading places */
+      if (!spot || Math.hypot(px - spot[0], py - spot[1]) > 12) {
+        let to = null; if (!inside(s, px, py, 0)) { for (const q of tileOf.values()) if (q !== s && inside(q, px, py, 4)) to = q;
+          if (!to) { const c = cols.find(c => px >= c.offsetLeft - 4 && px <= c.offsetLeft + c.offsetWidth + 4), q = c && c.lastElementChild; if (c && !q) to = tileOf.get(l[l.length - 1]); else if (q && py > q.offsetTop + q.offsetHeight) to = q; } }
+        if (to && to !== s) {
+          const old = new Map([...tileOf.values()].map(q => [q, [q.offsetLeft, q.offsetTop]])), j = l.indexOf(to.dataset.id), m = l.filter(k => k !== id); m.splice(j, 0, id); l = m; spot = [px, py]; lay(l); buzz('tick');
+          for (const [q, [a, b]] of old) { const dx = a - q.offsetLeft, dy = b - q.offsetTop; if (q !== s && (dx || dy) && !calm.matches) q.animate({ transform: [`translate(${dx}px,${dy}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); }
+        }
+      }
+      s.style.transform = `translate(${px - gx - s.offsetLeft}px,${py - gy - s.offsetTop}px)`;
+    };
+    const roll = () => { const b = padList.getBoundingClientRect(), v = last.clientY < b.top + 44 ? last.clientY - b.top - 44 : last.clientY > b.bottom - 44 ? last.clientY - b.bottom + 44 : 0; if (v) { const was = padList.scrollTop; padList.scrollTop += Math.max(-9, Math.min(9, v / 5)); if (padList.scrollTop !== was) step(); } raf = requestAnimationFrame(roll); };
+    const lift = () => { if (!s.isConnected) return stop(false); lifted = true; const b = padList.getBoundingClientRect(); gx = x - b.left + padList.scrollLeft - s.offsetLeft; gy = y - b.top + padList.scrollTop - s.offsetTop; s.classList.add('up'); document.documentElement.classList.add('held-any'); getSelection().removeAllRanges(); buzz('on'); raf = requestAnimationFrame(roll); step(); };
+    const go = ev => { if (ev.pointerId !== e.pointerId) return; last = ev; if (lifted) return step(); if (Math.hypot(ev.clientX - x, ev.clientY - y) > (mouse ? 5 : 9)) mouse ? lift() : stop(false); };
+    const stop = ok => {
+      clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('pointermove', go); removeEventListener('pointerup', up); removeEventListener('pointercancel', no); removeEventListener('keydown', esc, true); if (!lifted) return;
+      const eat = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
+      const [px, py] = at(); if (!ok) lay(l = start); const dx = px - gx - s.offsetLeft, dy = py - gy - s.offsetTop; s.style.transform = ''; s.classList.remove('up'); document.documentElement.classList.remove('held-any'); lifted = false;
+      if (!calm.matches) s.animate({ transform: [`translate(${dx}px,${dy}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' });
+      if (l.join() !== start.join()) { padList.dataset.k = Core.canon([Math.max(1, Math.floor((padList.clientWidth + 8) / 150)), l.map(k => { const p = data.pad.find(p => p.id === k) || {}; return [p.id, p.text]; })]); edit(d => { d.tiles = { u: Date.now(), l }; }); } else notes();
+    };
+    const up = ev => { if (ev.pointerId === e.pointerId) stop(true); }, no = ev => { if (ev.pointerId === e.pointerId) stop(false); }, esc = ev => { if (lifted && ev.key === 'Escape') { ev.stopPropagation(); stop(false); } };
+    addEventListener('pointermove', go); addEventListener('pointerup', up); addEventListener('pointercancel', no); addEventListener('keydown', esc, true); if (!mouse) t = setTimeout(lift, 350);
+  });
+  padList.addEventListener('touchmove', e => { if (lifted && e.cancelable) e.preventDefault(); }, { passive: false }); padList.addEventListener('contextmenu', e => { if (finger && e.target.closest('.tile')) e.preventDefault(); });
   const put_ = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 
   /* calendar */
@@ -160,7 +216,7 @@ const Cards = (() => {
     calendar: card('Calendar', [calName, mini('Before', IC.left, move(-1)), mini('After', IC.right, move(1))], calBody),
     reminders: card('Reminders', mini('New reminder', PLUS, () => remSheet()), remList),
     todo: card('To-do', clear, todoList, todoIn),
-    notes: card('Notes', [padNo, prev, next, bin, more], area),
+    notes: card('Notes', mini('New note', PLUS, () => noteSheet()), padList),
     alarm: card('Alarm', mini('New alarm', PLUS, () => alarmSheet()), alarmList)
   };
   const NAMES = { timer: 'Timer', today: 'Today', streak: 'Streak', week: 'This week', calendar: 'Calendar', reminders: 'Reminders', todo: 'To-do', notes: 'Notes', alarm: 'Alarm' };
@@ -168,11 +224,11 @@ const Cards = (() => {
   /* ---------- the board ----------
      Wide screens: 24 columns and rows of 20 px, so a card can go nearly anywhere and still line up with the others. */
   const COLS = 24, ROW = 20, wide = matchMedia('(min-width:860px)'), mouse = matchMedia('(hover:hover) and (pointer:fine)');
-  const HOME = { timer: [0, 0, 9, 23], today: [0, 23, 5, 6], streak: [5, 23, 4, 6], week: [0, 29, 9, 9], calendar: [9, 0, 8, 21], reminders: [9, 21, 8, 17], todo: [17, 0, 7, 16], notes: [17, 16, 7, 12], alarm: [17, 28, 7, 10] };
-  const SMALL = { timer: [250, 0], today: [140, 84], streak: [120, 84], week: [190, 150], calendar: [140, 124], reminders: [190, 150], todo: [190, 170], notes: [190, 140], alarm: [200, 140] };
-  const slot = {}, ghost = el('div', { className: 'ghost', hidden: true }), hint = el('span', { className: 'sub' }, 'Drag a card to move it. Pull an edge or its corner to resize it.'),
-    reset = el('button', { className: 'link', onclick() { const was = data.deck.l; keep({}); toast('The cards are back in place.', 'Undo', () => keep(was)); } }, 'Reset layout'),
-    lockRow = toggle('Lock layout', '', false, v => edit(d => { const { l } = d.deck; d.deck = Object.assign({ u: Date.now(), l }, v ? { lock: 1 } : {}); })), foot = el('div', { className: 'foot g' }, lockRow, hint, reset);
+  const HOME = { timer: [0, 0, 9, 23], today: [0, 23, 5, 6], streak: [5, 23, 4, 6], week: [0, 29, 9, 13], calendar: [9, 0, 8, 21], notes: [9, 21, 8, 21], todo: [17, 0, 7, 16], reminders: [17, 16, 7, 14], alarm: [17, 30, 7, 12] };
+  const SMALL = { timer: [250, 0], today: [140, 84], streak: [120, 84], week: [190, 150], calendar: [140, 124], reminders: [190, 150], todo: [190, 170], notes: [240, 300], alarm: [200, 140] };
+  const slot = {}, ghost = el('div', { className: 'ghost', hidden: true }), hint = el('span', { className: 'sub' }),
+    reset = el('button', { className: 'link', onclick() { const f = free(), was = f ? data.deck.l : data.order.l, set = f ? keep : row; set(f ? {} : []); toast('The cards are back in place.', 'Undo', () => set(was)); } }, 'Reset layout'),
+    lockRow = toggle('Lock layout', '', false, v => edit(d => { const k = free() ? 'deck' : 'order', { l } = d[k]; d[k] = Object.assign({ u: Date.now(), l }, v ? { lock: 1 } : {}); })), foot = el('div', { className: 'foot g' }, lockRow, hint, reset);
   for (const k of Core.CARDS) {
     const grip = e => el('span', { className: 'rs ' + e, 'data-e': e });
     slot[k] = el('div', { className: 'slot s-' + k, 'data-c': k }, node[k], grip('r'), grip('b'), el('button', { className: 'rs c', 'data-e': 'c', 'aria-label': `Move ${NAMES[k]} with the arrow keys, resize it with Shift and the arrow keys`, onkeydown: e => nudge(e, k) }));
@@ -198,12 +254,16 @@ const Cards = (() => {
     if (k === 'calendar') { const m = w < 235 || h < 190 ? 'tiny' : h < 320 ? 'week' : 'month'; if (m !== mode) { if (m === 'week' || mode === 'week') off = 0; mode = m; node.calendar.dataset.m = m; calendar(); } }
   }
   function layout() {
-    P.classList.toggle('free', free()); P.classList.toggle('desk', desk()); P.classList.toggle('can', can()); lockRow.lastChild.checked = !!data.deck.lock; hint.hidden = !!data.deck.lock; reset.hidden = !!data.deck.lock || !Object.keys(data.deck.l).length;
-    if (!free()) { for (const k in slot) slot[k].removeAttribute('style'); hero.style.removeProperty('--grow'); P.style.height = ''; fitted = minKey = ''; if (mode !== 'month') { mode = 'month'; off = 0; calendar(); } node.calendar.dataset.m = mode; return; }
+const f = free(), mine = f ? data.deck : data.order; P.classList.toggle('free', f); P.classList.toggle('desk', desk()); P.classList.toggle('can', can()); P.classList.toggle('sort', !f && !mine.lock);
+    lockRow.lastChild.checked = !!mine.lock; hint.hidden = !!mine.lock; put_(hint, f ? 'Drag a card to move it. Pull an edge or its corner to resize it.' : coarse ? 'Hold a card’s name, then drag the card up or down.' : 'Drag a card by its name to move it up or down.'); reset.hidden = !!mine.lock || (f ? !Object.keys(mine.l).length : inRow().join() === Core.TOOLS.join());
+    if (!f) { if (!held) stand(inRow()); for (const k in slot) slot[k].removeAttribute('style'); hero.style.removeProperty('--grow'); P.style.height = ''; fitted = minKey = ''; if (mode !== 'month') { mode = 'month'; off = 0; calendar(); } node.calendar.dataset.m = mode; return; }
     if (!P.clientWidth || held) return; gap = parseFloat(getComputedStyle(P).columnGap) || 0; cw = (P.clientWidth + gap) / COLS; now = tidy(data.deck.l); for (const k in now) place(k, now[k]); end();
   }
   const end = () => { const h = Math.max(...Object.values(now).map(r => r[1] + r[3])) * ROW; P.style.height = h + 'px'; };
   const keep = l => edit(d => { d.deck = Object.assign({}, d.deck, { u: Date.now(), l }); });
+  /* Phones and narrow windows: one column. The timer, today, streak and the week stay on top, the cards below can change places. */
+  const inRow = () => [...data.order.l, ...Core.TOOLS.filter(k => !data.order.l.includes(k))], row = l => edit(d => { d.order = Object.assign({}, d.order, { u: Date.now(), l }); });
+  function stand(l) { l.forEach((k, i) => { const at = P.children[4 + i]; if (at !== slot[k]) at.before(slot[k]); }); }
   new ResizeObserver(layout).observe(P); mouse.addEventListener('change', layout);
 
   /* moving and resizing with the mouse */
@@ -215,7 +275,7 @@ const Cards = (() => {
     held = { k, on: false }; if (rs) e.preventDefault();
     const step = () => {
       const dx = last.clientX - x, dy = last.clientY + scrollY - y; let r;
-      if (!edge) { s.style.translate = `${dx}px ${dy}px`; r = [Math.max(0, Math.min(COLS - r0[2], Math.round((L + dx) / cw))), Math.max(0, Math.round((T_ + dy) / ROW)), r0[2], r0[3]]; }
+      if (!edge) { s.style.transform = `translate(${dx}px,${dy}px)`; r = [Math.max(0, Math.min(COLS - r0[2], Math.round((L + dx) / cw))), Math.max(0, Math.round((T_ + dy) / ROW)), r0[2], r0[3]]; }
       else {
         const w = edge === 'b' ? W : Math.max(SMALL[k][0], Math.min(W + dx, (COLS - r0[0]) * cw - gap)), c = Math.max(1, Math.min(COLS - r0[0], Math.round((w + gap) / cw))), low = least(k, c), h = Math.max(low[1] * ROW - gap, edge === 'r' ? H : H + dy);
         size(k, w, h); r = [r0[0], r0[1], Math.min(low[0], COLS - r0[0]), Math.max(low[1], Math.round((h + gap) / ROW))];
@@ -235,12 +295,38 @@ const Cards = (() => {
       const on = held.on; held = null; if (!on) return; ghost.hidden = true; P.classList.remove('moving'); document.documentElement.classList.remove('held-any');
       /* the click that follows a drag isn't one */
       const eat = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
-      if (!edge) { const [a, b] = px(ok ? l[k] : r0), dx = L + parseFloat(s.style.translate) - a, dy = T_ + parseFloat(s.style.translate.split(' ')[1] || 0) - b; if (s.animate && !calm.matches) s.animate({ translate: [`${dx}px ${dy}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.style.translate = ''; }
+      if (!edge) { const [a, b] = px(ok ? l[k] : r0), dx = L + last.clientX - x - a, dy = T_ + last.clientY + scrollY - y - b; if (s.animate && !calm.matches) s.animate({ transform: [`translate(${dx}px,${dy}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.style.transform = ''; }
       s.classList.remove('held'); if (ok && Core.canon(l) !== Core.canon(base)) keep(l); else layout();
     };
     const up = ev => { if (ev.pointerId === e.pointerId) stop(true); }, no = ev => { if (ev.pointerId === e.pointerId) stop(false); }, esc = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); stop(false); } };
     addEventListener('pointermove', go); addEventListener('pointerup', up); addEventListener('pointercancel', no); addEventListener('keydown', esc, true);
   });
+  /* changing places in the column: hold a card's name (or just drag it with a mouse) */
+  P.addEventListener('pointerdown', e => {
+    const s = e.target.closest('.slot'), k = s && s.dataset.c, grip = e.target.closest('.tool>.row'); if (!grip || !P.classList.contains('sort') || !Core.TOOLS.includes(k) || e.button || !e.isPrimary || held || e.target.closest('button,a')) return;
+    const mouse = e.pointerType === 'mouse', x = e.clientX, y = e.clientY; let l = inRow(), last = e, raf = 0, grab = 0, sunk = 0, t = 0; const was = l.join();
+    const step = () => {
+      const vis = () => last.clientY + scrollY - grab; for (;;) {
+        const i = l.indexOf(k), top = vis(), n = l[i + 1] && slot[l[i + 1]], b = l[i - 1] && slot[l[i - 1]]; let j = i;
+        if (n && top + s.offsetHeight > n.offsetTop + n.offsetHeight / 2) j = i + 1; else if (b && top < b.offsetTop + b.offsetHeight / 2) j = i - 1; if (j === i) break;
+        const old = l.map(q => slot[q].offsetTop), m = l.slice(); m.splice(i, 1); m.splice(j, 0, k); m.forEach((q, c) => { slot[q].style.order = c + 1; });
+        l.forEach((q, c) => { const d = old[c] - slot[q].offsetTop; if (q !== k && d && !calm.matches) slot[q].animate({ transform: [`translate(0,${d}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); }); l = m; buzz('tick');
+      }
+      s.style.transform = `translate(0,${sunk = vis() - s.offsetTop}px)`;
+    };
+    const roll = () => { const v = last.clientY < 90 ? last.clientY - 90 : last.clientY > innerHeight - 150 ? last.clientY - innerHeight + 150 : 0; if (v) { scrollBy(0, v / 7); step(); } raf = requestAnimationFrame(roll); };
+    const lift = () => { held = { k, on: true }; grab = y + scrollY - s.offsetTop; Core.TOOLS.forEach(q => { slot[q].style.order = l.indexOf(q) + 1; }); foot.style.order = 9; s.classList.add('held'); P.classList.add('moving'); document.documentElement.classList.add('held-any'); getSelection().removeAllRanges(); buzz('on'); raf = requestAnimationFrame(roll); step(); };
+    const go = ev => { if (ev.pointerId !== e.pointerId) return; last = ev; if (held) return step(); if (Math.hypot(ev.clientX - x, ev.clientY - y) > (mouse ? 5 : 9)) mouse ? lift() : stop(false); };
+    const stop = ok => {
+      clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('pointermove', go); removeEventListener('pointerup', up); removeEventListener('pointercancel', no); removeEventListener('keydown', esc, true); if (!held) return;
+      const from = s.offsetTop + sunk; held = null; if (!ok) l = was.split(','); P.classList.remove('moving'); document.documentElement.classList.remove('held-any'); for (const q of Core.TOOLS) slot[q].style.order = ''; foot.style.order = ''; s.style.transform = ''; stand(l);
+      const d = from - s.offsetTop; if (d && !calm.matches) s.animate({ transform: [`translate(0,${d}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.classList.remove('held'); if (l.join() !== was) row(l); else layout();
+    };
+    const up = ev => { if (ev.pointerId === e.pointerId) stop(true); }, no = ev => { if (ev.pointerId === e.pointerId) stop(false); }, esc = ev => { if (held && ev.key === 'Escape') { ev.stopPropagation(); stop(false); } };
+    addEventListener('pointermove', go); addEventListener('pointerup', up); addEventListener('pointercancel', no); addEventListener('keydown', esc, true); if (!mouse) t = setTimeout(lift, 350);
+  });
+  /* only the names listen for this, so scrolling anywhere else never waits for it */
+  for (const k of Core.TOOLS) { const r = node[k].firstElementChild; r.addEventListener('touchmove', e => { if (held && e.cancelable) e.preventDefault(); }, { passive: false }); r.addEventListener('contextmenu', e => { if (P.classList.contains('sort') && finger) e.preventDefault(); }); }
   P.addEventListener('dragstart', e => { if (can()) e.preventDefault(); });
   function nudge(e, k) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !can()) return; e.preventDefault(); const r = now[k].slice();
@@ -251,7 +337,7 @@ const Cards = (() => {
   draw = () => { todos(); rems(); alarms(); notes(); calendar(); layout(); };
   addEventListener('midfocus-sync', () => { calendar(); alarms(); layout(); });
   addEventListener('midfocus-look', layout);
-  addEventListener('storage', e => { if (!e.key || e.key === K + 'cards') { data = read(); draw(); plan(); } });
+  addEventListener('storage', e => { if (!e.key || e.key === K + 'cards') { const r = Core.canon(data.rest); data = read(); draw(); plan(); if (Core.canon(data.rest) !== r) sync(); } });
   addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else check(); });
   if (document.fonts) document.fonts.ready.then(() => { minKey = ''; layout(); });
   check(); return api;
