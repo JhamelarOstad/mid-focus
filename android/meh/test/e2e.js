@@ -35,7 +35,7 @@ const server = http.createServer((q, r) => { let b = []; q.on('data', c => b.pus
 
 (async () => {
   server.listen(8099); sh(`am force-stop ${PKG}`);
-  try { sh('settings put secure immersive_mode_confirmations confirmed'); } catch (e) {}
+  try { sh('settings put secure immersive_mode_confirmations confirmed'); sh('pm disable-user org.chromium.webview_shell'); } catch (e) {}
   const cold = open().match(/TotalTime: (\d+)/); await nap(2500); console.log('cold start ms', cold && cold[1]);
   await test('first screen', async () => { is('first screen', has('Start') && has('Timer') && has('Stats')); shot('timer'); });
   await test('history', async () => { is('seeded', /n=60/.test(await send('seed', '--ei n 60'))); shot('timer-history'); await tap('Stats'); shot('stats'); is('stats list', has('Physics')); sh(`input swipe ${W / 2} ${H * .8 | 0} ${W / 2} ${H * .2 | 0} 500`); await nap(800); shot('stats-sessions'); });
@@ -57,12 +57,12 @@ const server = http.createServer((q, r) => { let b = []; q.on('data', c => b.pus
     is('number shown', has('Pick 42')); is('waits', slot && !has('test@example.com')); slot.done = true; await nap(9000); top(); await tap('Sync now', true); await nap(2500); shot('synced-qr'); is('signed in with another phone', has('test@example.com'));
     await tap('Disconnect'); await tap('Disconnect'); await nap(1500); is('disconnected', has('Connect Google Drive')); files = [{ id: 'f0', text: Core.canon(web) }];
     top(); await tap('Connect Google Drive', true); await nap(6000); shot('browser');
-    const st = sh(`run-as ${PKG} cat shared_prefs/meh.xml`).match(/name="state">([^<]*)/)[1]; sh(`am start -W -a android.intent.action.VIEW -d 'midfocus://signin?code=code-1234567890&state=${st}' ${PKG}`); await nap(5000); await tap('Settings'); top(); await tap('Sync now', true); await nap(3500); shot('synced'); is('synced', has('test@example.com'));
+    const st = sh(`run-as ${PKG} cat shared_prefs/meh.xml`).match(/name="state">([^<]*)/)[1]; sh(`am start -a android.intent.action.VIEW -d 'midfocus://signin?code=code-1234567890&state=${st}' ${PKG}`); await nap(5000); await tap('Settings'); top(); await tap('Sync now', true); await nap(3500); shot('synced'); is('synced', has('test@example.com'));
     const got = JSON.parse(files[0].text), c = Core.clean(got, Date.now()); is('both histories in Drive', files.length === 1 && c.sessions.some(x => x.id === 'web1-0') && c.sessions.some(x => x.id === 'seed5-0') && !c.sessions.some(x => x.id === 'seed3-0'), c.sessions.length);
     is('newer subject name kept', c.subjects.find(x => x.id === 'subPhysics').name === 'পদার্থবিজ্ঞান'); is('the main app’s own settings untouched', got.settings.font === 'led' && got.settings.fx === 'stars' && got.settings.focus === 30, got.settings);
     is('text is what the web app would write', files[0].text === Core.canon(Object.assign({ app: 'midfocus', v: 1 }, (d => { delete d.settings; return d; })(Core.clean(got, Date.now())), { settings: got.settings, setAt: got.setAt })));
     const w = writes; await tap('Sync now'); await nap(3000); is('nothing new, nothing written', writes === w, writes - w); await tap('Timer'); shot('timer-synced'); is('exam from Drive', has('HSC Test in 40 days')); });
   await test('network', async () => { sh(`am broadcast -a meh.debug -n ${PKG}/.Debug --es do net`); await nap(15000); const l = log().split('\n').filter(x => x.includes(' net http')).map(x => x.replace(/.*net /, '')); console.log(l.join('\n')); is('all sites reachable', l.length === 5 && !l.some(x => /app=FAIL/.test(x))); });
   await test('update check', async () => { await tap('Settings'); await tap('Check for updates', true); await nap(500); shot('about'); });
-  const c = crashes(); is('no crash', !c.includes(PKG), c.slice(0, 1500)); fs.writeFileSync(path.join(out, SDK + '-crash.txt'), c); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
+  const c = crashes(); is('no crash', !c.includes(PKG), c.slice(0, 1500)); fs.writeFileSync(path.join(out, SDK + '-crash.txt'), c); console.log(adb('logcat', '-d', '-s', 'MehFocus:W').split('\n').filter(x => /no answer|Exception/.test(x)).slice(0, 12).join('\n')); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
 })();

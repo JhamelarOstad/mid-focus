@@ -44,7 +44,7 @@ final class Net {
             a.code = c.getResponseCode();
             InputStream in = a.code >= 400 ? c.getErrorStream() : c.getInputStream(); a.text = in == null ? "" : read(in, 30 << 20);
             return a;
-        } catch (IOException e) { throw offline(e); }
+        } catch (IOException e) { android.util.Log.w("MehFocus", "no answer from " + url.split("\\?")[0], e); throw offline(e); }
         finally { if (c != null) c.disconnect(); }
     }
     static App.Say offline(IOException e) { return new App.Say(e instanceof javax.net.ssl.SSLException ? "Couldn’t connect safely. Check your phone’s date and time." : "No internet. Your history is safe on this phone."); }
@@ -53,6 +53,8 @@ final class Net {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         if (Build.VERSION.SDK_INT < 29 && c instanceof HttpsURLConnection) ((HttpsURLConnection) c).setSSLSocketFactory(sockets());
         c.setConnectTimeout(20000); c.setReadTimeout(30000); c.setRequestProperty("User-Agent", "meh-focus-app");
+        /* A kept connection may have died while the app waited, and Android can't send a form twice by itself. */
+        c.setRequestProperty("Connection", "close");
         return c;
     }
     static String read(InputStream in, int max) throws IOException {
