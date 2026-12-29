@@ -1,6 +1,6 @@
 /* ============ Classic: grey bevels on teal, the way screens looked around 1995 ============ */
 @font-face{font-family:MFGrotesk;src:local("Arial"),url(mfg-regular.woff2) format("woff2");font-weight:400}
-@font-face{font-family:MFGrotesk;src:local("Arial Bold"),local("Arial-BoldMT"),url(mfg-bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:MFBrick;src:url(mfj-regular.woff2) format("woff2")}
 .classic{--ink:#000;--mute:#333;--page:#008080;--p:#000080;--p2:#000080;--hs:#33B5E5;--focus:#000;--r:0;--edge:#000;--tick:#000;--off:#fff;--on:#fff;--fill:#000080;--track:#808080;--knob:#C0C0C0;--knobline:var(--up);--face:#C0C0C0;
  --up:inset -1px -1px #0A0A0A,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #DFDFDF;
  --in:inset -1px -1px #fff,inset 1px 1px #808080,inset -2px -2px #DFDFDF,inset 2px 2px #0A0A0A;
@@ -57,7 +57,7 @@
 .classic .bars .col{border-bottom:2px solid #000}
 .classic .bars .col i{background:repeating-conic-gradient(#000080 0 25%,#C0C0C0 0 50%) 0 0/4px 4px}
 .classic .bars .now .col i,.classic .bars [aria-pressed=true] .col i{background:#000080}
-.classic .bars .now,.classic .bars [aria-pressed=true]{font-weight:700}
+.classic .bars .now,.classic .bars [aria-pressed=true]{color:#000080}
 .classic .subs .line{height:16px;background:#fff;box-shadow:var(--in);padding:2px}
 .classic :is(.list>*,.set+.set,.pick+.pick,.credit){border-top-color:#A0A0A0}
 
@@ -87,4 +87,10 @@
 .classic .box{background:var(--face);box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #fff,inset -2px -2px #808080}
 .classic .in>h3{margin-bottom:-6px}
 .classic #toast{background:#FFFFE1;color:#000;box-shadow:0 0 0 2px #000,5px 5px 0 rgba(0,0,0,.4)}.classic #toast button{color:#000080;font-weight:700;text-decoration:underline}
-@media(max-width:359px){.classic :is(#reset,#skip){font-size:14px;gap:5px}.classic #play{font-size:17px}.classic #nav button{font-size:13px}}
+@media(max-width:359px){.classic :is(#reset,#skip){gap:4px}}
+/* names and buttons in pixel letters, --px being a whole number of the screen's own dots. Small text stays in a plain font */
+.classic{--fs:calc(var(--px)*18.6667)}.classic body{font-synthesis:none}
+.classic.classic :is(h1,h2,h3,.btn,.chip,.seg button,.subj,.stat small,.stat strong,.big3 strong,.row b,.spin,.menu button,.round,.fonts button,.pm button),.classic.classic #nav button,.classic.classic :is(#play,#reset,#skip),.classic.classic #toast button{font-family:MFBrick,Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:var(--fs);font-weight:400;letter-spacing:0;line-height:1.15}
+.classic.classic .stat strong::after{font:400 14px MFGrotesk,Arial,sans-serif}
+.classic.classic.classic.classic :is(.stat strong,.in h2),.classic.classic #play{font-size:calc(var(--fs)*1.33333)}
+.classic.classic .list b{font-family:MFBrick,Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:var(--fs);font-weight:400}

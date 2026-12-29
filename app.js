@@ -498,7 +498,7 @@ function apkLink() {
 const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
 /* A new look: the open settings are built again where they were, the page behind by the event below. */
 function relook(o) { Look.set(o); if (!dlg.open || dlg.getAttribute('aria-label') !== 'Settings') return; const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
-const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels on teal', skeuo: 'Leather, paper, wood and a kitchen timer', material: 'Every colour from the one you pick', flat: 'iPhone before the glass', bw: 'Black, white and tiny patterns', brick: 'A green screen and chunky pixels', terminal: 'Green text on black, and the lightest', web: 'Stars, Comic Sans and no regrets' };
+const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels on teal', skeuo: 'Leather, paper, wood and a kitchen timer', material: 'Every colour from the one you pick', flat: 'iPhone before the glass', bw: 'Black, white and tiny patterns', brick: 'A green screen and chunky pixels', terminal: 'Green text on black, and the lightest' };
 const SEEDS = { Purple: '#7C3AED', Blue: '#2F6FEB', Teal: '#00858A', Green: '#3D8B37', Yellow: '#B08900', Orange: '#D9622B', Pink: '#D6336C' };
 /* Material You only: the one colour everything else comes from */
 function seedRow() {
@@ -530,12 +530,12 @@ function settingsSheet() {
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
     H('Sync'), Sync.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
-    H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'Version ' + NEWS.id))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG, Roboto, Selawik, Arimo, Patrick Hand, Jersey 10 and Comic Neue, under the SIL Open Font License, and DejaVu Sans. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
+    H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'Version ' + NEWS.id))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG, Roboto, Selawik, Arimo, Patrick Hand and Jersey 10, under the SIL Open Font License, and DejaVu Sans. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
   ]);
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '1.1.0', list: [
+const NEWS = { id: '2.0.0', list: [
   ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
   ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
   ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
@@ -546,9 +546,8 @@ const NEWS = { id: '1.1.0', list: [
   ['System 1 theme', 'Black, white and tiny patterns, like the first home screens with windows.'],
   ['3310 theme', 'A green screen with chunky pixels. The progress bar is a snake.'],
   ['Terminal theme', 'Green text on black. The smallest theme of all.'],
-  ['Web 1.0 theme', 'Tiled stars, ridged tables and a construction sign.'],
   ['Holo theme', 'The old Android look, with everything still in it.'],
-  ['Dark mode', 'For Glass, Aero, Metro, Material You and Flat. It can follow your device.'],
+  ['Dark mode', 'For Glass, Aero, Metro, Material You, Flat and System 1. It can follow your device.'],
   ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
 ] };
 let newsDue = false, newsT = 0;

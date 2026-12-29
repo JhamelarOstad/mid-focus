@@ -69,6 +69,7 @@
 .terminal dialog[aria-label=Settings] h2{font-size:23px}
 .terminal #toast{bottom:calc(var(--nav) + 14px + var(--bot));border-radius:14px}
 @media(min-width:860px){.terminal #app{max-width:900px}.terminal .side{margin:0}}
+.terminal .list>*:first-child{border-top:0}
 .terminal{--ink:#4DF08A;--mute:#2FB566;--page:#000;--p:#4DF08A;--p2:#8CFFB5;--dimline:#1C6B3C;--hs:#33B5E5;--focus:#8CFFB5;--r:0;--edge:var(--ink);--off:none;--on:none;--tick:var(--ink);--fill:var(--ink);--track:#14502C;--knob:var(--ink);--knobline:0 0 0 3px #000;color-scheme:dark}
 .terminal body,.terminal :is(button,input){font-family:ui-monospace,"Cascadia Mono","Roboto Mono",Menlo,"DejaVu Sans Mono","Droid Sans Mono",monospace,"Noto Sans Bengali"}
 .terminal body{font-size:14px}
