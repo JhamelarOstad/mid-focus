@@ -143,7 +143,7 @@
      nick: what the person calls a friend; its id comes from the server. rest: the weekly day off (see isRest). These two are here because Meh Focus writes the history file back without what it doesn't know. */
   const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
   const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
-  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, rest: { u: 0, v: [['', 5]] }, order: { u: 0, l: [] } });
+  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, order: { u: 0, l: [] }, rest: { u: 0, v: [['', 5]] } });
   function cleanCards(o, now) {
     const out = noCards(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;
     const each = (k, fn) => { const ids = new Set(); for (const x of Array.isArray(o[k]) ? o[k] : []) { if (!x || !isId(x.id) || ids.has(x.id)) continue; const v = fn(x); if (v) { ids.add(x.id); out[k].push(Object.assign({ id: x.id }, v, { c: at(x.c) ? x.c : 1, u: at(x.u) ? x.u : 1 })); } } };
@@ -162,7 +162,7 @@
     const out = noCards(), old = now - 400 * 864e5;
     for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) out.gone[k] = Math.max(out.gone[k] || 0, o.gone[k]);
     for (const k of LISTS) out[k] = newest(a[k], b[k], out.gone).sort((x, y) => x.c - y.c || (x.id < y.id ? -1 : 1));
-    for (const k of ['deck', 'rest', 'order']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
+    for (const k of ['deck', 'order', 'rest']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
   }
   /* ---- notes ----
      A note is plain text with a few marks in it: **bold**, *italic*, _underline_, ==highlight==, ~~crossed out~~.
