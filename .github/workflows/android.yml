@@ -3,7 +3,7 @@ name: Android
 on:
   push:
     paths: ['android/**', '!android/app/src/tv/**', '.github/workflows/android.yml']
-    branches-ignore: ['android-build', 'widgets', 'widgets-build']
+    branches-ignore: ['android-build']
   workflow_dispatch:
 concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
 permissions:
