@@ -10,7 +10,7 @@ android {
         applicationId 'io.github.jhamelarostad.mehfocus'
         minSdk 23
         targetSdk 30 /* Android 11, the newest one it is made for */
-        versionName findProperty('appVersion') ?: '1.0.0'
+        versionName findProperty('appVersion') ?: '1.0.1'
         versionCode versionName.split('\\.').inject(0) { a, n -> a * 100 + (n as int) }
     }
     /* Release APKs leave here unsigned and are signed by hand. Shrinking matters here: old phones have little storage. */

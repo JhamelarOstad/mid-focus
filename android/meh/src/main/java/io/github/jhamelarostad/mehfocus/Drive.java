@@ -47,21 +47,25 @@ final class Drive {
     /* ---------- signing in ---------- */
     private static String b64(byte[] b) { return Base64.encodeToString(b, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP); }
 
-    static void connect(android.app.Activity a) {
+    /** friends: only to know who the person is, without the Drive permission. */
+    static void connect(android.app.Activity a, boolean friends) {
         try {
-            byte[] r = new byte[32]; new SecureRandom().nextBytes(r); String verifier = b64(r), key = b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(Engine.UTF8)));
+            byte[] r = new byte[32]; new SecureRandom().nextBytes(r); String verifier = b64(r), key = (friends ? "pf." : "p.") + b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(Engine.UTF8)));
             /* saved, because an old phone may close this app while the browser is open */
-            App.prefs().edit().putString("verifier", verifier).putString("state", "p." + key).putLong("asked", Engine.now()).apply();
-            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE + "p." + key)));
-        } catch (ActivityNotFoundException e) { message = "You need a browser to sign in."; paint(); } catch (Exception e) { throw new IllegalStateException(e); }
+            App.prefs().edit().putString("verifier", verifier).putString("state", key).putLong("asked", Engine.now()).apply();
+            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE + key)));
+        } catch (ActivityNotFoundException e) { tell(friends, "You need a browser to sign in."); } catch (Exception e) { throw new IllegalStateException(e); }
     }
+
+    private static void tell(boolean friends, String s) { if (friends) { Friends.message = s; if (Engine.screen != null) Engine.screen.friends(); } else { message = s; paint(); } }
 
     /** The browser came back with midfocus://signin?code=...&state=... */
     static void returned(Uri u) {
         SharedPreferences p = App.prefs(); String state = p.getString("state", ""), verifier = p.getString("verifier", ""), code = u.getQueryParameter("code");
         if (state.isEmpty() || !state.equals(u.getQueryParameter("state"))) return;
-        boolean late = Engine.now() - p.getLong("asked", 0) > 9.5 * Core.MIN; p.edit().remove("state").remove("verifier").apply();
-        if (late || code == null || code.isEmpty()) { message = late ? "The sign-in ran out of time. Try again." : "Google sign-in was cancelled."; paint(); return; }
+        boolean friends = state.startsWith("pf."), late = Engine.now() - p.getLong("asked", 0) > 9.5 * Core.MIN; p.edit().remove("state").remove("verifier").apply();
+        if (late || code == null || code.isEmpty()) { tell(friends, late ? "The sign-in ran out of time. Try again." : "Google sign-in was cancelled."); return; }
+        if (friends) { JSONObject[] r = new JSONObject[1]; App.work(() -> r[0] = server("/app/swap", new JSONObject().put("code", code).put("verifier", verifier)), e -> { if (e == null) Friends.accept(r[0]); else tell(true, e); }); return; }
         begin("Signing in…");
         App.work(() -> accept(server("/app/swap", new JSONObject().put("code", code).put("verifier", verifier))), e -> end(e, "Synced."));
     }
@@ -78,10 +82,10 @@ final class Drive {
     /** Signing in on another device, the same way as the TV app: that one scans a link and picks the number shown here. Old browsers can't open the page. */
     static final class Other { String link; int number; volatile boolean off; }
     interface Ready { void show(Other o); }
-    static void other(Ready ready, App.Done done) {
+    static void other(boolean friends, Ready ready, App.Done done) {
         Other o = new Other(); byte[] b = new byte[32]; new SecureRandom().nextBytes(b); String verifier = b64(b);
         App.work(() -> {
-            o.link = PAGE + "t." + b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(Engine.UTF8)));
+            o.link = PAGE + (friends ? "tf." : "t.") + b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(Engine.UTF8)));
             JSONObject ask = new JSONObject().put("verifier", verifier); o.number = server("/app/start", ask).getInt("n"); App.MAIN.post(() -> ready.show(o));
             long until = Engine.now() + (long) (9.5 * Core.MIN); JSONObject r;
             for (;;) {
@@ -92,8 +96,8 @@ final class Drive {
                 if (r.optBoolean("denied")) throw new App.Say("Google sign-in was cancelled."); break;
             }
             if (o.off) return;
-            JSONObject got = r; App.MAIN.post(() -> { o.off = true; done.done(null); begin("Signing in…"); App.work(() -> accept(got), e -> end(e, "Synced.")); });
-        }, e -> { if (e != null && !o.off) { message = e; done.done(e); paint(); } });
+            JSONObject got = r; App.MAIN.post(() -> { o.off = true; done.done(null); if (friends) { Friends.accept(got); return; } begin("Signing in…"); App.work(() -> accept(got), e -> end(e, "Synced.")); });
+        }, e -> { if (e != null && !o.off) { done.done(e); tell(friends, e); } });
     }
 
     private static JSONObject server(String path, JSONObject body) throws App.Say, JSONException {
@@ -109,6 +113,12 @@ final class Drive {
         String saved = App.prefs().getString("google", ""); if (saved.isEmpty()) throw new Expired();
         try { take(server("/app/renew", new JSONObject().put("refresh_token", saved))); } catch (Expired e) { App.prefs().edit().remove("google").apply(); throw e; }
         return token;
+    }
+
+    /** Google's signed note of who syncs here, or null. On a work thread. */
+    static String identity() throws App.Say, JSONException {
+        String saved = App.prefs().getString("google", ""); if (saved.isEmpty()) return null;
+        try { JSONObject r = server("/app/renew", new JSONObject().put("refresh_token", saved)); String id = r.optString("id_token"); return id.isEmpty() ? null : id; } catch (Expired e) { return null; }
     }
 
     /* ---------- Drive ---------- */

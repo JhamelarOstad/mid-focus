@@ -31,7 +31,7 @@ final class Engine {
     static String lastSub = "";
 
     /** The open screen, if there is one. */
-    interface Screen { void refresh(); void finished(String sid, boolean away); void breakOver(boolean away); void say(String s); }
+    interface Screen { void refresh(); void finished(String sid, boolean away); void breakOver(boolean away); void say(String s); void friends(); }
     static Screen screen;
 
     private Engine() {}
@@ -76,9 +76,10 @@ final class Engine {
             catch (IOException e) { if (o != null) f.failWrite(o); App.MAIN.post(() -> { if (screen != null) screen.say("Couldn’t save. Is your phone’s storage full?"); }); }
         });
         if (mine) Drive.changed();
+        Friends.plan(6000);
     }
     static void erase() {
-        db = new Core.Db(); App.prefs().edit().clear().apply(); lastSub = ""; Set.load(); fresh(false, FOCUS, 0); saveTimer(); saveDb(false); sync();
+        Friends.forget(); db = new Core.Db(); App.prefs().edit().clear().apply(); lastSub = ""; Set.load(); fresh(false, FOCUS, 0); saveTimer(); saveDb(false); sync();
     }
 
     /* ---------- reading the timer ---------- */

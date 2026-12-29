@@ -60,7 +60,7 @@ public class MainActivity extends Activity implements Engine.Screen {
     private static final int SAVE = 1, OPEN = 2, BLUE = 0xFF33B5E5;
     static MainActivity current;
 
-    private final ScrollView[] pages = new ScrollView[3];
+    private final ScrollView[] pages = new ScrollView[4];
     private FrameLayout root;
     private int page;
     private boolean focused;
@@ -90,14 +90,14 @@ public class MainActivity extends Activity implements Engine.Screen {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); current = this;
         root = new FrameLayout(this);
-        View[] made = { timerPage(), statsPage(), settingsPage() };
-        for (int i = 0; i < 3; i++) {
+        View[] made = { timerPage(), statsPage(), settingsPage(), friendsPage() };
+        for (int i = 0; i < 4; i++) {
             ScrollView s = pages[i] = new ScrollView(this); s.setFillViewport(true); s.addView(made[i]); s.setVisibility(View.GONE); root.addView(s);
         }
         setContentView(root); margins();
-        ActionBar a = getActionBar(); a.setNavigationMode(ActionBar.NAVIGATION_MODE_TABS); String[] names = { "Timer", "Stats", "Settings" };
+        ActionBar a = getActionBar(); a.setNavigationMode(ActionBar.NAVIGATION_MODE_TABS); String[] names = { "Timer", "Stats", "Settings", "Friends" };
         int open = b == null ? 0 : b.getInt("page");
-        for (int i = 0; i < 3; i++) { int n = i; a.addTab(a.newTab().setText(names[i]).setTabListener(new ActionBar.TabListener() {
+        for (int i = 0; i < 4; i++) { int n = i; a.addTab(a.newTab().setText(names[i]).setTabListener(new ActionBar.TabListener() {
             @Override public void onTabSelected(ActionBar.Tab t, FragmentTransaction f) { open(n); }
             @Override public void onTabUnselected(ActionBar.Tab t, FragmentTransaction f) {}
             @Override public void onTabReselected(ActionBar.Tab t, FragmentTransaction f) {}
@@ -106,26 +106,26 @@ public class MainActivity extends Activity implements Engine.Screen {
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page", page); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); signedIn(i); }
-    private static void signedIn(Intent i) { Uri u = i == null ? null : i.getData(); if (u != null && "midfocus".equals(u.getScheme()) && "signin".equals(u.getHost())) { i.setData(null); Drive.returned(u); } }
+    private void signedIn(Intent i) { Uri u = i == null ? null : i.getData(); if (u != null && "midfocus".equals(u.getScheme()) && "signin".equals(u.getHost())) { i.setData(null); getActionBar().setSelectedNavigationItem(App.prefs().getString("state", "").startsWith("pf.") ? 3 : 2); Drive.returned(u); } }
 
     /** Keeps lines readable on tablets. Turning the phone only changes this, the screen isn't built again. */
     private void margins() { int side = Math.max(dp(16), (getResources().getDisplayMetrics().widthPixels - dp(560)) / 2); for (ScrollView s : pages) s.getChildAt(0).setPadding(side, dp(8), side, dp(16)); }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); margins(); }
 
     private void open(int n) {
-        page = n; for (int i = 0; i < 3; i++) show(pages[i], i == n);
+        page = n; for (int i = 0; i < 4; i++) show(pages[i], i == n);
         if (n == 1) { weekOff = 0; day = -1; many = 12; }
-        refresh();
+        refresh(); if (n == 3) look();
     }
 
     @Override protected void onStart() {
         super.onStart(); current = this; Engine.screen = this; TimerService.clearAlert(); Engine.tick(); refresh(); tick();
         String done = App.prefs().getString("finished", "");
         if (!done.isEmpty()) { App.prefs().edit().remove("finished").apply(); if (Engine.idle() && Engine.sidMs(done) > 0) finished(done, true); }
-        Drive.plan(800); autoUpdate();
+        Drive.plan(800); Friends.plan(3000); look(); autoUpdate();
     }
     @Override protected void onStop() {
-        super.onStop(); leaveBlack(); App.MAIN.removeCallbacks(tick); App.MAIN.removeCallbacks(dark);
+        super.onStop(); leaveBlack(); App.MAIN.removeCallbacks(tick); App.MAIN.removeCallbacks(dark); App.MAIN.removeCallbacks(look);
         if (Engine.screen == this) Engine.screen = null; TimerService.refresh();
     }
     @Override protected void onDestroy() { if (current == this) current = null; super.onDestroy(); }
@@ -161,7 +161,7 @@ public class MainActivity extends Activity implements Engine.Screen {
 
     /** Everything that changes on an action. */
     @Override public void refresh() {
-        if (page == 0) fillTimer(); else if (page == 1) fillStats(); else for (Runnable r : rows) r.run();
+        if (page == 0) fillTimer(); else if (page == 1) fillStats(); else if (page == 2) for (Runnable r : rows) r.run(); else friends();
         shownDay = ""; tick(); awake(); restDark();
     }
     private void awake() {
@@ -329,6 +329,54 @@ public class MainActivity extends Activity implements Engine.Screen {
                 }).show();
     }
 
+    /* ---------- friends tab ---------- */
+    private LinearLayout friends; private String drawn = "";
+    private View friendsPage() { return friends = column(); }
+    /** Looks for news now, and once a minute while the tab is open. */
+    private final Runnable look = this::look;
+    private void look() { App.MAIN.removeCallbacks(look); if (page != 3 || Engine.screen != this) return; if (black == null) Friends.refresh(); App.MAIN.postDelayed(look, 60000); }
+
+    private String minutesOf(int m) { return Core.dur(m * Core.MIN); }
+    private TextView words(String s) { TextView t = text(s, 16, Color.WHITE); t.setPadding(dp(8), dp(12), dp(8), dp(12)); return t; }
+    private void wide(String s, Runnable r) { friends.addView(button(s, r), lp(FILL, WRAP, 0)); }
+    @Override public void friends() {
+        if (page != 3) return; Friends.Data d = Friends.data; Friends.Friend me = Friends.mine(); StringBuilder k = new StringBuilder().append(Friends.on()).append(Friends.busy).append(Friends.message).append(me.name).append(me.today).append(' ').append(me.streak).append(' ').append(me.month);
+        if (d != null) { k.append(d.change).append(d.asks).append(d.sent).append(d.blocked); for (Friends.Friend f : d.friends) k.append(f.name).append(' ').append(f.today).append(' ').append(f.streak).append(' ').append(f.month); }
+        if (drawn.contentEquals(k)) return; drawn = k.toString(); friends.removeAllViews();
+        ProgressBar busy = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); busy.setIndeterminate(true); busy.setVisibility(Friends.busy ? View.VISIBLE : View.INVISIBLE); friends.addView(busy, lp(FILL, WRAP, 0));
+        if (!Friends.on()) {
+            friends.addView(header("Study with friends")); friends.addView(words("See each other’s time today, streak and month total. Friends never see your subjects, notes or sessions."));
+            wide("Continue with Google", () -> Friends.signIn(() -> Drive.connect(this, true))); if (!Friends.message.isEmpty()) friends.addView(hint(Friends.message));
+            friends.addView(row("Sign-in page not working?", "If your browser can’t open it or calls it unsafe, don’t skip the warning. Tap here to use another phone, or try Firefox", null, () -> signInOther(true)));
+            friends.addView(header("What the server keeps")); friends.addView(hint("A scrambled form of your Google account ID, your username, your friend list and those three totals. Turning Friends off deletes all of it.")); return;
+        }
+        if (me.name.isEmpty()) { friends.addView(header("Pick a username")); friends.addView(hint("3 to 20 letters, numbers, _ or . You can change it once every 30 days.")); wide("Pick a username", () -> username("Pick a username", "Save", Friends::rename)); if (!Friends.message.isEmpty()) friends.addView(hint(Friends.message)); account(d, me); return; }
+        if (d != null && !d.asks.isEmpty()) {
+            friends.addView(header("Wants to be friends"));
+            for (String n : d.asks) friends.addView(row(n, "Tap to answer", null, () -> dialog(n + " wants to be friends").setMessage("If you accept, you’ll see each other’s time today, streak and month total.").setNeutralButton("Block", (x, i) -> Friends.act("block", n, "Blocked.")).setNegativeButton("Decline", (x, i) -> Friends.act("decline", n, null)).setPositiveButton("Accept", (x, i) -> Friends.act("accept", n, "You’re friends now.")).show()));
+        }
+        friends.addView(header("Today")); List<Friends.Friend> all = new ArrayList<>(); all.add(me); if (d != null) all.addAll(d.friends);
+        Collections.sort(all, (a, b) -> a.today != b.today ? b.today - a.today : a.month != b.month ? b.month - a.month : a.name.compareTo(b.name));
+        for (Friends.Friend f : all) friends.addView(row(f.me ? f.name + " (you)" : f.name, f.streak + "-day streak, " + minutesOf(f.month) + " this month", text(minutesOf(f.today), 20, f.me ? BLUE : Color.WHITE), f.me ? null : () -> dialog(f.name).setMessage(minutesOf(f.today) + " today. " + f.streak + "-day streak. " + minutesOf(f.month) + " this month.").setNeutralButton("Block", (x, i) -> Friends.act("block", f.name, "Blocked. They won’t be told.")).setNegativeButton("Remove friend", (x, i) -> Friends.act("remove", f.name, "Removed.")).setPositiveButton("Close", null).show()));
+        if (!Friends.message.isEmpty()) friends.addView(hint(Friends.message)); else if (d != null && d.friends.isEmpty()) friends.addView(hint("Add a friend to see them here."));
+        friends.addView(header("Add a friend")); wide("Add by username", () -> username("Their username", "Add", n -> Friends.act("add", n, "Request sent.")));
+        wide("Share my link", () -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Add me on Mid Focus: " + me.name + " https://jhamelarostad.github.io/mid-focus/?add=" + Uri.encode(me.name)), null)));
+        if (d != null) for (String n : d.sent) friends.addView(row(n, "Waiting for an answer. Tap to cancel", null, () -> dialog("Cancel the request to " + n + "?").setNegativeButton("Keep it", null).setPositiveButton("Cancel request", (x, i) -> Friends.act("cancel", n, null)).show()));
+        account(d, me);
+    }
+    private void account(Friends.Data d, Friends.Friend me) {
+        friends.addView(header(me.name.isEmpty() ? "Account" : "@" + me.name));
+        if (!me.name.isEmpty()) friends.addView(row("Change name", null, null, () -> { if (Friends.data != null && Friends.data.change > 0) say("You can change it in " + Friends.data.change + (Friends.data.change == 1 ? " day." : " days.")); else username("Change your username", "Save", Friends::rename); }));
+        if (d != null && !d.blocked.isEmpty()) friends.addView(row("Blocked (" + d.blocked.size() + ")", null, null, () -> { String[] n = d.blocked.toArray(new String[0]); dialog("Tap to unblock").setItems(n, (x, i) -> Friends.act("unblock", n[i], "Unblocked.")).setNegativeButton("Close", null).show(); }));
+        friends.addView(row("Sign out", null, null, Friends::signOut));
+        friends.addView(row("Turn off Friends", "Deletes everything about you from the server", null, () -> dialog("Turn off Friends?").setMessage("Your username, friend list and totals are deleted from the server right away. Your own history stays on this phone.").setNegativeButton("Keep it", null).setPositiveButton("Turn off and delete", (x, i) -> Friends.turnOff()).show()));
+    }
+    private interface Named { void go(String n); }
+    private void username(String title, String ok, Named f) {
+        EditText e = field(this, "username", "", 21); e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        typing(dialog(title).setView(pad(e)).setNegativeButton("Cancel", null).setPositiveButton(ok, (d, i) -> { String n = Core.lower(e.getText().toString()).replaceAll("[\\s@]", ""); if (!n.isEmpty()) f.go(n); }), e);
+    }
+
     /* ---------- settings tab ---------- */
     private final List<Runnable> rows = new ArrayList<>();
     private interface Words { String get(); }
@@ -366,8 +414,8 @@ public class MainActivity extends Activity implements Engine.Screen {
         item(l, "Show the black screen now", () -> "Tap it to come back", this::enterBlack);
 
         l.addView(header("Google Drive sync")); ProgressBar busy = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); busy.setIndeterminate(true); l.addView(busy, lp(FILL, WRAP, 0)); rows.add(() -> show(busy, Drive.busy));
-        item(l, "Connect Google Drive", () -> Drive.on() ? null : Drive.message.isEmpty() ? "Same history as Mid Focus, in a hidden folder of your own Drive" : Drive.message, () -> { if (!Drive.busy) Drive.connect(this); });
-        item(l, "Sign-in page not working?", () -> Drive.on() || Drive.busy ? null : "If your browser can’t open it or calls it unsafe, don’t skip the warning. Tap here to use another phone, or try Firefox", this::signInOther);
+        item(l, "Connect Google Drive", () -> Drive.on() ? null : Drive.message.isEmpty() ? "Same history as Mid Focus, in a hidden folder of your own Drive" : Drive.message, () -> { if (!Drive.busy) Drive.connect(this, false); });
+        item(l, "Sign-in page not working?", () -> Drive.on() || Drive.busy ? null : "If your browser can’t open it or calls it unsafe, don’t skip the warning. Tap here to use another phone, or try Firefox", () -> signInOther(false));
         item(l, "Sync now", () -> !Drive.on() ? null : Drive.email() + (Drive.busy || !Drive.message.isEmpty() ? "\n" + Drive.message : Drive.last() == 0 ? "\nNot synced yet" : "\nLast synced " + (Core.dayKey(Drive.last()).equals(Core.dayKey(Engine.now())) ? "" : nice(Core.dayKey(Drive.last())) + ", ") + Engine.time(Drive.last())), Drive::now);
         item(l, "Disconnect", () -> Drive.on() ? "Your history stays on this phone" : null, () -> { if (!Drive.busy) dialog("Disconnect Google Drive?").setMessage("Your history stays on this phone and in your Drive.").setNegativeButton("Cancel", null).setPositiveButton("Disconnect", (d, i) -> Drive.disconnect()).show(); });
         item(l, "Delete the Drive copy", () -> Drive.on() ? "Also removes what Mid Focus saved there" : null, () -> dialog("Delete the copy in your Google Drive?").setMessage("What’s on this phone stays, and sync turns off here.").setNegativeButton("Cancel", null).setPositiveButton("Delete", (d, i) -> Drive.wipe()).show());
@@ -378,14 +426,14 @@ public class MainActivity extends Activity implements Engine.Screen {
 
         l.addView(header("App")); item(l, "Run in the background", () -> App.<PowerManager>service(POWER_SERVICE).isIgnoringBatteryOptimizations(getPackageName()) ? "Allowed" : "Tap to allow, so the timer isn’t stopped to save battery", this::battery);
         toggle(l, "Look for updates daily", null, () -> Set.updates, "updates", false); item(l, "Check for updates", () -> "Version " + BuildConfig.VERSION_NAME, () -> check(true));
-        item(l, "About", () -> "", () -> dialog("Meh Focus").setMessage("The light version of Just a Mid Focus App, by Jhamelar Ostad.\nBuilt with Claude Opus 5.6.\n\nFree, no ads. Your history stays on this phone unless you turn on sync.\n\nThe ring “Hassium” is based on the alarm sound from the Android Open Source Project, under the Apache License 2.0, and was changed: the tune was replayed with a new sound.")
+        item(l, "About", () -> "", () -> dialog("Meh Focus").setMessage("The light version of Just a Mid Focus App, by Jhamelar Ostad.\nBuilt with Claude Opus 5.6.\n\nFree, no ads. Your history stays on this phone unless you turn on sync or Friends.\n\nThe ring “Hassium” is based on the alarm sound from the Android Open Source Project, under the Apache License 2.0, and was changed: the tune was replayed with a new sound.")
                 .setNeutralButton("License", (d, i) -> { try (InputStream in = getAssets().open("hassium-license.txt")) { dialog("License").setMessage(Net.read(in, 1 << 20)).setPositiveButton("Close", null).show(); } catch (IOException e) { say("Couldn’t open it."); } }).setPositiveButton("Close", null).show());
         return l;
     }
-    private void signInOther() {
+    private void signInOther(boolean friends) {
         ProgressBar p = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); p.setIndeterminate(true); LinearLayout l = (LinearLayout) pad(p); Drive.Other[] o = new Drive.Other[1]; boolean[] gone = new boolean[1];
         AlertDialog d = dialog("Scan with another phone").setView(l).setNegativeButton("Cancel", null).setOnDismissListener(x -> { gone[0] = true; if (o[0] != null) o[0].off = true; }).show();
-        Drive.other(x -> {
+        Drive.other(friends, x -> {
             o[0] = x; if (gone[0] || isFinishing()) { x.off = true; return; }
             LinearLayout r = column(); r.setGravity(Gravity.CENTER_HORIZONTAL); r.addView(new QrView(this, x.link), lp(WRAP, WRAP, 0)); TextView n = text("Pick " + x.number, 28, BLUE); n.setPadding(0, dp(8), 0, dp(4)); r.addView(n);
             r.addView(text("The other phone asks which number is on your TV. That means this phone.", 14, 0xFFAAAAAA)); l.addView(r, 0, lp(FILL, WRAP, 0));

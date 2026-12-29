@@ -18,13 +18,19 @@ const open = () => sh(`am start -W -n ${PKG}/.MainActivity`), home = () => sh('i
 const crashes = () => adb('logcat', '-d', '-b', 'crash');
 
 /* ---- pretend Google ---- */
-let slot = null, files = [], n = 0, writes = 0; const md5 = s => crypto.createHash('md5').update(s).digest('hex');
+const fr = { friends: [{ name: 'fabliha', today: 45, streak: 6, month: 1240 }], asks: ['tahira'], sent: [], did: [] }; let slot = null, files = [], n = 0, writes = 0; const md5 = s => crypto.createHash('md5').update(s).digest('hex');
 const server = http.createServer((q, r) => { let b = []; q.on('data', c => b.push(c)); q.on('end', () => {
   b = Buffer.concat(b).toString('utf8'); const u = new URL(q.url, 'http://x'), ok = (o, c) => { r.writeHead(c || 200, { 'Content-Type': 'application/json' }); r.end(typeof o === 'string' ? o : JSON.stringify(o)); }, m = q.headers['x-http-method-override'] || q.method, id = u.pathname.split('/').pop();
-  if (u.pathname === '/app/swap') { const j = JSON.parse(b); return j.code === 'code-1234567890' && /^[\w-]{43}$/.test(j.verifier) ? ok({ access_token: 'at', refresh_token: 'rt', expires_in: 3600, scope: 'openid https://www.googleapis.com/auth/drive.appdata' }) : ok({ error: 'bad' }, 400); }
+  if (u.pathname === '/app/swap') { const j = JSON.parse(b); return j.code === 'code-1234567890' && /^[\w-]{43}$/.test(j.verifier) ? ok({ access_token: 'at', id_token: 'idt', refresh_token: 'rt', expires_in: 3600, scope: 'openid https://www.googleapis.com/auth/drive.appdata' }) : ok({ error: 'bad' }, 400); }
+  if (u.pathname === '/login') { fr.login = JSON.parse(b).credential; return ok({ token: 'ft', name: fr.name || null }); }
+  if (['/me', '/name', '/stats', '/friend', '/logout'].includes(u.pathname)) {
+    if (q.headers.authorization !== 'Bearer ft') return ok({ error: 'Sign in again.' }, 401); const j = b ? JSON.parse(b) : {};
+    if (u.pathname === '/me' && m === 'DELETE') { fr.gone = true; return ok({}); } if (u.pathname === '/logout') return ok({}); if (u.pathname === '/stats') { fr.stats = j; return ok({}); }
+    if (u.pathname === '/name') { fr.name = j.name; return ok({ name: j.name }); } if (u.pathname === '/friend') { fr.did.push(j.do + ' ' + j.name); if (j.do === 'accept') { fr.asks = []; fr.friends.push({ name: j.name, today: 12, streak: 2, month: 300 }); } if (j.do === 'add') fr.sent.push(j.name); }
+    return ok({ name: fr.name || null, change: 0, friends: fr.friends, asks: fr.asks, sent: fr.sent, blocked: [] }); }
   if (u.pathname === '/app/start') { slot = { v: JSON.parse(b).verifier }; return ok({ n: 42 }); }
-  if (u.pathname === '/app/token') { if (!slot || JSON.parse(b).verifier !== slot.v) return ok({ error: 'gone' }, 410); return ok(slot.done ? { access_token: 'at', refresh_token: 'rt', expires_in: 3600, scope: 'openid https://www.googleapis.com/auth/drive.appdata' } : { wait: true }); }
-  if (u.pathname === '/app/renew') return ok({ access_token: 'at', expires_in: 3600 }); if (u.pathname === '/revoke') return ok({});
+  if (u.pathname === '/app/token') { if (!slot || JSON.parse(b).verifier !== slot.v) return ok({ error: 'gone' }, 410); return ok(slot.done ? { access_token: 'at', id_token: 'idt', refresh_token: 'rt', expires_in: 3600, scope: 'openid https://www.googleapis.com/auth/drive.appdata' } : { wait: true }); }
+  if (u.pathname === '/app/renew') return ok({ access_token: 'at', id_token: 'idt', expires_in: 3600 }); if (u.pathname === '/revoke') return ok({});
   if (q.headers.authorization !== 'Bearer at') return ok({}, 401);
   if (u.pathname.endsWith('/about')) return ok({ user: { emailAddress: 'test@example.com' } });
   const f = files.find(x => x.id === id), meta = x => ({ id: x.id, md5Checksum: md5(x.text) });
@@ -62,6 +68,13 @@ const server = http.createServer((q, r) => { let b = []; q.on('data', c => b.pus
     is('newer subject name kept', c.subjects.find(x => x.id === 'subPhysics').name === 'পদার্থবিজ্ঞান'); is('the main app’s own settings untouched', got.settings.font === 'led' && got.settings.fx === 'stars' && got.settings.focus === 30, got.settings);
     is('text is what the web app would write', files[0].text === Core.canon(Object.assign({ app: 'midfocus', v: 1 }, (d => { delete d.settings; return d; })(Core.clean(got, Date.now())), { settings: got.settings, setAt: got.setAt })));
     const w = writes; await tap('Sync now'); await nap(3000); is('nothing new, nothing written', writes === w, writes - w); await tap('Timer'); shot('timer-synced'); is('exam from Drive', has('HSC Test in 40 days')); });
+  await test('friends', async () => {
+    await tap('Friends'); await nap(800); shot('friends-off'); is('friends asks to sign in', has('Continue with Google')); await tap('Continue with Google'); await nap(3500); is('sync sign-in is enough', has('Pick a username') && fr.login === 'idt'); await tap('Pick a username'); if (!has('Save')) await tap('Pick a username'); sh('input text zamee_t'); await nap(500); shot('username'); await tap('Save'); await nap(3500);
+    is('name set', fr.name === 'zamee_t'); is('only the totals are sent', fr.stats && Object.keys(fr.stats).sort().join() === 'day,month,streak,today', fr.stats); shot('friends'); is('friends listed', has('fabliha') && has('zamee_t (you)') && has('45m'));
+    await tap('tahira'); shot('friend-ask'); await tap('Accept'); await nap(2000); is('accepted', fr.did.join() === 'accept tahira', fr.did); await tap('Add by username', true); sh('input text Some.One'); await tap('Add'); await nap(2000); is('request sent', fr.did.includes('add some.one'), fr.did); shot('friends-2');
+    await tap('Turn off Friends', true); await tap('Turn off and delete'); await nap(2000); is('turned off', fr.gone && has('Continue with Google'));
+    await tap('Settings'); top(); await tap('Disconnect', true); await tap('Disconnect'); await nap(1500); await tap('Friends'); await tap('Continue with Google'); await nap(5000); const st = sh(`run-as ${PKG} cat shared_prefs/meh.xml`).match(/name="state">([^<]*)/)[1]; is('friends-only sign-in', st.startsWith('pf.'), st);
+    sh(`am start -a android.intent.action.VIEW -d 'midfocus://signin?code=code-1234567890&state=${st}' ${PKG}`); await nap(5000); is('signed in by browser', has('fabliha')); shot('friends-browser'); await tap('Sign out', true); await nap(1000); is('signed out', has('Continue with Google')); });
   await test('network', async () => { sh(`am broadcast -a meh.debug -n ${PKG}/.Debug --es do net`); await nap(15000); const l = log().split('\n').filter(x => x.includes(' net http')).map(x => x.replace(/.*net /, '')); console.log(l.join('\n')); is('all sites reachable', l.length === 5 && !l.some(x => /app=FAIL/.test(x))); });
   await test('update check', async () => { await tap('Settings'); await tap('Check for updates', true); await nap(500); shot('about'); });
   const c = crashes(); is('no crash', !c.includes(PKG), c.slice(0, 1500)); fs.writeFileSync(path.join(out, SDK + '-crash.txt'), c); console.log(adb('logcat', '-d', '-s', 'MehFocus:W').split('\n').filter(x => /no answer|Exception/.test(x)).slice(0, 12).join('\n')); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
