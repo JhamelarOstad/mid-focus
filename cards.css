@@ -1,0 +1,64 @@
+/* The cards on the Clock tab (cards.js). The themes' own colours and shapes do most of the work: a card is a .g.card like on the other pages. */
+.board{--g:18px;--h:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--g) var(--h)}
+.slot{position:relative;min-width:0;grid-column:1/-1}.slot:is(.s-today,.s-streak){grid-column:auto}
+.slot>.g{width:100%;height:100%;margin:0}
+.board:not(.free) :is(.foot,.rs,.ghost),.board:not(.can) :is(.rs,.foot){display:none}
+.tool{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tool>.row{min-height:30px;flex:none}.tool h3{white-space:nowrap}
+.tools{display:flex;align-items:center;gap:2px;margin-right:-6px;min-width:0}.tools .link{margin:0 6px 0 0;white-space:nowrap}
+.tools .mon{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:4px}.tools .no{font-size:13px;color:var(--mute);margin-right:2px}
+.mini{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;flex:none;color:inherit;position:relative}.mini svg{width:18px;stroke-width:2.1}.mini:disabled{opacity:.3}
+.mini:hover:not(:disabled){background:color-mix(in srgb,currentColor 12%,transparent)}
+@media(pointer:coarse){.mini::before{content:"";position:absolute;inset:-6px 0}.mini{width:38px;height:38px}}
+.items{display:grid;align-content:start;min-height:0}
+.item{display:flex;align-items:flex-start;gap:11px;padding:8px 0;min-width:0}
+.item+.item{border-top:1px solid color-mix(in srgb,currentColor 13%,transparent)}
+.txt{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;line-height:1.4;color:inherit}.txt .sub{display:block}
+.tick{width:24px;height:24px;flex:none;border-radius:8px;border:2px solid color-mix(in srgb,currentColor 50%,transparent);display:grid;place-items:center;color:inherit;margin-top:-1px;position:relative}
+.tick::before{content:"";position:absolute;inset:-9px}.tick svg{width:16px;stroke-width:3.4;opacity:0}
+.tick[aria-checked=true]{background:var(--p);border-color:var(--p);color:var(--on-p,#fff)}.tick[aria-checked=true] svg{opacity:1}
+.item.done .txt{opacity:.6;text-decoration:line-through}
+.late{color:var(--bad,#B42318)!important;font-weight:600}.dark .late{color:#FFA39B!important}
+.tool .field{flex:none;min-height:42px;padding:9px 14px;font-size:15px}@media(pointer:coarse){.tool .field{font-size:16px}}
+.none{padding:4px 0}
+.pad{flex:1;width:100%;min-height:150px;resize:none;border:0;background:none;padding:0;font:inherit;line-height:1.5;color:inherit;outline:0}.pad::placeholder{color:var(--mute);opacity:1}
+@media(pointer:coarse){.pad{font-size:16px}}
+.tool .set.alarm{flex:none}.alarm .txt b{display:block;font-size:22px;letter-spacing:-.02em;line-height:1.25}.alarm.offed .txt{opacity:.6}
+.pair{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}.field.big{font-size:26px;font-weight:600;text-align:center}
+.chips.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.wk .chip{padding:10px 0;text-align:center;min-width:0}
+
+.cal{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(26px,1fr);flex:1 0 auto;justify-items:center;align-items:center}
+.wd{font-size:12px;font-weight:600;color:var(--mute)}
+.d{width:100%;max-width:46px;height:100%;min-height:26px;max-height:40px;display:grid;place-items:center;border-radius:14px;position:relative;font-size:14px;color:inherit;font-variant-numeric:tabular-nums}
+.board:not(.free) .d{min-height:38px}
+.d.out{opacity:.38}.d.now{background:var(--p);color:var(--on-p,#fff);font-weight:700;opacity:1}
+.d[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--p)}.d.now[aria-pressed=true]{box-shadow:0 0 0 2px var(--p)}
+.d.has::after{content:"";position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--p)}.d.now.has::after{background:currentColor}
+.agenda{flex:0 1 auto;min-height:0;border-top:1px solid color-mix(in srgb,currentColor 13%,transparent);padding-top:8px;font-size:14px}.agenda .link{margin:0}
+.ev{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:4px 0;color:inherit}.ev>:first-child{min-width:0;overflow-wrap:anywhere}.ev .sub{flex:none}
+.date{display:grid;align-content:center;height:100%}.date strong{font-size:46px;line-height:1.05;letter-spacing:-.04em}.date .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-m=tiny]>.row{display:none}
+
+/* ---- on a wide screen: every card has its own place ---- */
+@media(min-width:860px){
+ .deck{--wide:min(1360px,100vw)}
+ .deck.deck #app{max-width:var(--wide)}
+ .board.free{--g:16px;--h:16px;display:block;position:relative;margin-bottom:44px;column-gap:var(--h)}
+ .free .slot{position:absolute;transition:left .32s var(--glide),top .32s var(--glide)}
+ .free .hero{align-content:center}.free .hero.loose{height:auto!important}
+ .free .tool :is(.items,.agenda){overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 35%,transparent) transparent}
+ .free .items{flex:1}.free .pad{min-height:0;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 35%,transparent) transparent}
+ .free [data-m=month] .agenda{max-height:38%}.free [data-m=week] .days{flex:none}.free [data-m=week] .agenda{flex:1}
+ .free .week{display:flex;flex-direction:column}.free .week .bars{flex:1;min-height:0}.free .week .bars>*{display:flex;flex-direction:column;min-height:0}.free .week .bars .col{flex:1;min-height:0;height:auto}
+ .foot{position:absolute;top:100%;left:0;right:0;display:flex;gap:14px;align-items:baseline;justify-content:center;padding-top:14px;opacity:.85}.foot .link{margin:0}
+ .can .slot,.can .slot :is(.g,.clockbtn){cursor:grab;user-select:none;-webkit-user-select:none}.can .pad,.can .field{user-select:text;-webkit-user-select:text}
+ .can .slot :is(button,a):not(.g,.clockbtn,.rs){cursor:pointer}
+ .rs{position:absolute;z-index:3;touch-action:none}.rs.r{top:14px;bottom:26px;right:-9px;width:14px;cursor:ew-resize}.rs.b{left:14px;right:26px;bottom:-9px;height:14px;cursor:ns-resize}
+ .rs.c{right:-7px;bottom:-7px;width:28px;height:28px;cursor:nwse-resize!important;opacity:0;transition:opacity .2s;background:none!important;border:0!important;box-shadow:none!important}
+ .rs.c::after{content:"";position:absolute;right:7px;bottom:7px;width:12px;height:12px;border:solid var(--grip,var(--p));border-width:0 3px 3px 0;border-radius:0 0 8px 0}
+ .slot:hover>.rs.c,.rs.c:focus-visible{opacity:1}.moving .slot:not(.held)>.rs{opacity:0}
+ .slot.held{z-index:8;transition:none}.moving,.moving *{cursor:inherit!important}.moving{cursor:grabbing}
+ .slot.held>.g{filter:drop-shadow(0 14px 18px rgba(0,0,0,.25))}
+ .ghost{position:absolute;border-radius:22px;border:2px dashed var(--grip,var(--p));opacity:.7;pointer-events:none;z-index:7}
+}

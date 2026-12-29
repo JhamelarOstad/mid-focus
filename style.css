@@ -63,6 +63,7 @@ button:active{transition:transform .13s ease-out}
 .subj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .subj svg{width:18px;flex:none}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+#clock{--max:calc(130px + var(--grow,0px))}
 .clockbtn{display:block;width:100%;margin:14px 0 18px;border-radius:16px;container-type:inline-size}
 .shadow #clock:not(.f-dots){text-shadow:0 5px 7px rgba(60,25,110,.3)}
 /* per digit, so only the digits that change are drawn again */

@@ -97,11 +97,11 @@
 .material .hero .subj{margin:12px auto 0;padding:0 18px;min-height:44px;border-radius:14px;font-size:16px;font-weight:500;background:var(--m-s4)}
 .material .hero .subj:active{border-radius:22px}
 .material .hero .subj .dot{width:11px;height:11px}
-.material .clockbtn{position:relative;display:grid;place-items:center;width:min(300px,100%);aspect-ratio:1;margin:8px auto 6px;padding:0 38px}
+.material .clockbtn{position:relative;display:grid;place-items:center;width:min(calc(300px + var(--grow,0px)),100%);aspect-ratio:1;margin:8px auto 6px;padding:0 38px}
 .material .clockbtn::before{content:"";position:absolute;inset:0;background:var(--m-ck);-webkit-mask:var(--cookie) 0 0/100% 100%;mask:var(--cookie) 0 0/100% 100%}
 .material:has(#play[data-r=true]):not(.blackout) .clockbtn::before{animation:cookie 90s linear infinite}
 @keyframes cookie{to{transform:rotate(1turn)}}
-.material #clock{--max:112px;position:relative;width:100%}
+.material #clock{--max:calc(112px + var(--grow,0px)*.37);position:relative;width:100%}
 .material.shadow #clock{text-shadow:none!important}.material.shadow #clock svg{filter:none!important}
 .material .bar{position:relative;height:14px;margin:0 6px;border-radius:0;background:none}
 .material .bar i{position:absolute;inset:0 auto 0 0;width:calc(var(--go,0)*100%);border-radius:0;transform:none!important;background:var(--m-p);-webkit-mask:var(--wave) 0 0/32px 14px repeat-x;mask:var(--wave) 0 0/32px 14px repeat-x}

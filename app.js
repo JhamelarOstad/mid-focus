@@ -147,14 +147,15 @@ async function unlockAudio() {
   unlocked = true; audio.src = src; audio.muted = true;
   try { await audio.play(); if (audio.muted) audio.pause(); } catch (e) { unlocked = false; }
 }
-async function ring(name, test) {
+async function ring(name, test, loop) {
   const src = await ringSrc(name || st.ring);
   if (audio.src !== src) audio.src = src;
+  audio.loop = !!loop; clearTimeout(loopT); if (loop) loopT = setTimeout(hushNow, 2 * MIN);
   audio.muted = false; audio.volume = st.vol / 100; audio.currentTime = 0;
   if (st.vol) audio.play().catch(() => {});
   if (!test && st.vibrate && navigator.vibrate) try { navigator.vibrate([220, 140, 220]); } catch (e) {}
 }
-const hush = () => { if (!audio.muted) audio.pause(); };
+let loopT = 0; const hush = () => { if (!audio.muted) audio.pause(); }, hushNow = () => { audio.loop = false; hush(); };
 
 /* ---------- screen on, full screen, black screen ---------- */
 let lock = null, lockBusy = false, lockTold = false, black = false, lastInput = Date.now(), shiftAt = 0, enterAt = 0, previewing = false;
@@ -538,7 +539,9 @@ function settingsSheet() {
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '2.0.0', list: [
+const NEWS = { id: '2.0.0', seen: '2.0.0 cards', list: [
+  ['Clock tab', 'The Timer tab is now Clock, with new cards for a calendar, reminders, to-dos, notes and alarms.'],
+  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. Your layout and your cards sync through your own Google Drive.'],
   ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
   ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
   ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
@@ -556,30 +559,30 @@ const NEWS = { id: '2.0.0', list: [
 ] };
 let newsDue = false, newsT = 0;
 function newsCheck() {
-  if (store.get('news') === NEWS.id) return;
-  if (['settings', 'data', 'timer', 'news'].some(k => store.get(k) != null)) { newsDue = true; newsSoon(); } else store.set('news', NEWS.id);
+  if (store.get('news') === NEWS.seen) return;
+  if (['settings', 'data', 'timer', 'news'].some(k => store.get(k) != null)) { newsDue = true; newsSoon(); } else store.set('news', NEWS.seen);
 }
-const newsSoon = () => { if (!newsDue) return; clearTimeout(newsT); newsT = setTimeout(() => { if (!newsDue || tm.run || black || document.hidden || sheetOpen() || typing()) return; if (store.get('news') === NEWS.id) { newsDue = false; return; } newsSheet(); }, 900); };
+const newsSoon = () => { if (!newsDue) return; clearTimeout(newsT); newsT = setTimeout(() => { if (!newsDue || tm.run || black || document.hidden || sheetOpen() || typing()) return; if (store.get('news') === NEWS.seen) { newsDue = false; return; } newsSheet(); }, 900); };
 addEventListener('midfocus-sync', newsSoon); document.addEventListener('visibilitychange', newsSoon);
 function newsSheet() {
-  newsDue = false; store.set('news', NEWS.id);
+  newsDue = false; store.set('news', NEWS.seen);
   sheet('What’s new', [el('p', { className: 'sub' }, `Version ${NEWS.id}. Themes and dark mode are in Settings, under Look.`), el('div', { className: 'box list' }, NEWS.list.map(([t, d]) => el('div', {}, el('b', {}, t), el('div', { className: 'sub' }, d)))), el('div', { className: 'btns' }, btn('Open Settings', () => settingsSheet()), btn('Got it', closeSheet, 'pri'))]);
 }
 function exportData() {
-  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st };
+  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st, cards: Cards.read() };
   download(new File([JSON.stringify(o)], `mid-focus-${Core.dayKey(Date.now())}.json`, { type: 'application/json' })); toast('Backup saved to your downloads.');
 }
 async function importData(f) {
   try {
     if (f.size > 3e7) throw 0;
-    const c = Core.clean(JSON.parse(await f.text()), Date.now()), before = db.sessions.length, empty = !before && !db.subjects.length;
+    const o = JSON.parse(await f.text()), c = Core.clean(o, Date.now()), before = db.sessions.length, empty = !before && !db.subjects.length;
     editDb(d => { const had = d.notes; Object.assign(d, Core.merge(d, c)); for (const x of [...d.sessions, ...d.exams, ...d.subjects]) if (d.gone[x.id]) unbury(d, x); for (const k in d.notes) if (!had[k]) d.nu[k] = Date.now(); });
     if (empty && c.settings) { st = readSet(c.settings); saveSt(); if (idle()) setPhase('focus', 0); }
-    const n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n ? 'Backup added.' : 'Nothing new in that backup.');
+    const more = Cards.add(o.cards), n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n || more ? 'Backup added.' : 'Nothing new in that backup.');
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); store.set('news', NEWS.id); Look.set({ ui: 'glass', dark: 'off' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'off' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
@@ -603,7 +606,7 @@ function stylePage() {
       el('section', { className: 'g card' }, el('h3', {}, 'Font'), el('div', { className: 'fonts' }, Object.entries(FONTS).map(([k, n]) => { const c = el('span'), b = el('button', { 'data-k': 'f' + k, 'aria-pressed': st.font === k, onclick: () => S('font', k) }, el('div', { className: 'bx' }, c), n); new Clock(c).set('24:59', k === 'auto' ? Look.clock() : k, false); c.classList.add('own'); c.classList.toggle('lit', paper); c.style.setProperty('--tc', 'var(--ink)'); return b; }))),
       el('section', { className: 'g card' }, el('h3', {}, 'Colour'), el('div', { className: 'sws' }, Object.entries(COLORS).map(([n, c]) => el('button', { className: 'sw', 'data-k': 'c' + n, style: 'background:' + c, 'aria-label': n, 'aria-pressed': st.color === c, onclick: () => S('color', c) })),
         el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, (Look.mono() ? 'This theme has its own colour on the page. Yours is used on black, where dark colours are lightened a little' : Look.deep() ? 'Dark colours are lightened a little' : 'Colours are darkened on the page and lightened on black where needed') + ', so the time stays readable. The Holo font always has blue seconds. With White, clocks that have colours of their own keep them.')),
-      el('section', { className: 'g card details' }, el('h3', {}, 'Details'), toggle('Shadow', Look.retro() ? 'On the timer page' : 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED and Counter', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', slider({ type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))),
+      el('section', { className: 'g card details' }, el('h3', {}, 'Details'), toggle('Shadow', Look.retro() ? 'On the Clock page' : 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED and Counter', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', slider({ type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))),
     el('div', { className: 'col' },
       el('section', { className: 'g card' }, el('h3', {}, 'Black screen effect'), el('div', { className: 'chips' }, Object.entries(FXS).map(([k, n]) => el('button', { className: 'chip', 'data-k': 'x' + k, 'aria-pressed': st.fx === k, onclick() { S('fx', k); startPreview(); } }, n))), why && el('p', { className: 'sub', style: 'margin-top:10px' }, why), el('button', { className: 'btn', style: 'width:100%;margin-top:14px', onclick: () => enterBlack(true) }, 'Try the black screen'), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Turn your phone’s brightness down too. It saves the most battery.')),
       Pals.section())
@@ -623,6 +626,7 @@ function go(p) {
 }
 let goT = 0, enterT = 0, enteredAt = 0;
 function show(p, side) {
+  document.documentElement.classList.toggle('deck', p === 'timer' && !onTv);
   Pals.close(); for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
   if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
   if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
@@ -660,6 +664,7 @@ let asked = false;
 function askPersist() { if (asked) return; asked = true; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
 
 /* ---------- start ---------- */
+if (onTv) $('#nav [data-p=timer] span').textContent = 'Timer';
 load(); newsCheck(); go('timer'); sync(); tick(); ringSrc(st.ring);
 if (/FBAN|FBAV|Instagram|Messenger/i.test(navigator.userAgent)) toast('Open this in your browser to keep your history.', 'OK', () => {}, 12000);
 if ('serviceWorker' in navigator && /^http/.test(location.protocol)) {
