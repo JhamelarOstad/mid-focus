@@ -296,7 +296,8 @@ const f = free(), mine = f ? data.deck : data.order; P.classList.toggle('free', 
       /* the click that follows a drag isn't one */
       const eat = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
       if (!edge) { const [a, b] = px(ok ? l[k] : r0), dx = L + last.clientX - x - a, dy = T_ + last.clientY + scrollY - y - b; if (s.animate && !calm.matches) s.animate({ transform: [`translate(${dx}px,${dy}px)`, 'translate(0,0)'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); s.style.transform = ''; }
-      s.classList.remove('held'); if (ok && Core.canon(l) !== Core.canon(base)) keep(l); else layout();
+      /* it glides from where it was let go, so its own place has to change at once */
+      s.style.transition = 'none'; s.classList.remove('held'); if (ok && Core.canon(l) !== Core.canon(base)) keep(l); else layout(); void s.offsetWidth; s.style.transition = '';
     };
     const up = ev => { if (ev.pointerId === e.pointerId) stop(true); }, no = ev => { if (ev.pointerId === e.pointerId) stop(false); }, esc = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); stop(false); } };
     addEventListener('pointermove', go); addEventListener('pointerup', up); addEventListener('pointercancel', no); addEventListener('keydown', esc, true);

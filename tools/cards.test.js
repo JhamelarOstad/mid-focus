@@ -7,6 +7,8 @@ const drag=async(x,y,dx,dy)=>{await p.mouse.move(x,y);await p.mouse.down();for(l
 // move the calendar by its header
 let q=await box('calendar');await drag(q.x+40,q.y+25,300,200);await p.mouse.up();await p.clock.runFor(600);await p.waitForTimeout(450);let q2=await box('calendar');console.log('moved',q2.x-q.x,q2.y-q.y);
 let l=(await D()).deck.l;const over=Object.values(l).some((r,i,A)=>A.some((s,j)=>j!==i&&r[0]<s[0]+s[2]&&s[0]<r[0]+r[2]&&r[1]<s[1]+s[3]&&s[1]<r[1]+r[3]));a(!over,'no overlap');
+// let go, a card glides from under the pointer and never jumps back first (the page's clock stands still here, so the animation is looked at right away)
+{const g=await box('calendar');await drag(g.x+40,g.y+25,-250,60);const at=await box('calendar');await p.evaluate(()=>addEventListener('pointerup',()=>{window.dropX=document.querySelector('.s-calendar').getBoundingClientRect().left},{once:true}));await p.mouse.up();a(Math.abs(await p.evaluate(()=>dropX)-at.x)<30,'jumped back');await p.clock.runFor(600);await p.waitForTimeout(450)}
 // drag from the big digits, no sheet opens
 q=await box('timer');await drag(q.x+q.width/2,q.y+190,60,40);await p.mouse.up();await p.clock.runFor(400);await p.waitForTimeout(400);a.equal(await p.evaluate(()=>dlg.open),false);
 await p.click('.foot .link');await p.clock.runFor(500);await p.waitForTimeout(400);a.deepEqual((await D()).deck.l,{});
