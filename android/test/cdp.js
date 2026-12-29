@@ -23,7 +23,7 @@ const js = async code => { const id = ++n, d = await Promise.race([new Promise(r
 const shot = name => fs.writeFileSync(path.join(out, `${SDK}-${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 27 }));
 const is = (name, ok, more) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok && !more ? '' : ' ' + (more === undefined ? '' : JSON.stringify(more)).slice(0, 900))); if (!ok) bad++; };
 /* If the emulator itself has died, stop at once and show why, instead of failing every test after it. */
-const lost = () => { try { execFileSync('adb', ['shell', 'true'], { timeout: 15000 }); } catch (e) { console.log('THE EMULATOR IS GONE'); try { console.log(execFileSync('sh', ['-c', 'free -m; df -h / | tail -1; sudo dmesg | tail -25; ps aux | grep -c [q]emu-system'], { timeout: 20000 }).toString()); } catch (x) {} process.exit(1); } };
+const lost = () => { try { execFileSync('adb', ['shell', 'true'], { timeout: 15000 }); } catch (e) { console.log('THE EMULATOR IS GONE'); try { console.log(execFileSync('sh', ['-c', 'free -m; df -h / | tail -1; sudo dmesg | tail -25; ps aux | grep -c [q]emu-system; true'], { timeout: 20000 }).toString()); } catch (x) {} process.exit(1); } };
 const test = async (name, fn) => { try { if (ws) await js('1').catch(connect); await fn(); } catch (e) { is(name, false, e.message); lost(); try { shot('fail-' + name.replace(/\W+/g, '-')); } catch (x) {} } };
 const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter(x => x.includes('pkg=' + PKG)).map(x => ({ up: /Notification\(channel=up /.test(x), live: /Notification\(channel=timer /.test(x), title: (x.match(/android\.title=String \(([^)]*)/) || [])[1], text: (x.match(/android\.text=String \(([^)]*)/) || [])[1], promoted: /PROMOTED_ONGOING/.test(x), chrono: /android\.chronometerCountDown=Boolean \(true/.test(x) }));
 const open = () => sh(`am start -W -n ${PKG}/.MainActivity`), home = () => sh('input keyevent HOME');
@@ -43,7 +43,7 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     is('no old service worker', !(await js(`'serviceWorker' in navigator`))); is('webview', true, await js('navigator.userAgent'));
   });
   await test('settings', async () => { await js('$("#settings").click()'); await nap(700); await js(`[...dlg.querySelectorAll('h3')].find(h => h.textContent === 'This app').scrollIntoView()`); await nap(500); shot('4-settings'); is('our settings rows', (await js(`dlg.textContent`)).includes('Ring like an alarm')); is('about lines', (await js('dlg.textContent')).includes('Ashriya Zannat Aarya') && (await js('dlg.textContent')).includes('Zaarin Sabah Zinia')); await js(`$('#about').scrollIntoView()`); await nap(400); shot('5-about'); sh('input keyevent BACK'); await nap(500); is('back closes the sheet', !(await js('sheetOpen()'))); });
-  await test('looks', async () => {
+  const looks = () => test('looks', async () => {
     /* whether Android has dark icons in the status bar, as on the light glass */
     const bars = () => /LIGHT_STATUS_BARS/.test(sh(`dumpsys window windows | grep -A40 '${PKG}/.*MainActivity'`)), look = o => js(`Look.set(${o})`);
     await js('closeSheet()'); await nap(600); is('starts light', bars());
@@ -68,6 +68,8 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     sh('cmd uimode night yes'); let t0 = Date.now(); is('follows the phone into dark', await turns(true), (Date.now() - t0) + ' ms'); sh('cmd uimode night no'); t0 = Date.now(); is('and back to light', await turns(false), (Date.now() - t0) + ' ms');
     await look(`{ dark: 'off' }`); await js(`put1('font', 'dots')`);
   });
+  /* The Android 16 emulator itself sometimes dies while it draws the themes, so there everything else is checked first. */
+  if (SDK < 36) await looks();
   await test('what\'s new', async () => { is('not for someone new', (await js(`store.get('news') === NEWS.id && !newsDue`))); await js(`store.set('timer', tm); localStorage.removeItem('midfocus.news'); location.reload()`); await nap(5000); await connect(); is('shown after an update', (await js(`dlg.open && dlg.getAttribute('aria-label')`)) === 'What’s new'); shot('26-news'); await js('closeSheet(); location.reload()'); await nap(5000); await connect(); is('only once', !(await js('dlg.open'))); });
   await test('haptics', async () => { is('haptics reach Android', (await js(`(() => { let k = ''; const h = haptic; haptic = x => { k = x; h(x); }; buzz('tick'); haptic = h; return k; })()`)) === 'tick'); is('haptics switch', (await js(`settingsSheet(), dlg.textContent`)).includes('Haptics')); is('no full screen switch', !(await js('dlg.textContent')).includes('Full screen')); await js('closeSheet()'); });
   await test('style', async () => { await js(`go('style')`); await nap(2500); shot('6-style'); await js('scrollTo(0, 420)'); await nap(900); shot('6b-bar-over-page'); await js('scrollTo(0, 0)'); is('dim switch', (await js(`$('#p-style').textContent`)).includes('Dim the screen too')); sh('input keyevent BACK'); await nap(400); is('back goes to the timer', (await js('page')) === 'timer'); });
@@ -122,5 +124,6 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
   await test('sign-in link', async () => { await js(`window.__got = null; window.AppSignIn = Object.assign(window.AppSignIn || {}, { returned: (c, s) => { window.__got = c + '|' + s; } })`); sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'midfocus://signin?code=4%2Fab%22c&state=p.x'`); await nap(2000); is('code reaches the page', (await js('window.__got')) === '4/ab"c|p.x', await js('window.__got')); });
   fs.writeFileSync(path.join(out, SDK + '-logcat.txt'), adb('logcat', '-d').split('\n').filter(l => /midfocus|AndroidRuntime|AudioHardening|chromium/i.test(l)).slice(-1500).join('\n'));
   is('no crashes', !new RegExp('FATAL EXCEPTION[\\s\\S]{0,300}' + PKG).test(adb('logcat', '-d')));
+  if (SDK >= 36) { console.log('EVERYTHING BUT THE THEMES: ' + (bad ? bad + ' failed' : 'all good')); await looks(); is('no crashes with the themes', !new RegExp('FATAL EXCEPTION[\\s\\S]{0,300}' + PKG).test(adb('logcat', '-d'))); }
   console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e); try { shot('crash'); fs.writeFileSync(path.join(out, SDK + '-logcat.txt'), adb('logcat', '-d')); } catch (x) {} process.exit(1); });
