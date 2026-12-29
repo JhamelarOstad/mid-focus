@@ -10,6 +10,7 @@ public class Boot extends BroadcastReceiver {
         String a = String.valueOf(i.getAction());
         if (a.equals(Intent.ACTION_TIME_CHANGED) || a.equals(Intent.ACTION_TIMEZONE_CHANGED)) { Cards.moved(); Widgets.refresh(); return; }
         if (!a.equals(Intent.ACTION_BOOT_COMPLETED) && !a.equals(Intent.ACTION_MY_PACKAGE_REPLACED)) return;
+        Dnd.again();
         TimerService.resume();
         Cards.resume();
         Widgets.refresh();

@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { api: ['31'] } # Newer Androids are tried by hand on a real phone: their emulators keep crashing
+      matrix: { include: [{ api: '31' }, { api: '35', only: 'do not disturb' }] } # Android 15 changed Do Not Disturb, so that runs there too. Newer Androids are tried by hand on a real phone: their emulators keep crashing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,7 +46,7 @@ jobs:
           cores: 4
           emulator-boot-timeout: 900
           disable-animations: false
-          script: bash android/test/run.sh
+          script: ONLY="${{ matrix.only }}" bash android/test/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'shots-${{ matrix.api }}', path: shots }

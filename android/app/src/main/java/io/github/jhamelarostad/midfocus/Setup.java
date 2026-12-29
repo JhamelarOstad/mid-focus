@@ -24,6 +24,7 @@ final class Setup {
                 .put("notify", App.it.getSystemService(NotificationManager.class).areNotificationsEnabled())
                 .put("alarm", exact())
                 .put("full", full())
+                .put("dnd", Dnd.allowed())
                 .put("battery", App.it.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(App.it.getPackageName()))
                 .put("install", App.it.getPackageManager().canRequestPackageInstalls());
     }
@@ -40,6 +41,7 @@ final class Setup {
             case "notify" -> { if (Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, MainActivity.NOTIFY); else notificationSettings(a); }
             case "alarm" -> { if (Build.VERSION.SDK_INT >= 31) go(a, new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me)); }
             case "full" -> { if (Build.VERSION.SDK_INT >= 34) go(a, new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me)); }
+            case "dnd" -> go(a, new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
             case "battery" -> go(a, new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me));
             case "install" -> go(a, new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, me));
             default -> { }

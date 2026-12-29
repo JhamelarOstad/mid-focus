@@ -43,6 +43,7 @@ public class TimerService extends Service {
         App.prefs().edit().putString("plan", json).apply();
         if (plan.optBoolean("run")) waking = false;
         alarm();
+        Dnd.sync();
         refresh();
         Widgets.refresh();
         Tube.plan(plan);
@@ -94,6 +95,7 @@ public class TimerService extends Service {
         Web.js("tick()");
         Web.MAIN.postDelayed(() -> {
             if (Ringer.last >= at - 1000 || plan().optLong("at") != at || !plan().optBoolean("run")) return;
+            Dnd.off(); /* the round is over, whatever became of the page */
             Ringer.play(p.optString("ring", "hassium"), p.optInt("vol", 80), p.optBoolean("vibrate", true));
             alert(p.optBoolean("focus") ? "Focus done." : "Break’s over.", "Open the app to go on.");
         }, 6000);
@@ -121,7 +123,7 @@ public class TimerService extends Service {
         live.setShowBadge(false);
         up.setSound(null, null); /* the app plays the chosen ring itself */
         up.enableVibration(false);
-        for (NotificationChannel c : new NotificationChannel[] { live, up }) { c.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); manager().createNotificationChannel(c); }
+        for (NotificationChannel c : new NotificationChannel[] { live, up }) { c.setBypassDnd(true); /* our own countdown and end; Android heeds it only with the Do Not Disturb permission */ c.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); manager().createNotificationChannel(c); }
     }
 
     static PendingIntent screen() {

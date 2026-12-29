@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Only for the optional MarvelTubes clock: finding the Wi-Fi, and plain http to an address on the home network (Tube.java checks that). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Do Not Disturb while focusing. The person allows it in the phone's settings (Dnd.java). -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <application android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
@@ -12,6 +14,9 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.app.action.AUTOMATIC_ZEN_RULE" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

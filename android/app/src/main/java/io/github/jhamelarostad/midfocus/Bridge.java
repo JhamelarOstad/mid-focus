@@ -36,6 +36,9 @@ final class Bridge {
         ui(() -> { if (MainActivity.visible && MainActivity.current != null) MainActivity.current.box.performHapticFeedback(k); });
     }
 
+    /** The Do Not Disturb switch was changed. */
+    @JavascriptInterface public void dnd() { ui(Dnd::switched); }
+
     /** What rings next, after every change on the cards. */
     @JavascriptInterface public void cards(String json) { ui(() -> Cards.set(json)); }
     /** The page thinks something is due. */
