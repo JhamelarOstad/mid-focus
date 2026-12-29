@@ -22,7 +22,7 @@ final class WeekView extends View {
     }
     void set(long[] values, int firstDay, int todayIndex, int chosenIndex) { v = values; first = firstDay; today = todayIndex; chosen = chosenIndex; invalidate(); }
 
-    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Math.round(120 * dp)); }
+    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Math.round(100 * dp)); }
     @Override protected void onDraw(Canvas c) {
         float slot = getWidth() / 7f, foot = getHeight() - 20 * dp, top = 4 * dp; long max = 30 * Core.MIN;
         for (long x : v) max = Math.max(max, x);

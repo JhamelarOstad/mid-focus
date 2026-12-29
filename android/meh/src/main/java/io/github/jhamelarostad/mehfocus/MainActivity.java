@@ -184,7 +184,7 @@ public class MainActivity extends Activity implements Engine.Screen {
             if (i == subjectIds.size()) { subject.setSelection(Math.max(0, subjectIds.indexOf(Engine.sub))); subjects(); }
             else if (i < subjectIds.size() && !subjectIds.get(i).equals(Engine.sub)) Engine.subject(subjectIds.get(i));
         }));
-        clock = new ClockView(this, Color.WHITE, BLUE, 150); clock.setOnClickListener(v -> { if (!Engine.watch) lengths(); }); clock.setContentDescription("Time. Tap to change the lengths."); l.addView(clock, lp(FILL, WRAP, 0));
+        clock = new ClockView(this, Color.WHITE, BLUE, 108); clock.setOnClickListener(v -> { if (!Engine.watch) lengths(); }); clock.setContentDescription("Time. Tap to change the lengths."); l.addView(clock, lp(FILL, WRAP, 0));
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); l.addView(bar, lp(FILL, WRAP, 0));
         phase = text("", 16, BLUE); cycle = text("", 14, 0xFFAAAAAA); r = line(); r.addView(phase, lp(0, WRAP, 1)); r.addView(cycle); r.setPadding(0, dp(4), 0, dp(12)); l.addView(r);
         r = line(); reset = button("Reset", () -> saved(Engine.stopEarly(false))); play = button("Start", () -> { if (Engine.run) Engine.pause(); else Engine.start(); });
@@ -366,7 +366,7 @@ public class MainActivity extends Activity implements Engine.Screen {
         item(l, "Show the black screen now", () -> "Tap it to come back", this::enterBlack);
 
         l.addView(header("Google Drive sync")); ProgressBar busy = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); busy.setIndeterminate(true); l.addView(busy, lp(FILL, WRAP, 0)); rows.add(() -> show(busy, Drive.busy));
-        item(l, "Connect Google Drive", () -> Drive.on() ? null : Drive.message.isEmpty() ? "Same history as Mid Focus, in a hidden folder of your own Drive. Opens your browser; if the page doesn’t load, update Chrome or try Firefox." : Drive.message, () -> { if (!Drive.busy) Drive.connect(this); });
+        item(l, "Connect Google Drive", () -> Drive.on() ? null : Drive.message.isEmpty() ? "Same history as Mid Focus, in a hidden folder of your own Drive" : Drive.message, this::signIn);
         item(l, "Sync now", () -> !Drive.on() ? null : Drive.email() + (Drive.busy || !Drive.message.isEmpty() ? "\n" + Drive.message : Drive.last() == 0 ? "\nNot synced yet" : "\nLast synced " + (Core.dayKey(Drive.last()).equals(Core.dayKey(Engine.now())) ? "" : nice(Core.dayKey(Drive.last())) + ", ") + Engine.time(Drive.last())), Drive::now);
         item(l, "Disconnect", () -> Drive.on() ? "Your history stays on this phone" : null, () -> { if (!Drive.busy) dialog("Disconnect Google Drive?").setMessage("Your history stays on this phone and in your Drive.").setNegativeButton("Cancel", null).setPositiveButton("Disconnect", (d, i) -> Drive.disconnect()).show(); });
         item(l, "Delete the Drive copy", () -> Drive.on() ? "Also removes what Mid Focus saved there" : null, () -> dialog("Delete the copy in your Google Drive?").setMessage("What’s on this phone stays, and sync turns off here.").setNegativeButton("Cancel", null).setPositiveButton("Delete", (d, i) -> Drive.wipe()).show());
@@ -380,6 +380,20 @@ public class MainActivity extends Activity implements Engine.Screen {
         item(l, "About", () -> "", () -> dialog("Meh Focus").setMessage("The light version of Just a Mid Focus App, by Jhamelar Ostad.\nBuilt with Claude Opus 5.6.\n\nFree, no ads. Your history stays on this phone unless you turn on sync.\n\nThe ring “Hassium” is based on the alarm sound from the Android Open Source Project, under the Apache License 2.0, and was changed: the tune was replayed with a new sound.")
                 .setNeutralButton("License", (d, i) -> { try (InputStream in = getAssets().open("hassium-license.txt")) { dialog("License").setMessage(Net.read(in, 1 << 20)).setPositiveButton("Close", null).show(); } catch (IOException e) { say("Couldn’t open it."); } }).setPositiveButton("Close", null).show());
         return l;
+    }
+    private void signIn() {
+        if (Drive.busy) return; boolean old = Build.VERSION.SDK_INT < 26;
+        String[] n = { "With another phone or computer", old ? "In this phone’s browser (may show a security warning)" : "In this phone’s browser" };
+        dialog("Sign in to Google").setItems(n, (d, i) -> { if (i == 0) signInOther(); else if (!old) Drive.connect(this); else dialog("Before you go on").setMessage("Chrome on this old Android may call the sign-in page unsafe, because the phone’s security list is out of date. Don’t skip that warning. Use Firefox, which brings its own list, or sign in with another phone.").setNegativeButton("Cancel", null).setPositiveButton("Go on", (x, j) -> Drive.connect(this)).show(); }).setNegativeButton("Cancel", null).show();
+    }
+    private void signInOther() {
+        ProgressBar p = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); p.setIndeterminate(true); LinearLayout l = (LinearLayout) pad(p); Drive.Other[] o = new Drive.Other[1]; boolean[] gone = new boolean[1];
+        AlertDialog d = dialog("Scan with another phone").setView(l).setNegativeButton("Cancel", null).setOnDismissListener(x -> { gone[0] = true; if (o[0] != null) o[0].off = true; }).show();
+        Drive.other(x -> {
+            o[0] = x; if (gone[0] || isFinishing()) { x.off = true; return; }
+            LinearLayout r = column(); r.setGravity(Gravity.CENTER_HORIZONTAL); r.addView(new QrView(this, x.link), lp(WRAP, WRAP, 0)); TextView n = text("Pick " + x.number, 28, BLUE); n.setPadding(0, dp(8), 0, dp(4)); r.addView(n);
+            r.addView(text("The other phone asks which number is on your TV. That means this phone.", 14, 0xFFAAAAAA)); l.addView(r, 0, lp(FILL, WRAP, 0));
+        }, e -> { gone[0] = true; if (!isDestroyed() && d.isShowing()) d.dismiss(); if (e != null) say(e); });
     }
     private void choose(String title, String[] names, int at, Index f) { dialog(title).setSingleChoiceItems(names, at, (d, i) -> { d.dismiss(); f.at(i); }).setNegativeButton("Cancel", null).show(); }
     private NumberPicker picker(int v, int lo, int hi, int by) {

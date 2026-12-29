@@ -7,6 +7,13 @@ The web app from the folder above, bundled into a small native shell. No librari
 - `./gradlew assembleRelease` makes unsigned APKs. GitHub Actions does it too, runs the phone app on emulators (`test/cdp.js`), and puts the results on the branch `android-build`.
 - APKs are signed by hand with a private key that is not in this repository.
 
+## Meh Focus (`meh/`)
+The light app for Android 6 to 11, for phones that are too slow for the main one. It has no web page inside: plain Java, Android's own Holo widgets, no libraries, no animations of its own.
+
+- `Core.java` repeats the rules of `core.js`, because both apps share backups and one Drive file. After changing either, run `test/parity.js`, which asks both the same random questions.
+- `meh.yml` builds it and runs `test/e2e.js` on emulators, with a pretend Google for the sync. The results go to the branch `meh-build`.
+- Release it as `meh-focus-1.2.3.apk`. Android 6 needs the old signature kind too, so sign it with `--v1-signing-enabled true --min-sdk-version 23`.
+
 ## Releasing
 Raise `versionName` in `app/build.gradle`, sign the APKs, and attach them to a GitHub release as `mid-focus-1.2.3.apk` and `mid-focus-tv-1.2.3.apk`. The release text is shown in the app as "what's new". Drafts and prereleases are ignored by the apps.
 

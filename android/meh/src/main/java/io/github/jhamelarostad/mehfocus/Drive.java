@@ -22,7 +22,7 @@ import java.util.concurrent.FutureTask;
 /** Optional sync through the person's own Google Drive, with the same hidden file the main app uses (sync.js, signin.js).
     Signing in happens in the real browser: Google's page, then signin.html, then midfocus://signin back here. */
 final class Drive {
-    private static final String SCOPE = "https://www.googleapis.com/auth/drive.appdata", FILE = "mid-focus.v1.json", PAGE = "https://jhamelarostad.github.io/mid-focus/signin.html#p.";
+    private static final String SCOPE = "https://www.googleapis.com/auth/drive.appdata", FILE = "mid-focus.v1.json", PAGE = "https://jhamelarostad.github.io/mid-focus/signin.html#";
     /* Changed only by the test build, which has a pretend Google. */
     static String GOOGLE = "https://www.googleapis.com", SERVER = "https://mid-focus.jhost.workers.dev", REVOKE = "https://oauth2.googleapis.com/revoke";
     private static String files() { return GOOGLE + "/drive/v3/files"; }
@@ -52,7 +52,7 @@ final class Drive {
             byte[] r = new byte[32]; new SecureRandom().nextBytes(r); String verifier = b64(r), key = b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(Engine.UTF8)));
             /* saved, because an old phone may close this app while the browser is open */
             App.prefs().edit().putString("verifier", verifier).putString("state", "p." + key).putLong("asked", Engine.now()).apply();
-            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE + key)));
+            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE + "p." + key)));
         } catch (ActivityNotFoundException e) { message = "You need a browser to sign in."; paint(); } catch (Exception e) { throw new IllegalStateException(e); }
     }
 
@@ -63,16 +63,37 @@ final class Drive {
         boolean late = Engine.now() - p.getLong("asked", 0) > 9.5 * Core.MIN; p.edit().remove("state").remove("verifier").apply();
         if (late || code == null || code.isEmpty()) { message = late ? "The sign-in ran out of time. Try again." : "Google sign-in was cancelled."; paint(); return; }
         begin("Signing in…");
+        App.work(() -> accept(server("/app/swap", new JSONObject().put("code", code).put("verifier", verifier))), e -> end(e, "Synced."));
+    }
+    private static void accept(JSONObject r) throws Exception {
+        if (r.has("scope") && !(" " + r.optString("scope") + " ").contains(" " + SCOPE + " ")) throw new App.Say("Sync needs the Drive permission. Try again and allow it.");
+        if (r.optString("refresh_token").isEmpty()) throw new App.Say("Google sign-in didn’t work. Try again.");
+        take(r);
+        String who = new JSONObject(api("GET", GOOGLE + "/drive/v3/about?fields=user(emailAddress)", null, null)).getJSONObject("user").optString("emailAddress");
+        SharedPreferences.Editor e = App.prefs().edit().putString("google", r.getString("refresh_token")).putBoolean("dirty", true).remove("sum");
+        e.putString("email", who).apply();
+        run();
+    }
+
+    /** Signing in on another device, the same way as the TV app: that one scans a link and picks the number shown here. Old browsers can't open the page. */
+    static final class Other { String link; int number; volatile boolean off; }
+    interface Ready { void show(Other o); }
+    static void other(Ready ready, App.Done done) {
+        Other o = new Other(); byte[] b = new byte[32]; new SecureRandom().nextBytes(b); String verifier = b64(b);
         App.work(() -> {
-            JSONObject r = server("/app/swap", new JSONObject().put("code", code).put("verifier", verifier));
-            if (r.has("scope") && !(" " + r.optString("scope") + " ").contains(" " + SCOPE + " ")) throw new App.Say("Sync needs the Drive permission. Try again and allow it.");
-            if (r.optString("refresh_token").isEmpty()) throw new App.Say("Google sign-in didn’t work. Try again.");
-            take(r);
-            String who = new JSONObject(api("GET", GOOGLE + "/drive/v3/about?fields=user(emailAddress)", null, null)).getJSONObject("user").optString("emailAddress");
-            SharedPreferences.Editor e = App.prefs().edit().putString("google", r.getString("refresh_token")).putBoolean("dirty", true).remove("sum");
-            e.putString("email", who).apply();
-            run();
-        }, e -> end(e, "Synced."));
+            o.link = PAGE + "t." + b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(Engine.UTF8)));
+            JSONObject ask = new JSONObject().put("verifier", verifier); o.number = server("/app/start", ask).getInt("n"); App.MAIN.post(() -> ready.show(o));
+            long until = Engine.now() + (long) (9.5 * Core.MIN); JSONObject r;
+            for (;;) {
+                Thread.sleep(4500); if (o.off) return; if (Engine.now() > until) throw new App.Say("The sign-in ran out of time. Try again.");
+                Net.Answer a; try { a = Net.call("POST", SERVER + "/app/token", null, "application/json", ask.toString()); } catch (App.Say e) { continue; }
+                if (a.code == 429 || a.code >= 500) continue; if (a.code == 410) throw new App.Say("The sign-in ran out of time. Try again.");
+                r = new JSONObject(a.text); if (a.code != 200) throw new App.Say(r.optString("error", "Something went wrong. Try again.")); if (r.optBoolean("wait")) continue;
+                if (r.optBoolean("denied")) throw new App.Say("Google sign-in was cancelled."); break;
+            }
+            if (o.off) return;
+            JSONObject got = r; App.MAIN.post(() -> { o.off = true; done.done(null); begin("Signing in…"); App.work(() -> accept(got), e -> end(e, "Synced.")); });
+        }, e -> { if (e != null && !o.off) { message = e; done.done(e); paint(); } });
     }
 
     private static JSONObject server(String path, JSONObject body) throws App.Say, JSONException {

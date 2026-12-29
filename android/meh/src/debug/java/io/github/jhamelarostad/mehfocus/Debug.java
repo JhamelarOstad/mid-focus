@@ -26,6 +26,6 @@ public class Debug extends BroadcastReceiver {
             }, e -> { if (e != null) Log.i("MehTest", "net " + u + " app=FAIL " + e); }); break;
             default:
         }
-        Log.i("MehTest", "did " + d + " run=" + Engine.run + " phase=" + Engine.phase + " n=" + Engine.db.sessions.size() + " idle=" + Engine.idle());
+        Log.i("MehTest", i.getStringExtra("id") + " did " + d + " run=" + Engine.run + " phase=" + Engine.phase + " n=" + Engine.db.sessions.size() + " idle=" + Engine.idle() + " ring=" + Ringer.playing());
     }
 }
