@@ -18,6 +18,7 @@ public class Events extends BroadcastReceiver {
             case "end" -> TimerService.end();
             case "pause" -> Web.js("pause()");
             case "resume" -> Web.js("start()");
+            case "skip" -> Web.js("Native.skip()");
             case "hush" -> Ringer.stop();
             case "cards" -> Cards.fire();
             case "cardDone" -> Cards.pressed(i.getStringExtra("card"), true);

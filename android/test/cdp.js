@@ -114,14 +114,15 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     is('status bar hides on black', !bar()); is('screen kept on', /KEEP_SCREEN_ON/.test(sh('dumpsys window windows'))); sh('input tap 300 300'); await nap(150); shot('7b-leaving-black'); await nap(1500); is('tap wakes it', !(await state()).black); shot('8-running'); is('status bar is back', bar()); is('page didn\'t jump', (await js(`$('header').getBoundingClientRect().top`)) === top);
   });
   await test('notification', async () => {
-    home(); await nap(2500); const l = notes(); is('countdown notification', l.some(x => x.live && x.title === 'Focus' && x.chrono), l); if (SDK >= 36) console.log('live update promoted:', l.some(x => x.promoted));
-    if (SDK >= 37) { console.log('skipped the notification shade: it crashes this emulator'); await js('pause()'); await nap(1200); is('stays as Paused', notes().some(x => x.live && /^Paused/.test(x.text || '')), notes()); open(); await nap(1200); return; }
+    home(); await nap(2500); const l = notes(); is('countdown notification', l.some(x => x.live && x.title === 'Focus' && x.chrono), l); is('with the end and the cycle', l.some(x => x.live && /^Until .*Cycle \d of \d/.test(x.text || '')), l); if (SDK >= 36) console.log('live update promoted:', l.some(x => x.promoted));
+    if (SDK >= 37) { console.log('skipped the notification shade: it crashes this emulator'); await js('pause()'); await nap(1200); is('stays as Paused', notes().some(x => x.live && /paused$/.test(x.title || '') && /^\d\d:\d\d left/.test(x.text || '')), notes()); open(); await nap(1200); return; }
     sh('cmd statusbar expand-notifications'); await nap(2500); shot('9-notification');
     let ui = ''; for (let i = 0; i < 3 && !/text="Pause"/i.test(ui); i++) { try { sh('uiautomator dump /sdcard/u.xml'); ui = sh('cat /sdcard/u.xml'); } catch (e) {} }
     if (!/text="Pause"/i.test(ui)) { const h = ui.match(/text="Focus"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (h) { sh(`input swipe 500 ${+h[2]} 500 ${+h[2] + 500} 400`); await nap(1500); shot('9b-opened'); sh('uiautomator dump /sdcard/u.xml'); ui = sh('cat /sdcard/u.xml'); } }
     const m = ui.match(/text="Pause"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i); if (!m) { if (/Focus/.test(ui)) is('Pause button found', false); else console.log('skipped the Pause button: this Android can\'t list a screen with a running clock'); await js('pause()'); }
-    else { sh(`input tap ${(+m[1] + +m[3]) / 2} ${(+m[2] + +m[4]) / 2}`); await nap(2000); is('Pause button pauses', !(await state()).run); is('stays as Paused', notes().some(x => x.live && /^Paused/.test(x.text || '')), notes()); shot('10-paused'); }
-    sh('cmd statusbar collapse'); open(); await nap(1500); is('paused notification leaves in the app', !notes().some(x => x.live), notes());
+    else { sh(`input tap ${(+m[1] + +m[3]) / 2} ${(+m[2] + +m[4]) / 2}`); await nap(2000); is('Pause button pauses', !(await state()).run); is('stays as Paused', notes().some(x => x.live && /paused$/.test(x.title || '') && /^\d\d:\d\d left/.test(x.text || '')), notes()); shot('10-paused'); }
+    sh('cmd statusbar collapse'); await js('Native.skip()'); await nap(1500); is('Skip starts the break', notes().some(x => x.live && x.title === 'Break' && x.chrono), notes()); await js('Native.skip(); pause()'); await nap(1000);
+    open(); await nap(1500); is('paused notification leaves in the app', !notes().some(x => x.live), notes());
   });
   await test('end in the background', async () => {
     const before = rang(); await round('focus', 14000); const quiet = (adb('logcat', '-d').match(/AudioHardening[^\n]*midfocus[^\n]*partial/g) || []).length; home(); await nap(20000); const s = await state(), l = notes();

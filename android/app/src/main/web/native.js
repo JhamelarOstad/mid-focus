@@ -52,7 +52,7 @@ const Native = (() => {
   const signOut = kind => { if (kind === 'sync') ends = 0; if (window.AppSignIn) window.AppSignIn.signOut(kind); };
 
   /* ---------- timer: notification, alarm and ring ---------- */
-  let sent = '';
+  let sent = '', hold = false;
   /* Where a MarvelTubes clock should be: its stages are focus, break, focus, break and so on, with the long break last.
      Null means the clock is free: nothing has started, or the stopwatch is on. */
   function tubePlan(now) {
@@ -62,10 +62,19 @@ const Native = (() => {
     return { run: tm.run, at: tm.run ? T.endAt(tm) : 0, left: tm.run ? 0 : T.left(tm, now), len: tm.len, stage: Math.max(0, Math.min(plan.length - 1, stage)), plan };
   }
   function tellPlan() {
+    if (hold) return;
     const watch = tm.mode === 'watch', now = Date.now();
     const p = JSON.stringify({ run: tm.run, paused: !tm.run && !idle(), watch, focus: tm.phase === 'focus', at: !tm.run ? 0 : watch ? now - T.elapsed(tm, now) : T.endAt(tm),
-      name: watch ? 'Stopwatch' : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase], tube: tubePlan(now), sub: tm.sub && (watch || tm.phase === 'focus') ? subName(tm.sub) : '', ring: st.ring, vol: st.vol, vibrate: st.vibrate });
+      name: watch ? 'Stopwatch' : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase], tube: tubePlan(now), sub: tm.sub && (watch || tm.phase === 'focus') ? subName(tm.sub) : '', color: tm.sub && tm.phase === 'focus' ? subColor(tm.sub) : '',
+      len: watch ? 0 : tm.len, left: tm.run ? 0 : watch ? T.elapsed(tm, now) : T.left(tm, now), cycle: watch ? '' : `Cycle ${Math.min(st.cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${st.cycles}`, ring: st.ring, vol: st.vol, vibrate: st.vibrate });
     if (p !== sent) { sent = p; N.plan(p); }
+  }
+
+  /* Skip in the notification: the next round starts right away, because the app isn't there to start it in. Java hears of it once,
+     in the end, so its service never stops in between. A stopwatch just ends. */
+  function skip() {
+    if (idle()) return; const watch = tm.mode === 'watch';
+    hold = true; try { stopEarly(true); if (!watch) start(); } finally { hold = false; } tellPlan();
   }
 
   /* ---------- alarms and reminders ----------
@@ -187,6 +196,7 @@ const Native = (() => {
     init, answer, cards, settle, remind, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); renew(); check(); },
+    skip,
     back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
     installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }
