@@ -30,18 +30,48 @@ public class MainActivity extends Activity {
 
     protected FrameLayout box;
 
-    /** The page's own look: "glass", "dark" or "holo". Remembered, so the next start has the right colours before the page is there. */
-    static String look = "";
-    static String lookName() { if (look.isEmpty()) look = App.prefs().getString("look", "glass"); return look; }
-    static int page() { return App.it.getColor(switch (lookName()) { case "dark" -> R.color.page_dark; case "holo" -> R.color.page_holo; default -> R.color.page; }); }
-    private static int style() { return switch (lookName()) { case "dark" -> R.style.App_Dark; case "holo" -> R.style.App_Holo; default -> R.style.App; }; }
-    static void newLook(String name) {
-        if (name.equals(lookName())) return;
+    /** The page's own look, such as "glass", "dark" or "aero-dark", and the colour behind its status bar.
+        Both are remembered, so the next start has the right colours before the page is there. */
+    private static String look = "";
+    private static int page;
+    private static void recall() {
+        if (!look.isEmpty()) return;
+        look = App.prefs().getString("look", "glass");
+        page = App.prefs().getInt("page", App.it.getColor(R.color.page));
+    }
+    static int page() { recall(); return page; }
+    /** Whether the page is light at the top, so the clock and icons there have to be dark. */
+    private static boolean light() { return Color.luminance(page()) > .35f; }
+    private static int style() {
+        recall();
+        return switch (look) {
+            case "glass" -> R.style.App;
+            case "dark" -> R.style.App_Dark;
+            case "aero" -> R.style.App_Aero;
+            case "aero-dark" -> R.style.App_Dark_Aero;
+            case "luna" -> R.style.App_Dark_Luna;
+            case "classic" -> R.style.App_Dark_Classic;
+            case "skeuo" -> R.style.App_Dark_Skeuo;
+            case "brick" -> R.style.App_Brick;
+            case "material-dark" -> R.style.App_Dark_Material;
+            default -> light() ? R.style.App_White : R.style.App_Dark_Black;
+        };
+    }
+    static void newLook(String name, String colour) {
+        recall();
+        int c;
+        try { c = Color.parseColor(colour); } catch (IllegalArgumentException e) { return; }
+        if (name.equals(look) && c == page) return;
         look = name;
-        App.prefs().edit().putString("look", name).apply();
-        Web.get().setBackgroundColor(page());
+        page = c;
+        App.prefs().edit().putString("look", name).putInt("page", c).apply();
+        Web.get().setBackgroundColor(c);
         if (current != null) { current.dress(); current.look(); }
     }
+    /** Whether the phone is in its dark theme. Taken from the screen, because the app's own settings can lag behind a change. */
+    static volatile boolean night;
+    private static void nightIs(android.content.res.Configuration c) { night = (c.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES; }
+
     /** The theme colours Android's own dialogs and lists, and from Android 12 on the start screen too. */
     private void dress() {
         setTheme(style());
@@ -51,11 +81,13 @@ public class MainActivity extends Activity {
 
     @Override public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
+        nightIs(c);
         Web.js("Look.apply()"); /* the phone may have switched to its dark theme */
     }
 
     @Override protected void onCreate(Bundle b) {
         setTheme(style());
+        nightIs(getResources().getConfiguration());
         super.onCreate(b);
         current = this;
         Window w = getWindow();
@@ -115,7 +147,7 @@ public class MainActivity extends Activity {
         WindowInsetsController c = w.getInsetsController();
         if (c == null) return;
         int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-        c.setSystemBarsAppearance(black || !lookName().equals("glass") ? 0 : dark, dark);
+        c.setSystemBarsAppearance(black || !light() ? 0 : dark, dark);
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         if (black) c.hide(WindowInsets.Type.systemBars()); else c.show(WindowInsets.Type.systemBars());
     }

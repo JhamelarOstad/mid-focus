@@ -1,0 +1,85 @@
+/* ============ Luna: a summer sky and shiny blue plastic, the way screens looked around 2001 ============ */
+@font-face{font-family:MFScreen;src:local("Tahoma"),url(mft-regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:MFScreen;src:local("Tahoma Bold"),local("Tahoma-Bold"),url(mft-bold.woff2) format("woff2");font-weight:700}
+.luna{--ink:#12264F;--mute:#4A5D85;--page:#1F62C6;--p:#2B66D9;--p2:#0B3FB5;--hs:#33B5E5;--focus:#F29A1F;--r:8px;--edge:#5B7FBE;--tick:#1E9A1E;--off:linear-gradient(135deg,#DDE3EE,#fff);--on:linear-gradient(135deg,#E6F6DF,#fff);
+ --fill:#43BF39;--track:#A9BADB;--knob:radial-gradient(circle at 35% 28%,#fff,#DDE7F8 45%,#9DB6E4);--knobline:0 0 0 1px #4A6DB0,0 2px 4px rgba(10,40,110,.4);
+ --blue:linear-gradient(#7FB2FF 0,#3E86F5 9%,#2468E4 46%,#1D5BD6 54%,#2A6FEA 88%,#1746B4);--pane:linear-gradient(#3D8BFA,#1B5CDC 14%,#1857D4 52%,#2270EE 88%,#0F45B8);
+ --btn:linear-gradient(#fff,#F2F6FD 45%,#DFE8F8 85%,#BFD0EE);color-scheme:light}
+.luna body{font-family:MFScreen,Tahoma,Verdana,system-ui,"Noto Sans Bengali",sans-serif;font-size:14px}
+.luna :is(b,h3,.row b,.stat strong,.big3 strong){font-weight:700}.luna .clk b{font-weight:inherit}
+/* the scene: a clear day over two hills */
+.luna .blobs{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 400' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23b4dd78'/%3E%3Cstop offset='1' stop-color='%236fae3c'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='.3' y2='1'%3E%3Cstop stop-color='%2393d04a'/%3E%3Cstop offset='.5' stop-color='%235fa82e'/%3E%3Cstop offset='1' stop-color='%233c7d1e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M0 150C140 60 300 40 470 110S760 190 900 90V400H0z'/%3E%3Cpath fill='url(%23b)' d='M0 260C180 150 330 190 520 230S800 210 900 180V400H0z'/%3E%3C/svg%3E") 0 100%/100% 38vh no-repeat,
+ radial-gradient(150px 38px at 16% 25%,rgba(255,255,255,.85),transparent),radial-gradient(200px 46px at 36% 29%,rgba(255,255,255,.7),transparent),radial-gradient(230px 44px at 90% 43%,rgba(255,255,255,.75),transparent),radial-gradient(170px 34px at 66% 47%,rgba(255,255,255,.55),transparent),linear-gradient(#1450B4,#2F7BDD 30%,#7DB8F3 58%,#CDE6FC 70%)}
+.luna header{color:#fff}
+.luna.luna h1{font-family:"Trebuchet MS",MFScreen,sans-serif;font-weight:700;text-shadow:1px 2px 3px rgba(5,30,100,.65)}
+.luna #exam{color:#EAF3FF;text-shadow:1px 1px 2px rgba(5,30,100,.8)}
+.luna.luna:not(.dark) .l-dark{display:block}.luna .logo:not(.l-dark){display:none}
+.luna #settings{border-radius:50%;color:#fff;background:radial-gradient(circle at 34% 24%,#BBD6FF,#4B8DF6 38%,#1B57CF 78%,#0F3F9F);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 3px 7px rgba(5,30,100,.5)}
+
+/* the player: moulded blue plastic with a dark display let into it */
+.luna .hero{padding:16px;border-radius:26px;background:radial-gradient(120% 60px at 50% 0,rgba(255,255,255,.75),transparent),linear-gradient(#5C9BFA,#2B6FE8 24%,#1C59D2 70%,#1546B0);box-shadow:inset 0 2px 1px rgba(255,255,255,.8),inset 0 -3px 4px rgba(4,24,90,.5),0 0 0 2px #1240A2,0 10px 20px rgba(5,30,100,.42)}
+.luna .seg{padding:3px;border-radius:19px;background:#123C98;box-shadow:inset 0 2px 4px rgba(0,10,50,.7),0 1px 0 rgba(255,255,255,.45)}
+.luna .seg button{padding:7px 17px;border-radius:16px;color:#D6E5FF;font-size:13px}
+.luna .seg button[aria-pressed=true]{color:#12264F;font-weight:700;background:linear-gradient(#fff,#E3ECFB 45%,#BDD0F1);box-shadow:0 1px 2px rgba(0,10,50,.6)}
+.luna .hero .subj{margin-top:13px;padding:8px 14px;border-radius:18px;color:#12264F;font-size:15px;font-weight:700;background:linear-gradient(#fff,#E3ECFB 45%,#C6D7F5);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1240A2,0 2px 4px rgba(4,24,90,.45)}
+.luna .hero .subj .dot{width:13px;height:13px;border-radius:4px}
+.luna .clockbtn{margin:10px 0 14px;padding:22px 14px;border-radius:15px;background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.03) 48%,transparent 50%),linear-gradient(#0B2262,#143A90);box-shadow:inset 0 3px 8px rgba(0,5,35,.85),0 1px 0 rgba(255,255,255,.5)}
+.luna #clock{--max:112px}
+.luna.shadow #clock:not(.f-dots){text-shadow:0 0 14px rgba(120,180,255,.7)}
+.luna.shadow #clock.f-dots svg{filter:drop-shadow(0 0 5px rgba(120,180,255,.75))}
+/* green blocks */
+.luna .bar{position:relative;height:20px;margin:0;border-radius:7px;background:#fff;box-shadow:inset 0 1px 3px rgba(0,10,50,.6),0 0 0 1px #1240A2}
+.luna .bar i{border-radius:0;background:linear-gradient(#C0F2B8,#5ED84F 35%,#2FC52A 55%,#46D23B 75%,#ACEFA2)}
+.luna .bar::after{content:"";position:absolute;inset:0;border-radius:7px;background:repeating-linear-gradient(90deg,transparent 0 9px,#fff 9px 11px);box-shadow:inset 0 0 0 3px #fff,inset 0 2px 4px 1px rgba(0,10,50,.35)}
+.luna .under{color:#fff;text-shadow:1px 1px 2px rgba(4,24,90,.8)}
+/* the big green Start */
+.luna .ctl{gap:12px;margin-top:16px}
+.luna #play{width:auto;flex:1;max-width:230px;height:66px;padding:0 20px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:33px;font:italic 700 27px/1 "Trebuchet MS",MFScreen,sans-serif;text-shadow:1px 2px 3px rgba(0,40,0,.7);background:radial-gradient(90% 34px at 50% 3px,rgba(255,255,255,.72),transparent),linear-gradient(#6CC95F,#3FA63B 40%,#2F8E2F 62%,#4FBB46);box-shadow:inset 0 -3px 5px rgba(0,50,0,.45),0 0 0 2px #fff,0 0 0 3px #1B5E20,0 5px 9px rgba(4,24,90,.5)}
+.luna #play svg{width:25px;filter:drop-shadow(1px 2px 1px rgba(0,40,0,.6))}
+.luna #play::after{content:"start"}.luna #play[data-r=true]::after{content:"pause"}
+.luna #play:active{filter:brightness(.85)}
+.luna :is(#reset,#skip){width:54px;height:54px;border-radius:50%;color:#fff;background:radial-gradient(circle at 34% 24%,#BBD6FF,#4B8DF6 38%,#1B57CF 78%,#0F3F9F);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 7px rgba(4,24,90,.5)}
+.luna :is(#reset,#skip,#settings):active{filter:brightness(.82)}
+
+/* soft panes with a shiny blue heading */
+.luna :is(.card,.week,.stat){border-radius:13px;overflow:hidden;color:var(--ink);background:linear-gradient(#F9FBFF,#DCE7FB);box-shadow:inset 0 0 0 1px #fff,0 0 0 1px #3C6FCB,0 6px 13px rgba(5,30,100,.3)}
+.luna :is(.card,.week)>h3:first-child,.luna .row:has(>h3),.luna .stat small{margin:-14px -16px 13px;padding:8px 16px;font-size:14px;font-weight:700;color:#fff;background:var(--pane);text-shadow:1px 1px 1px rgba(4,24,90,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.luna .row>h3{color:inherit;font-size:inherit}
+.luna h3{color:#1B4FB8;font-size:13px}
+.luna .stat{display:block;position:relative;padding:14px 16px}
+.luna .stat strong{font-size:23px;color:#143F9C}.luna .big3 strong{font-size:18px;color:#143F9C}
+.luna .stat .ring{position:absolute;right:11px;bottom:8px}
+.luna :is(.stat,.week,.card:is(button)):active{filter:brightness(.93)}
+.luna :is(.list>button,.set:is(button),.pick>button):active{background:#FFE9B0}
+.luna .bars .col i{background:linear-gradient(90deg,#A9C6FA,#6E9BEF 50%,#4E7FE0);box-shadow:inset 0 0 0 1px #3C6FCB}
+.luna .bars .now .col i,.luna .bars [aria-pressed=true] .col i{background:linear-gradient(90deg,#9BEB90,#3FC637 50%,#2BA627);box-shadow:inset 0 0 0 1px #237F21}
+.luna .bars .now,.luna .bars [aria-pressed=true]{font-weight:700}
+.luna .subs .line{height:12px;border-radius:6px;background:#fff;box-shadow:inset 0 1px 2px rgba(0,20,80,.35),0 0 0 1px #7F9DD0}.luna .subs .line i{border-radius:0;box-shadow:inset 0 5px 0 rgba(255,255,255,.35)}
+.luna :is(.list>*,.set+.set,.pick+.pick,.credit){border-top-color:#BFD0EE}
+
+.luna :is(.btn,.chip,.step button,.spin,.arrow,.fonts button){color:#12264F;background:var(--btn);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #4A6DB0,0 1px 2px rgba(5,30,100,.3)}
+.luna .arrow{border-radius:50%}
+.luna .btn.pri{color:#fff;font-weight:700;text-shadow:1px 1px 2px rgba(0,40,0,.7);background:radial-gradient(90% 22px at 50% 2px,rgba(255,255,255,.6),transparent),linear-gradient(#5CBB51,#399C36 45%,#2F8E2F 62%,#48B040);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),0 0 0 1px #1B5E20,0 2px 3px rgba(5,30,100,.3)}
+.luna .btn.bad{color:#B01000}
+.luna :is(.btn,.chip,.step button,.spin,.arrow,.fonts button):active{filter:brightness(.88)}
+.luna :is(.chip,.fonts button)[aria-pressed=true]{color:#3E2600;background:linear-gradient(#FFF6D8,#FFDE8C 50%,#FFC94E);box-shadow:inset 0 1px 0 #fff,0 0 0 2px #E8921A}
+.luna .sw{border-color:#4A6DB0}.luna .sw[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #E8921A}
+.luna .field,.luna .step input{background:#fff}.luna .field{box-shadow:inset 0 1px 3px rgba(0,20,80,.3),0 0 0 1px #7F9DD0}.luna .field:focus{outline:0;box-shadow:0 0 0 2px #F29A1F}.luna .field::placeholder{color:#64718C}
+.luna .step input{border-radius:6px;margin:0 3px;box-shadow:inset 0 1px 2px rgba(0,20,80,.25),0 0 0 1px #7F9DD0}
+
+/* tab bar: the same blue plastic, orange light where you are */
+.luna #nav{border-radius:20px 20px 0 0;background:var(--blue);box-shadow:inset 0 2px 1px rgba(255,255,255,.65),0 0 0 1px #1240A2,0 -4px 14px rgba(5,30,100,.35)}
+.luna #nav button{border-radius:14px;color:#fff;text-shadow:1px 1px 2px rgba(4,24,90,.8)}
+.luna #nav [aria-current],.luna #nav button:active{background:linear-gradient(#0F3C9C,#1B55CC);box-shadow:inset 0 2px 5px rgba(0,8,45,.7),inset 0 -3px 0 #FFB02E,0 1px 0 rgba(255,255,255,.35)}
+
+.luna .menu{background:#fff;color:#12264F;box-shadow:0 0 0 1px #3C6FCB,0 8px 20px rgba(5,30,100,.45)}
+.luna .menu :is([aria-pressed=true],button:active){background:var(--blue);color:#fff}
+.luna dialog{color:var(--ink);background:linear-gradient(#F9FBFF,#DCE7FB);box-shadow:0 0 0 2px #1240A2,0 16px 40px rgba(5,20,80,.6)}
+.luna dialog::backdrop{background:rgba(8,34,96,.5)}
+.luna .in>.row:first-child{background:var(--pane);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 5px rgba(5,30,100,.35)}
+.luna .in h2{font-family:"Trebuchet MS",MFScreen,sans-serif;font-weight:700;color:#fff;text-shadow:1px 2px 2px rgba(4,24,90,.8)}
+.luna .x{color:#fff;background:radial-gradient(circle at 34% 24%,#BBD6FF,#4B8DF6 38%,#1B57CF 78%,#0F3F9F);box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.luna .box{border-radius:11px;background:#fff;box-shadow:0 0 0 1px #BFD0EE}
+.luna .in>h3{font-size:15px;margin-bottom:-4px}
+.luna #toast{background:linear-gradient(#FFFFF0,#FFF3BF);color:#12264F;box-shadow:0 0 0 1px #C79A2A,0 5px 12px rgba(5,30,100,.4)}.luna #toast button{color:#0B3FB5;font-weight:700}
+@media(max-width:359px){.luna #play{font-size:22px;padding:0 12px}.luna .ctl{gap:9px}}

@@ -41,10 +41,10 @@ final class Bridge {
     @JavascriptInterface public void awake(boolean on) { ui(() -> MainActivity.awake = on); look(); }
     @JavascriptInterface public void black(boolean on, boolean dim) { ui(() -> { MainActivity.black = on; MainActivity.dim = dim; }); look(); }
 
-    /** The page's look: glass, dark or holo. */
-    @JavascriptInterface public void look(String name) { ui(() -> MainActivity.newLook(name)); }
+    /** The page's look and the colour at its top. */
+    @JavascriptInterface public void look(String name, String colour) { ui(() -> MainActivity.newLook(name, colour)); }
     /** Whether the phone itself is in its dark theme. */
-    @JavascriptInterface public boolean night() { return (App.it.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES; }
+    @JavascriptInterface public boolean night() { return MainActivity.night; }
 
     @JavascriptInterface public String get(String key) { return App.prefs().getString("js." + key, null); }
     @JavascriptInterface public void set(String key, String v) { App.prefs().edit().putString("js." + key, v).apply(); }

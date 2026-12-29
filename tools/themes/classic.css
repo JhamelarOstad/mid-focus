@@ -1,0 +1,96 @@
+/* ============ Classic: grey bevels on teal, the way screens looked around 1995 ============ */
+@font-face{font-family:MFGrotesk;src:local("Arial"),url(mfg-regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:MFBrick;src:url(mfj-regular.woff2) format("woff2")}
+.classic{--ink:#000;--mute:#333;--page:#008080;--p:#000080;--p2:#000080;--hs:#33B5E5;--focus:#000;--r:0;--edge:#000;--tick:#000;--off:#fff;--on:#fff;--fill:#000080;--track:#808080;--knob:#C0C0C0;--knobline:var(--up);--face:#C0C0C0;
+ --up:inset -1px -1px #0A0A0A,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #DFDFDF;
+ --in:inset -1px -1px #fff,inset 1px 1px #808080,inset -2px -2px #DFDFDF,inset 2px 2px #0A0A0A;
+ --panel:inset 2px 2px #fff,inset -2px -2px #808080,2px 2px 0 #000;
+ --check:#E6E6E6;color-scheme:light}
+.classic body{font-family:MFGrotesk,Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:16px}
+.classic *,.classic .frost{border-radius:0!important}
+.classic :is(.dot,.sw){image-rendering:pixelated}
+.classic svg{stroke-linecap:butt;stroke-linejoin:miter}
+.classic .g.enter{animation:none}
+.classic dialog,.classic dialog[open]{transition:none!important}
+.classic .clk b{font-weight:inherit}
+/* the scene: teal, with a pixel checker */
+.classic .blobs{background:repeating-conic-gradient(rgba(0,0,0,.13) 0 25%,transparent 0 50%) 0 0/8px 8px,#008080}
+.classic :is(h3,.chip[aria-pressed=true],.row b,.stat strong,.big3 strong,.btn.pri){font-weight:700}
+.classic:not(.dark):not(.night) .l-dark{display:none}
+
+/* grey slabs */
+.classic .g{background:var(--face);box-shadow:var(--panel)}
+.classic header{margin:0 0 14px;padding:8px 8px 8px 10px;background:var(--face);box-shadow:var(--panel)}
+.classic.classic h1{font-weight:700;font-size:18px}
+.classic :is(#settings,#play,#reset,#skip),.classic :is(.btn,.chip,.arrow,.step button,.spin,.fonts button,.x){color:#000;background:var(--face);box-shadow:var(--up)}
+.classic :is(#settings,.btn,.chip,.arrow,.step button,.spin,.fonts button,.x,#play,#reset,#skip):active{box-shadow:var(--in)!important;padding-top:2px;padding-left:2px}
+.classic .hero{padding:16px}
+.classic .seg{display:flex;gap:0;padding:0;background:none}
+.classic .seg button{flex:1;padding:10px;font-size:16px;color:#000;background:var(--face);box-shadow:var(--up)}
+.classic .seg button[aria-pressed=true]{color:#000;font-weight:700;background:var(--check);box-shadow:var(--in)}
+.classic .hero .subj{position:relative;width:100%;justify-content:flex-start;margin-top:12px;padding:12px 48px 12px 12px;font-size:16px;font-weight:400;background:#fff;box-shadow:var(--in)}
+.classic .hero .subj .dot{width:12px;height:12px}
+.classic #subject svg{position:absolute;right:3px;top:3px;width:36px;height:calc(100% - 6px);padding:8px;background:var(--face);box-shadow:var(--up);stroke-width:4}
+/* the counter: black, sunk into the slab */
+.classic .clockbtn{margin:12px 0;padding:20px 14px;background:#000;box-shadow:var(--in)}
+.classic #clock{--max:112px}.classic #clock.f-counter{--max:124px;background:none;box-shadow:none}
+.classic.shadow #clock{text-shadow:none!important}.classic.shadow #clock svg{filter:none!important}
+.classic .bar{position:relative;height:26px;margin:0;background:#fff;box-shadow:none;overflow:hidden}
+.classic .bar i{background:#000080}
+.classic .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 14px,#fff 14px 17px);box-shadow:var(--in),inset 0 0 0 4px #fff}
+.classic .under{color:#000}
+.classic .ctl{gap:8px;margin-top:14px}
+.classic :is(#reset,#play,#skip){width:auto;height:58px;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
+.classic #play{flex:1.5;font-weight:700;font-size:20px;box-shadow:var(--up),0 0 0 2px #000}
+.classic #play svg{width:20px;fill:#000}.classic :is(#reset,#skip) svg{width:18px;stroke-width:2.6}
+.classic :is(#reset,#play,#skip)::after{content:attr(aria-label)}
+
+/* boxes: a bold name over an engraved line */
+.classic :is(.card,.week)>h3:first-child,.classic .row:has(>h3),.classic .stat small{padding-bottom:8px;margin-bottom:12px;color:#000080;font-weight:700;font-size:16px;box-shadow:0 1px #808080,0 2px #fff}
+.classic .row>h3{color:inherit;font-size:inherit}.classic h3{color:#000080;font-size:15px}
+.classic .stat{display:block;position:relative;padding:14px 16px}.classic .stat strong{font-size:22px}
+.classic .stat .ring{display:none}
+.classic .stat strong::after{content:attr(data-goal);font-size:14px;font-weight:400}
+.classic #today strong{white-space:normal}
+.classic :is(.stat,.week,.card:is(button)):active{box-shadow:var(--in)}
+.classic :is(.list>button,.set:is(button),.pick>button):active{background:#000080;color:#fff}
+.classic .bars .col{border-bottom:2px solid #000}
+.classic .bars .col i{background:repeating-conic-gradient(#000080 0 25%,#C0C0C0 0 50%) 0 0/4px 4px}
+.classic .bars .now .col i,.classic .bars [aria-pressed=true] .col i{background:#000080}
+.classic .bars .now,.classic .bars [aria-pressed=true]{color:#000080}
+.classic .subs .line{height:16px;background:#fff;box-shadow:var(--in);padding:2px}
+.classic :is(.list>*,.set+.set,.pick+.pick,.credit){border-top-color:#A0A0A0}
+
+.classic .btn.pri{box-shadow:var(--up),0 0 0 2px #000}
+.classic .btn.bad{color:#800000}
+.classic :is(.arrow,.btn):disabled{opacity:1;color:#808080}
+.classic .chip[aria-pressed=true],.classic .fonts [aria-pressed=true]{color:#000;background:var(--check);box-shadow:var(--in)}
+.classic .sw{border:0;box-shadow:var(--in)}.classic .sw[aria-pressed=true]{box-shadow:0 0 0 2px #C0C0C0,0 0 0 5px #000}
+.classic .pv,.classic .palv{box-shadow:0 0 0 2px #0A0A0A,-2px -2px 0 2px #808080,2px 2px 0 2px #fff}
+.classic :is(.field,.step input){background:#fff;box-shadow:var(--in)}.classic .field:focus{outline:1px dotted #000;outline-offset:-5px}.classic .field::placeholder{color:#606060}
+.classic .set input[type=checkbox]{border:0;box-shadow:var(--in)}
+.classic #rings .name::before{border:0;border-radius:50%;box-shadow:inset 2px 2px #808080,inset -1px -1px #DFDFDF,-1px -1px #808080,1px 1px #fff}
+.classic input[type=range]{background:linear-gradient(#808080 0 2px,#000 2px 3px,#fff 3px 5px) 0 50%/100% 5px no-repeat}
+.classic input[type=range]::-webkit-slider-thumb{width:16px;height:30px;border-radius:0}
+.classic input[type=range]::-moz-range-thumb{width:16px;height:30px;border-radius:0}
+
+/* tab bar: raised keys, the one you are on stays pressed */
+.classic #nav{background:var(--face);box-shadow:inset 0 2px #fff,0 -2px #000}
+.classic #nav button{color:#000;font-size:14px;box-shadow:var(--up)}
+.classic #nav [aria-current],.classic #nav button:active{color:#000;font-weight:700;background:var(--check);box-shadow:var(--in)}
+.classic .menu{padding:3px;background:#fff;color:#000;box-shadow:0 0 0 2px #000,5px 5px 0 rgba(0,0,0,.45)}
+.classic .menu :is([aria-pressed=true],button:active){background:#000080;color:#fff}
+.classic dialog{color:#000;background:var(--face);box-shadow:var(--panel),0 0 0 2px #000,8px 8px 0 2px rgba(0,0,0,.45)}
+.classic dialog::backdrop{background:repeating-conic-gradient(rgba(0,0,0,.65) 0 25%,transparent 0 50%) 0 0/4px 4px;transition:none}
+.classic .in>.row:first-child{background:var(--face);box-shadow:inset 2px 2px #fff,inset -2px 0 #808080,0 1px #808080,0 2px #fff}
+.classic .in h2{font-weight:700;color:#000080}
+.classic .box{background:var(--face);box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #fff,inset -2px -2px #808080}
+.classic .in>h3{margin-bottom:-6px}
+.classic #toast{background:#FFFFE1;color:#000;box-shadow:0 0 0 2px #000,5px 5px 0 rgba(0,0,0,.4)}.classic #toast button{color:#000080;font-weight:700;text-decoration:underline}
+@media(max-width:359px){.classic :is(#reset,#skip){gap:4px}}
+/* names and buttons in pixel letters, --px being a whole number of the screen's own dots. Small text stays in a plain font */
+.classic{--fs:calc(var(--px)*18.6667)}.classic body{font-synthesis:none}
+.classic.classic :is(h1,h2,h3,.btn,.chip,.seg button,.subj,.stat small,.stat strong,.big3 strong,.row b,.spin,.menu button,.round,.fonts button,.pm button),.classic.classic #nav button,.classic.classic :is(#play,#reset,#skip),.classic.classic #toast button{font-family:MFBrick,Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:var(--fs);font-weight:400;letter-spacing:0;line-height:1.15}
+.classic.classic .stat strong::after{font:400 14px MFGrotesk,Arial,sans-serif}
+.classic.classic.classic.classic :is(.stat strong,.in h2),.classic.classic #play{font-size:calc(var(--fs)*1.33333)}
+.classic.classic .list b{font-family:MFBrick,Arial,system-ui,"Noto Sans Bengali",sans-serif;font-size:var(--fs);font-weight:400}

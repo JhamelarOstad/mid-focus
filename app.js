@@ -14,11 +14,11 @@ const IC = { get: '<path d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/>', play: '<path 
 /* ---------- saved data ---------- */
 const coarse = matchMedia('(pointer:coarse)').matches;
 const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', bloom: 'Bloom', tide: 'Tide', knock: 'Knock' };
-const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED', holo: 'Holo' };
+const FONTS = { auto: 'Theme’s own', dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED', holo: 'Holo', glass: 'Glass', aero: 'Aero', player: 'Player', counter: 'Counter', flip: 'Flip', wheel: 'Wheel', outline: 'Outline', brick: 'Brick', ascii: 'ASCII' };
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
-const DEF = { dv: 2, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
-const LIM = { dv: [2, 2], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
+const DEF = { dv: 3, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'auto', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
+const LIM = { dv: [3, 3], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
 const store = {
@@ -29,8 +29,8 @@ const store = {
     catch (e) { if (storageOk) { storageOk = false; toast('This browser isn’t saving your data. Export a backup.', 'Export', exportData, 9000); } return false; }
   }
 };
-/* dv is the version of the defaults. Before 2 both auto-starts were off, so an "off" saved back then was only the old default. */
-const readSet = v => { if (v && typeof v === 'object' && !(v.dv >= 2)) { v = Object.assign({}, v); for (const k of ['autoBreak', 'autoFocus']) if (!v[k]) delete v[k]; } return Core.settings(v, DEF, LIM); };
+/* dv is the version of the defaults. Before 2 both auto-starts were off, so an "off" saved back then was only the old default. Before 3 the font was dot matrix until changed; now each theme brings its own clock. */
+const readSet = v => { if (v && typeof v === 'object' && !(v.dv >= 3)) { v = Object.assign({}, v); if (!(v.dv >= 2)) for (const k of ['autoBreak', 'autoFocus']) if (!v[k]) delete v[k]; if (v.font === 'dots') delete v.font; } return Core.settings(v, DEF, LIM); };
 let st, db, tm, days, lastSub;
 const freshDb = () => ({ sessions: [], subjects: [], exams: [], notes: {}, gone: {}, nu: {} });
 function loadDb() {
@@ -223,23 +223,27 @@ addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(resiz
 function resized() { pill($('#nav'), $('#nav [aria-current]')); if (black) { shift(); Pals.resize(); Effects.start($('#fx'), fxNow()); } else startPreview(); }
 
 /* ---------- drawing ---------- */
-const clk = new Clock($('#clock')), bclk = new Clock($('#bclock'));
+const clk = new Clock($('#clock')), bclk = new Clock($('#bclock')); bclk.el.classList.add('blk');
 let page = 'timer', tickTimer = 0, shownDay = '';
 const face = now => tm.mode === 'watch' ? Core.clock(T.elapsed(tm, now), true) : Core.clock(T.left(tm, now));
 function put(e, s) { if (e.textContent !== s) e.textContent = s; }
+const fontNow = () => st.font === 'auto' ? Look.clock() : st.font;
 function draw() {
   const now = Date.now(), text = face(now);
-  if (black) { bclk.set(text, st.font, st.anim); if (now - shiftAt >= 60000) shift(); Pals.update(text, tm.mode === 'watch' ? null : Math.ceil(T.left(tm, now) / 1000)); }
+  if (black) { bclk.set(text, fontNow(), st.anim); if (now - shiftAt >= 60000) shift(); Pals.update(text, tm.mode === 'watch' ? null : Math.ceil(T.left(tm, now) / 1000)); }
   else {
-    clk.set(text, st.font, st.anim);
+    clk.set(text, fontNow(), st.anim);
     const goal = st.goal * MIN, d = allDays(now), k = Core.dayKey(now), t = dayT(d, k);
-    $('#bar i').style.transform = `scaleX(${tm.mode === 'watch' ? (goal ? Math.min(1, t / goal) : 0) : T.elapsed(tm, now) / tm.len || 0})`;
+    const watch = tm.mode === 'watch', done = watch ? (goal ? Math.min(1, t / goal) : 0) : T.elapsed(tm, now) / tm.len || 0; $('#bar i').style.transform = `scaleX(${done})`;
+    /* for looks that draw a ring, a wave or a dial: how far it is, what a ring shows, and the minutes as degrees on a one-hour dial */
+    if (Look.dial()) for (const [k, x] of [['--go', done.toFixed(4)], ['--ring', (watch ? done : 1 - done).toFixed(4)], ['--turn', ((watch ? T.elapsed(tm, now) : T.left(tm, now)) / 1e4).toFixed(1) + 'deg']]) hero.style.setProperty(k, x);
     if (page === 'timer') drawSide(d, k, t, goal);
     if (shownDay !== k) { shownDay = k; if (page === 'stats') statsPage(); examLine(); }
   }
   const title = tm.run ? text + (tm.phase === 'focus' ? ' Focus' : ' Break') : 'Just a Mid Focus App';
   if (document.title !== title) document.title = title;
 }
+const hero = $('.hero');
 let sideKey = '';
 const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const barsOf = (keys, d, today) => { const max = Math.max(MIN * 30, ...keys.map(k => dayT(d, k))); return keys.map(k => [k, Math.round(dayT(d, k) / max * 100), k === today]); };
@@ -263,11 +267,13 @@ function examLine() {
 /* Slides the white pill under the chosen button. */
 function pill(box, b) { const p = box.querySelector('.pill'), w = b.offsetWidth; if (!w) return; p.style.width = w + 'px'; const x = b.offsetLeft + 'px', was = p.style.translate; if (was === x) return; p.style.translate = x;
   /* it stretches on the way, like a drop */
-  if (was && p.animate && !calm.matches && !Look.holo()) p.animate({ scale: ['1 1', '1.16 .9', '1 1'] }, { duration: 380, easing: 'ease-in-out' }); }
+  if (was && p.animate && !calm.matches && !Look.retro()) p.animate({ scale: ['1 1', '1.16 .9', '1 1'] }, { duration: 380, easing: 'ease-in-out' }); }
 /* Everything that changes on an action rather than every second. */
 function sync() {
   const r = document.documentElement, watch = tm.mode === 'watch';
-  r.style.setProperty('--tc', Look.holo() || Look.dark() ? Core.onBlack(st.color) : Core.onGlass(st.color)); r.style.setProperty('--tb', Core.onBlack(st.color)); r.style.setProperty('--dim', st.bright / 100);
+  r.style.setProperty('--tc', Look.deep() ? Core.onBlack(st.color) : Core.onGlass(st.color)); r.style.setProperty('--tb', Core.onBlack(st.color)); r.style.setProperty('--dim', st.bright / 100);
+  /* lit: on a light page. tint: a colour was picked, so clocks with colours of their own take that one. */
+  r.classList.toggle('tint', st.color !== '#FFFFFF'); clk.el.classList.toggle('lit', !Look.deep());
   r.classList.toggle('shadow', st.shadow); r.classList.toggle('glow', st.glow);
   for (const b of $('#mode').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
   pill($('#mode'), $('#mode [aria-pressed=true]')); put($('#spin'), watch ? 'Stopwatch' : 'Timer');
@@ -451,9 +457,9 @@ function stepper(v, lo, hi, by, fn) {
 /* Turning it on is felt too, turning it off is silent. */
 function hapticSwitch() { const t = toggle('Haptics', 'Small taps you can feel when you use the app', st.haptics, v => { put1('haptics', v); buzz('on'); }); t.lastChild.dataset.quiet = 1; return t; }
 const setRow = (name, hint, ctl) => el('div', { className: 'set' }, el('span', {}, name, hint && el('span', { className: 'sub' }, hint)), ctl);
-const choice = (opts, v, fn, label) => { if (Look.holo() && !onTv) return spinner(opts, v, fn, label); const s = el('select', { 'aria-label': label, onchange() { fn(this.value); } }, Object.entries(opts).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s; };
+const choice = (opts, v, fn, label) => { if (Look.retro() && !onTv) return spinner(opts, v, fn, label); const s = el('select', { 'aria-label': label, onchange() { fn(this.value); } }, Object.entries(opts).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s; };
 const slider = p => { const i = el('input', p), f = () => i.style.setProperty('--f', (i.value - i.min) / (i.max - i.min)); i.addEventListener('input', f); f(); return i; };
-/* Holo's own drop-down list. A web page can't restyle the one Android opens. */
+/* The older looks' own drop-down list. A web page can't restyle the one Android opens. */
 const onTv = !!(window.MidNative && MidNative.tv && MidNative.tv());
 let menuEl = null;
 const hideMenu = () => { const m = menuEl; menuEl = null; if (m) m.remove(); return !!m; };
@@ -494,14 +500,29 @@ function apkLink() {
 /* Every version, for every browser, for example to fetch it on a computer. */
 const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
 /* A new look: the open settings are built again where they were, the page behind by the event below. */
-function relook(o) { Look.set(o); const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
+function relook(o) { Look.set(o); if (!dlg.open || dlg.getAttribute('aria-label') !== 'Settings') return; const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
+const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels on teal', skeuo: 'Leather, paper, wood and a kitchen timer', material: 'Every colour from the one you pick', flat: 'iPhone before the glass', bw: 'Black, white and tiny patterns', brick: 'A green screen and chunky pixels', terminal: 'Green text on black, and the lightest' };
+const SEEDS = { Purple: '#7C3AED', Blue: '#2F6FEB', Teal: '#00858A', Green: '#3D8B37', Yellow: '#B08900', Orange: '#D9622B', Pink: '#D6336C' };
+/* Material You only: the one colour everything else comes from */
+function seedRow() {
+  const now = Look.get().seed, own = !Object.values(SEEDS).includes(now);
+  return el('div', { className: 'seeds' }, el('span', {}, 'Colour'), el('div', { className: 'sws', style: 'grid-template-columns:repeat(8,1fr)' }, Object.entries(SEEDS).map(([n, c]) => el('button', { className: 'sw', style: 'background:' + c, 'aria-label': n, 'aria-pressed': now === c, onclick: () => relook({ seed: c }) })),
+    el('label', { className: 'sw', 'aria-pressed': own, style: 'background:' + (own ? now : 'conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)') }, el('input', { type: 'color', value: now.toLowerCase(), 'aria-label': 'Your own colour', oninput() { Look.set({ seed: this.value }); }, onchange() { relook({ seed: this.value }); } }))));
+}
+/* These looks are small downloads, fetched the first time they are chosen. The last choice wins if two are tapped quickly. */
+let lookAsk = 0;
+async function wearLook(id) {
+  const n = ++lookAsk, first = !Look.near(id); if (first) toast(`Downloading ${Look.NAMES[id]}…`);
+  try { await Look.ready(id); } catch (e) { if (n === lookAsk) { toast(e.message); relook({}); } return; }
+  if (n !== lookAsk) return; relook({ ui: id }); if (first) toast(`${Look.NAMES[id]} is on. It works offline too.`);
+}
 addEventListener('midfocus-look', () => { hideMenu(); sync(); pill($('#nav'), $('#nav [aria-current]')); if (page === 'style') { stylePage(); startPreview(); } });
 function settingsSheet() {
   const H = t => el('h3', { style: 'margin-top:8px' }, t), imp = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange() { if (this.files[0]) importData(this.files[0]); this.value = ''; } });
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
   sheet('Settings', [apkLink(), releases(), install, H('Look'), el('div', { className: 'box', id: 'look' },
-      setRow('Theme', Look.holo() ? 'The old Android look, always dark' : '', choice({ glass: 'Glass', holo: 'Holo' }, Look.get().ui, v => relook({ ui: v }), 'Theme')),
-      !Look.holo() && setRow('Dark mode', '', choice({ off: 'Off', on: 'On', auto: ios || /Android/i.test(navigator.userAgent) ? 'Same as phone' : 'Same as device' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode'))),
+      setRow('Theme', LOOKS[Look.have(Look.get().ui) ? Look.get().ui : 'glass'] || (Look.near('aero') && Look.near('luna') ? '' : 'More looks to download'), choice(Object.fromEntries(Object.entries(Look.NAMES).map(([k, n]) => [k, Look.near(k) ? n : `${n} (${Look.size(k)})`])), Look.have(Look.get().ui) ? Look.get().ui : 'glass', wearLook, 'Theme')),
+      Look.dual() && setRow('Dark mode', '', choice({ off: 'Off', on: 'On', auto: ios || /Android/i.test(navigator.userAgent) ? 'Same as phone' : 'Same as device' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode')), Look.name().startsWith('material') && seedRow()),
     H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
@@ -512,14 +533,25 @@ function settingsSheet() {
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
     H('Sync'), Sync.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
-    H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'See'))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG and Roboto, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
+    H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'Version ' + NEWS.id))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG, Roboto, Selawik, Arimo, Patrick Hand and Jersey 10, under the SIL Open Font License, and DejaVu Sans. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
   ]);
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '2026-12-29', list: [
-  ['Holo theme', 'The old Android look, with everything still in it. Settings, then Look.'],
-  ['Dark mode', 'Dark blue glass with the same purple. Also under Look, and it can follow your device.'],
+const NEWS = { id: '2.0.0', list: [
+  ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
+  ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
+  ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
+  ['Classic theme', 'Grey keys that really press in, in the spirit of Windows 95.'],
+  ['Skeuomorphism theme', 'Stitched leather, paper, a wooden desk and a kitchen timer that turns, in the spirit of the first iPhones.'],
+  ['Material You theme', 'You pick one colour and the whole app follows it, like on newer Androids.'],
+  ['Flat theme', 'Clean and white, with a thin ring around the time, in the spirit of iPhones before the glass.'],
+  ['System 1 theme', 'Black, white and tiny patterns, like the first home screens with windows.'],
+  ['3310 theme', 'A green screen with chunky pixels. The progress bar is a snake.'],
+  ['Terminal theme', 'Green text on black. The smallest theme of all.'],
+  ['Holo theme', 'The old Android look, with everything still in it.'],
+  ['Dark mode', 'For Glass, Aero, Metro, Material You, Flat and System 1. It can follow your device.'],
+  ['Nine new clocks', 'Glass, Aero, Player, Counter, Flip, Wheel, Outline, Brick and ASCII. Most themes now start with a clock of their own, and any clock works in any theme.'],
   ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
 ] };
 let newsDue = false, newsT = 0;
@@ -531,7 +563,7 @@ const newsSoon = () => { if (!newsDue) return; clearTimeout(newsT); newsT = setT
 addEventListener('midfocus-sync', newsSoon); document.addEventListener('visibilitychange', newsSoon);
 function newsSheet() {
   newsDue = false; store.set('news', NEWS.id);
-  sheet('What’s new', [el('div', { className: 'box list' }, NEWS.list.map(([t, d]) => el('div', {}, el('b', {}, t), el('div', { className: 'sub' }, d)))), el('div', { className: 'btns' }, btn('Open Settings', () => settingsSheet()), btn('Got it', closeSheet, 'pri'))]);
+  sheet('What’s new', [el('p', { className: 'sub' }, `Version ${NEWS.id}. Themes and dark mode are in Settings, under Look.`), el('div', { className: 'box list' }, NEWS.list.map(([t, d]) => el('div', {}, el('b', {}, t), el('div', { className: 'sub' }, d)))), el('div', { className: 'btns' }, btn('Open Settings', () => settingsSheet()), btn('Got it', closeSheet, 'pri'))]);
 }
 function exportData() {
   const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st };
@@ -547,7 +579,7 @@ async function importData(f) {
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); store.set('news', NEWS.id); Look.set({ ui: 'glass', dark: 'off' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); store.set('news', NEWS.id); Look.set({ ui: 'glass', dark: 'off' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
@@ -560,22 +592,23 @@ function stylePage() {
   const box = el('div'), S = (k, v) => { put1(k, v); stylePage(); };
   const custom = !Object.values(COLORS).includes(st.color);
   const old = $('#fxpv'), pvEl = old ? old.parentNode : el('div', { className: 'pv' }, el('canvas', { id: 'fxpv' }), el('div', {}, box));
-  if (!old) { pv = new Clock(box); pvSeen = true; watch(pvEl, on => { if (pvEl !== ($('#fxpv') || {}).parentNode || on === pvSeen) return; pvSeen = on; if (on) startPreview(); else if (!black) Effects.stop(); }); }
-  pv.set('24:59', st.font, false);
+  if (!old) { pv = new Clock(box); box.classList.add('blk'); pvSeen = true; watch(pvEl, on => { if (pvEl !== ($('#fxpv') || {}).parentNode || on === pvSeen) return; pvSeen = on; if (on) startPreview(); else if (!black) Effects.stop(); }); }
+  pv.set('24:59', fontNow(), false);
   const y = scrollY, foc = document.activeElement && document.activeElement.dataset.k;
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), paper = !/^#[0-9a-f]{6}$/i.test(ink) ? !/^#f/i.test(ink) : Core.lum(ink) < .4;
   const why = st.fx !== 'none' && (calm.matches ? 'Your device asks for less motion, so effects are off.' : lowBat() ? 'Battery is low, so effects are resting.' : '');
   $('#p-style').replaceChildren(el('div', { className: 'wide' }, pvEl),
-    el('section', { className: 'g card' }, el('h3', {}, 'Font'), el('div', { className: 'fonts' }, Object.entries(FONTS).map(([k, n]) => { const c = el('span'), b = el('button', { 'data-k': 'f' + k, 'aria-pressed': st.font === k, onclick: () => S('font', k) }, el('div', { className: 'bx' }, c), n); new Clock(c).set('24:59', k, false); c.style.setProperty('--tc', 'var(--ink)'); return b; }))),
+    el('section', { className: 'g card' }, el('h3', {}, 'Font'), el('div', { className: 'fonts' }, Object.entries(FONTS).map(([k, n]) => { const c = el('span'), b = el('button', { 'data-k': 'f' + k, 'aria-pressed': st.font === k, onclick: () => S('font', k) }, el('div', { className: 'bx' }, c), n); new Clock(c).set('24:59', k === 'auto' ? Look.clock() : k, false); c.classList.add('own'); c.classList.toggle('lit', paper); c.style.setProperty('--tc', 'var(--ink)'); return b; }))),
     el('section', { className: 'g card' }, el('h3', {}, 'Colour'), el('div', { className: 'sws' }, Object.entries(COLORS).map(([n, c]) => el('button', { className: 'sw', 'data-k': 'c' + n, style: 'background:' + c, 'aria-label': n, 'aria-pressed': st.color === c, onclick: () => S('color', c) })),
-      el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, (Look.holo() || Look.dark() ? 'Dark colours are lightened a little' : 'Colours are darkened on the glass and lightened on black where needed') + ', so the time stays readable. The Holo font always has blue seconds.')),
+      el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, (Look.mono() ? 'This theme has its own colour on the page. Yours is used on black, where dark colours are lightened a little' : Look.deep() ? 'Dark colours are lightened a little' : 'Colours are darkened on the page and lightened on black where needed') + ', so the time stays readable. The Holo font always has blue seconds. With White, clocks that have colours of their own keep them.')),
     el('section', { className: 'g card' }, el('h3', {}, 'Black screen effect'), el('div', { className: 'chips' }, Object.entries(FXS).map(([k, n]) => el('button', { className: 'chip', 'data-k': 'x' + k, 'aria-pressed': st.fx === k, onclick() { S('fx', k); startPreview(); } }, n))), why && el('p', { className: 'sub', style: 'margin-top:10px' }, why), el('button', { className: 'btn', style: 'width:100%;margin-top:14px', onclick: () => enterBlack(true) }, 'Try the black screen'), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Turn your phone’s brightness down too. It saves the most battery.')),
     Pals.section(),
-    el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', Look.holo() ? 'On the timer page' : 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', slider({ type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
+    el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', Look.retro() ? 'On the timer page' : 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED and Counter', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', slider({ type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
   );
   scrollTo(0, y); if (foc) { const f = document.querySelector(`[data-k="${foc}"]`); if (f) { f.focus({ preventScroll: true }); spring(f); } }
 }
 /* The page is built again after a choice, so the button's bounce is carried on here. */
-const spring = e => { if (e.animate && !Look.holo() && !calm.matches) e.animate({ scale: [.93, 1] }, { duration: 500, easing: CSS.supports('transition-timing-function', 'linear(0,1)') ? getComputedStyle(document.documentElement).getPropertyValue('--spring') : 'ease-out' }); };
+const spring = e => { if (e.animate && !Look.retro() && !calm.matches) e.animate({ scale: [.93, 1] }, { duration: 500, easing: CSS.supports('transition-timing-function', 'linear(0,1)') ? getComputedStyle(document.documentElement).getPropertyValue('--spring') : 'ease-out' }); };
 
 /* ---------- pages and buttons ---------- */
 function go(p) {
@@ -604,7 +637,7 @@ $('#play').onclick = () => tm.run ? pause() : start();
 $('#reset').onclick = () => { if (!idle()) stopEarly(false); else if (tm.mode === 'pomo' && (tm.cyc || tm.phase !== 'focus')) { setPhase('focus', 0); sync(); } };
 $('#skip').onclick = () => { if (tm.mode === 'watch' && idle()) return; stopEarly(true); };
 $('#subject').onclick = () => {
-  if (!Look.holo() || onTv) return subjectSheet();
+  if (!Look.retro() || onTv) return subjectSheet();
   const live = db.subjects.filter(s => !s.gone); menu($('#subject'), [['', 'No subject'], ...live.map(s => [s.id, s.name]), [1, live.length ? 'Edit subjects…' : 'Add subjects…']], tm.sub, v => v === 1 ? subjectSheet() : setSubject(v));
 };
 $('#spin').onclick = () => onTv ? setMode(tm.mode === 'watch' ? 'pomo' : 'watch') : menu($('#spin'), [['pomo', 'Timer'], ['watch', 'Stopwatch']], tm.mode, setMode);

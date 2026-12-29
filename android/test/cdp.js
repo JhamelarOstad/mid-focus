@@ -48,8 +48,17 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     await look(`{ dark: 'on' }`); await nap(1500); shot('20-dark'); is('dark: light icons in the status bar', !bars());
     await js(`go('style')`); await nap(1500); shot('21-dark-style'); await js(`go('timer')`); await look(`{ ui: 'holo' }`); await js(`put1('font', 'holo')`); await nap(1500); shot('22-holo'); is('holo: light icons', !bars());
     is('holo clears the status bar', (await js(`$('header img.l-holo').getBoundingClientRect().top`)) >= (await js(`parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))`)));
-    await js(`$('#subject').click()`); await nap(600); shot('23-holo-list'); is('list opens', await js('!!menuEl')); sh('input keyevent BACK'); await nap(800); is('Back closes only the list', (await js('!menuEl')) && sh('dumpsys activity activities').match(/topResumedActivity[^\n]*/)[0].includes(PKG));
+    await js(`$('#subject').click()`); await nap(600); shot('23-holo-list'); is('list opens', await js('!!menuEl')); sh('input keyevent BACK'); await nap(800); is('Back closes only the list', (await js('!menuEl')) && sh('dumpsys activity activities').match(/(topR|mR)esumedActivity[^\n]*/g).join().includes(PKG));
     await js('settingsSheet()'); await nap(800); shot('24-holo-settings'); await js('closeSheet()');
+    /* every other theme is inside the app: no download, the right bar icons, nothing under the status bar */
+    await js(`closeSheet(); go('timer'); scrollTo(0, 0); put1('font', 'auto')`); let k = 27;
+    for (const [ui, night, light] of [['aero', 'off', true], ['aero', 'on', false], ['metro', 'off', true], ['luna', 'off', false], ['classic', 'off', false], ['skeuo', 'off', false], ['material', 'off', true], ['flat', 'off', true], ['bw', 'off', true], ['brick', 'off', true], ['terminal', 'off', false]]) {
+      const id = ui + (night === 'on' ? '-dark' : ''); await js(`Look.set({ dark: '${night}' }), wearLook('${ui}').then(() => 1)`); await nap(2200);
+      is(id + ' is on', (await js(`Look.name() + (Look.have('${ui}') ? '' : ' not loaded') + (document.documentElement.classList.contains('${ui}') ? '' : ' no class')`)) === id, await js('Look.name()'));
+      is(id + ' bar icons', bars() === light); is(id + ' clears the status bar', await js(`$('#settings').getBoundingClientRect().top >= parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))`)); shot(k++ + '-' + id);
+      if (/classic|brick/.test(ui)) { await js('settingsSheet()'); await nap(900); shot(k++ + '-' + id + '-settings'); await js('closeSheet()'); await nap(400); }
+    }
+    await js(`put1('font', 'dots')`);
     /* a cold start keeps the look, with no light flash from the window */
     await js('Look.set({ ui: "holo" })'); await nap(500); sh(`am force-stop ${PKG}`); sh(`am start -n ${PKG}/.MainActivity`); await nap(700); shot('25-holo-start'); await connect(); is('look is remembered', await js('Look.holo()')); is('no light bars after a restart', !bars());
     /* follow the phone */

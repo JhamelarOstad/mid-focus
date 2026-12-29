@@ -131,8 +131,11 @@ const Native = (() => {
   }
 
   function init() {
+    if (!N.tv()) NEWS.list.push(['MarvelTubes clock', 'Your focus and breaks on a MarvelTubes clock at home. It’s in Settings, under This app.']);
     /* The page scrolls behind the status bar. This keeps the clock and icons there readable. */
-    document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(var(--page) 62%,transparent)}.isblack::before{visibility:hidden}'));
+    document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(var(--page) 62%,transparent)}.isblack::before{visibility:hidden}'
+      /* these two have a Settings title bar of the other brightness than the page, so the phone's clock keeps the page's colour behind it */
+      + ':is(.brick,.classic) dialog[aria-label=Settings] .in>.row:first-child{background-image:linear-gradient(var(--page),var(--page));background-size:100% var(--sat,0px);background-repeat:no-repeat;box-shadow:none}'));
     ring = (name, test) => { N.ring(name || st.ring, st.vol, !test && st.vibrate); if (!test) setTimeout(() => N.timeUp(tm.phase === 'focus' ? 'Break’s over.' : 'Focus done.', tm.run ? (tm.phase === 'focus' ? 'Focus has started.' : 'Your break has started.') : tm.phase === 'focus' ? 'Ready for the next one?' : 'Time for a break.')); };
     if (typeof haptic === 'function') haptic = kind => N.haptic(String(kind || 'tap'));
     unlockAudio = () => {}; ringSrc = async () => '';

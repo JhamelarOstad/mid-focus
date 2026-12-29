@@ -15,9 +15,49 @@
         <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:windowSplashScreenBackground">@color/page_dark</item>
     </style>
-    <style name="App.Holo" parent="App.Dark">
+    <style name="App.White" parent="App">
+        <item name="android:colorAccent">#0A6ED1</item>
+        <item name="android:windowBackground">@color/page_white</item>
+        <item name="android:windowSplashScreenBackground">@color/page_white</item>
+    </style>
+    <style name="App.Aero" parent="App">
+        <item name="android:colorAccent">#07599B</item>
+        <item name="android:windowBackground">@color/page_aero</item>
+        <item name="android:windowSplashScreenBackground">@color/page_aero</item>
+    </style>
+    <style name="App.Brick" parent="App">
+        <item name="android:colorAccent">#1C2612</item>
+        <item name="android:windowBackground">@color/page_brick</item>
+        <item name="android:windowSplashScreenBackground">@color/page_brick</item>
+    </style>
+    <style name="App.Dark.Black" parent="App.Dark">
         <item name="android:colorAccent">#33B5E5</item>
-        <item name="android:windowBackground">@color/page_holo</item>
-        <item name="android:windowSplashScreenBackground">@color/page_holo</item>
+        <item name="android:windowBackground">@color/page_dark_black</item>
+        <item name="android:windowSplashScreenBackground">@color/page_dark_black</item>
+    </style>
+    <style name="App.Dark.Aero" parent="App.Dark">
+        <item name="android:colorAccent">#63D8FF</item>
+        <item name="android:windowBackground">@color/page_dark_aero</item>
+        <item name="android:windowSplashScreenBackground">@color/page_dark_aero</item>
+    </style>
+    <style name="App.Dark.Luna" parent="App.Dark">
+        <item name="android:colorAccent">#8CC0FF</item>
+        <item name="android:windowBackground">@color/page_dark_luna</item>
+        <item name="android:windowSplashScreenBackground">@color/page_dark_luna</item>
+    </style>
+    <style name="App.Dark.Classic" parent="App.Dark">
+        <item name="android:colorAccent">#8FE0E0</item>
+        <item name="android:windowBackground">@color/page_dark_classic</item>
+        <item name="android:windowSplashScreenBackground">@color/page_dark_classic</item>
+    </style>
+    <style name="App.Dark.Skeuo" parent="App.Dark">
+        <item name="android:colorAccent">#FFD27A</item>
+        <item name="android:windowBackground">@color/page_dark_skeuo</item>
+        <item name="android:windowSplashScreenBackground">@color/page_dark_skeuo</item>
+    </style>
+    <style name="App.Dark.Material" parent="App.Dark">
+        <item name="android:colorAccent">#CFBCFF</item>
+        <item name="android:windowBackground">@color/page_dark_material</item>
+        <item name="android:windowSplashScreenBackground">@color/page_dark_material</item>
     </style>
 </resources>

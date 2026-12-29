@@ -4,6 +4,11 @@
 @font-face{font-family:MSerif;src:url(fonts/playfair.woff2) format("woff2")}
 @font-face{font-family:MHolo;src:url(fonts/roboto-100.woff2) format("woff2");font-weight:100}
 @font-face{font-family:MHolo;src:url(fonts/roboto-700.woff2) format("woff2");font-weight:700}
+@font-face{font-family:MGlass;src:url(fonts/clock-glass.woff2) format("woff2")}
+@font-face{font-family:MAero;src:url(fonts/clock-aero.woff2) format("woff2")}
+@font-face{font-family:MPlayer;src:url(fonts/clock-player.woff2) format("woff2")}
+@font-face{font-family:MFlip;src:url(fonts/clock-flip.woff2) format("woff2")}
+@font-face{font-family:MType;src:url(fonts/clock-ascii.woff2) format("woff2")}
 @font-face{font-family:MLed;src:url(fonts/dseg.woff2) format("woff2")}
 :root{--ink:#1D1D1F;--mute:#57514A;--page:#E5DED4;--p:#7C3AED;--p2:#6D28D9}
 /* Motion works like a real spring, as on iOS: quick to answer the finger, then a soft settle. spring passes its mark a little, glide doesn't. */
@@ -129,7 +134,7 @@ body:has(dialog[open]) #app{transform:scale(.955)}
 .pv>div{width:62%;container-type:inline-size;position:relative}
 .fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
 .fonts button{background:rgba(255,255,255,.4);border-radius:18px;padding:14px 10px 9px;font-size:12px;font-weight:600;min-width:0}
-.fonts button:last-child:nth-child(3n+1){grid-column:1/-1;--max:36px}
+.fonts button:first-child{grid-column:span 2;--max:36px}
 .fonts .bx{container-type:inline-size;height:30px;display:grid;place-items:center;margin-bottom:5px}
 .fonts [aria-pressed=true],.sw[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--p)}
 .sws{display:grid;grid-template-columns:repeat(9,1fr);gap:9px;margin-top:12px}
@@ -195,6 +200,74 @@ dialog[open]{transform:none;transition:transform .52s var(--glide),overlay .52s 
 /* the seconds keep Holo's own blue, whatever colour the minutes have */
 .f-holo>:not(.hv){color:var(--hs,#0086B8)}
 #bclock.f-holo>:not(.hv),.pv .f-holo>:not(.hv){color:#33B5E5}
+/* ---- the clocks made for the themes. They work in every theme. .lit: on a light page. .blk: on black. html.tint: a colour was picked, and it replaces the clock's own (not in the small samples, .own) ---- */
+.clk.clk :is(b,i){text-shadow:none;font-style:normal}
+.clk:is(.f-glass,.f-aero,.f-player) b{color:transparent!important;background:var(--fill-c);-webkit-background-clip:text;background-clip:text;padding:0 .05em;margin:0 -.05em}
+.f-glass .cl b,.f-player .cl b{transform:translateY(-.05em)}
+.f-glass{--fill-c:linear-gradient(155deg,rgba(255,255,255,.95),rgba(255,255,255,.42) 38%,rgba(190,150,255,.5) 62%,rgba(255,255,255,.88));--line:rgba(255,255,255,.95)}
+.f-glass b{-webkit-text-stroke:.015em var(--line)}
+.shadow .f-glass:not(.blk) b{filter:drop-shadow(0 .008em 0 rgba(90,40,170,.5)) drop-shadow(0 .05em .06em rgba(76,40,130,.45))}
+.f-glass.lit{--fill-c:linear-gradient(155deg,rgba(255,255,255,.95),rgba(196,170,255,.6) 38%,rgba(150,100,245,.6) 62%,rgba(255,255,255,.88));--line:rgba(122,76,214,.8)}
+.f-glass.blk{--fill-c:linear-gradient(155deg,rgba(220,200,255,.75),rgba(150,110,240,.14) 40%,rgba(130,90,230,.12) 62%,rgba(215,195,255,.6));--line:rgba(222,208,255,.95)}
+.f-aero{--fill-c:linear-gradient(#fff 12%,#D9F4FF 49%,#6FCBEF 50%,#C9F2FF 86%);--line:rgba(235,250,255,.75)}
+.f-aero b{-webkit-text-stroke:.012em var(--line)}
+.shadow .f-aero:not(.blk,.own) b{filter:drop-shadow(0 0 .05em var(--near,rgba(140,225,255,.95))) drop-shadow(0 0 .15em var(--far,rgba(70,190,255,.6)))}
+.f-aero.lit{--fill-c:linear-gradient(#2C9BD8 12%,#0F73B4 49%,#074A80 50%,#1C8CCB 86%);--line:#0B5E97}
+.shadow .f-aero.lit:not(.own) b{filter:drop-shadow(0 0 .04em #fff) drop-shadow(0 0 .12em rgba(255,255,255,.9))}
+.f-aero.blk{--fill-c:linear-gradient(#DDF6FF 12%,#9ADDF7 49%,#2F93C4 50%,#8AD6F2 86%)}
+.f-player{--fill-c:linear-gradient(#F4FFE9 16%,#B9F59A 47%,#4FD23A 50%,#8BEB6C 84%)}
+.shadow .f-player:not(.blk) b{filter:drop-shadow(0 .023em 0 rgba(0,20,60,.7))}
+.shadow .f-player:not(.blk,.own,.lit) b{filter:drop-shadow(0 .023em 0 rgba(0,20,60,.7)) drop-shadow(0 0 .09em var(--far,rgba(120,255,110,.55)))}
+.f-player.lit{--fill-c:linear-gradient(#A4EE80 16%,#5CCB43 47%,#249A17 50%,#4DBB38 84%)}
+.f-player.blk{--fill-c:linear-gradient(#DDF8CC 16%,#90DC70 47%,#2E9E1F 50%,#62C048 84%)}
+.clk.clk.f-glass b{font-family:MGlass;font-weight:400!important}.clk.clk.f-aero b{font-family:MAero;font-weight:400!important}.clk.clk.f-player b{font-family:MPlayer;font-weight:400!important}
+.clk svg path{stroke:none;fill:currentColor}
+.clk.f-counter{--own:#FF1A0A;color:var(--own);width:calc(var(--w)*1em)!important;height:1.06em;margin-inline:auto;background:#000;border-radius:.09em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.clk.f-counter.blk{--own:#FF2A18;background:none;box-shadow:none;height:.98em}
+.f-counter svg{height:.8em}.f-counter svg path:first-child{opacity:.28}.f-counter.blk svg path:first-child{opacity:.16}
+.f-flip{--own:#F4EEDF;--card:linear-gradient(#3B3835,#262422 49%,#1A1817 50%,#2C2A28);--edge-c:inset 0 .01em 0 rgba(255,255,255,.35),0 .018em 0 #0C0B0A,0 .036em 0 #2A2725,0 .07em .09em rgba(0,0,0,.5);--pin:#D8B25C}
+.f-flip.blk{--own:#E4DCC9;--card:linear-gradient(#171614,#100F0E 49%,#0A0909 50%,#131211);--edge-c:inset 0 0 0 .01em #2C2A27;--pin:#6B5729}
+.clk.clk.f-flip b{font-family:MFlip;font-weight:400!important;font-size:.8em;color:var(--own)}.clk.f-flip.f-flip .cl b{color:var(--tc)}
+.f-flip .dg{height:.98em}
+.f-flip .dg::before,.f-flip .cd{content:"";position:absolute;inset:0 .035em;border-radius:.085em;background:var(--card)}
+.f-flip .dg::before{box-shadow:var(--edge-c)}.f-flip .dg>b{position:relative}
+.f-flip .dg::after{content:"";position:absolute;z-index:3;inset:calc(50% - .07em) .008em;height:.14em;background:linear-gradient(#000,#000) 50%/100% .024em no-repeat,linear-gradient(90deg,var(--pin) 0 .05em,transparent 0 calc(100% - .05em),var(--pin) 0);border-radius:.015em}
+.f-flip .cd{display:grid;place-items:center;z-index:1}.f-flip .leaf{position:absolute;inset:0;z-index:2;transform-style:preserve-3d;will-change:transform;animation:leaf .6s var(--wait,0s) both}
+.f-flip :is(.up,.dn){backface-visibility:hidden;-webkit-backface-visibility:hidden}.f-flip :is(.hi,.up){clip-path:inset(0 0 50% 0 round .085em .085em 0 0)}.f-flip :is(.lo,.dn){clip-path:inset(50% 0 0 0 round 0 0 .085em .085em)}.f-flip .dn{transform:rotateX(180deg)}
+/* light: the leaf darkens as it tips over, its back comes out of the shade, the half behind it lights up, and its shadow falls on the half below */
+.f-flip .cd::after{content:"";position:absolute;inset:0;opacity:0;background:#000;animation:.6s var(--wait,0s) both}
+.f-flip .up::after{animation-name:tip}.f-flip .dn::after{background:linear-gradient(#000 50%,rgba(0,0,0,.35));animation-name:come}.f-flip .hi::after{background:linear-gradient(rgba(0,0,0,.35),#000 50%);animation-name:lift}.f-flip .lo::after{background:linear-gradient(#000 50%,rgba(0,0,0,.2));animation-name:cast}
+/* it falls faster and faster, hits the stop and springs up a little, twice */
+@keyframes leaf{0%{transform:perspective(3.4em) rotateX(0);animation-timing-function:cubic-bezier(.45,.08,.85,.5)}62%{transform:perspective(3.4em) rotateX(-180deg);animation-timing-function:cubic-bezier(.2,.7,.5,1)}73%{transform:perspective(3.4em) rotateX(-161deg);animation-timing-function:cubic-bezier(.5,0,.8,.4)}84%{transform:perspective(3.4em) rotateX(-180deg);animation-timing-function:ease-out}91%{transform:perspective(3.4em) rotateX(-175deg);animation-timing-function:ease-in}to{transform:perspective(3.4em) rotateX(-180deg)}}
+@keyframes tip{0%,14%{opacity:0}42%,to{opacity:.55}}@keyframes come{0%,42%{opacity:.75}62%{opacity:0}73%{opacity:.2}84%,to{opacity:0}}@keyframes lift{0%{opacity:.75}45%,to{opacity:0}}@keyframes cast{0%,26%{opacity:0}48%{opacity:.5}62%,to{opacity:.75}}
+.clk.f-wheel{height:2.04em;-webkit-mask:linear-gradient(transparent 1%,rgba(0,0,0,.42) 24%,rgba(0,0,0,.5) 28%,#000 30.5% 69.5%,rgba(0,0,0,.5) 72%,rgba(0,0,0,.42) 76%,transparent 99%);mask:linear-gradient(transparent 1%,rgba(0,0,0,.42) 24%,rgba(0,0,0,.5) 28%,#000 30.5% 69.5%,rgba(0,0,0,.5) 72%,rgba(0,0,0,.42) 76%,transparent 99%)}
+#shift .f-wheel{--max:min(230px,40vh)}.clk.clk.f-wheel.own{--max:19px;height:30px}
+.clk.clk.f-wheel :is(b,i){font-family:Inter;font-weight:300!important}
+.f-wheel .dg{perspective:4.2em}.f-wheel .tr{position:relative;display:block;width:100%;height:1em;transform-style:preserve-3d;transform:translateZ(-1.02em) rotateX(0)}
+.f-wheel .tr :is(b,i){position:absolute;inset:0;display:grid;place-items:center;line-height:1;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateX(calc(var(--k)*47deg)) translateZ(1.02em)}
+.f-wheel .cl b{transform:translateY(-.07em)}
+.f-wheel .tr.roll{animation:roll var(--ms,.5s) var(--wait,0s) cubic-bezier(.3,.05,.25,1) both}
+/* turns, runs a touch too far and drops back into its notch */
+@keyframes roll{0%{transform:translateZ(-1.02em) rotateX(calc(var(--by)*-47deg))}74%{transform:translateZ(-1.02em) rotateX(calc(var(--by)/max(1,var(--by),var(--by)*-1)*4.5deg))}to{transform:translateZ(-1.02em) rotateX(0)}}
+.f-outline svg{height:.98em;shape-rendering:crispEdges}.f-outline svg path:last-child{fill:#000}.f-outline.lit svg path:last-child{fill:#fff}
+.f-brick svg{height:.98em}.f-brick svg path:first-child{opacity:.08}.f-brick.blk{color:#B7C78B}
+.f-ascii{color:#4DF08A}.f-ascii.lit{color:#0B7A3B}
+.clk.clk.f-ascii b{font-family:MType;font-weight:400!important;font-size:.2em;line-height:1;letter-spacing:.1em;margin-right:-.1em;white-space:pre}
+.shadow .f-ascii:not(.lit,.blk,.own) b{filter:drop-shadow(0 0 .2em rgba(77,240,138,.45))}
+@supports(width:round(down,1px,1px)){.f-outline{font-size:round(down,min(calc(100cqw / var(--w,2.9)),var(--max,130px)),calc(var(--px)*4))}}
+.tint .clk:is(.f-counter,.f-flip):not(.own){--own:var(--tb)}.tint .f-brick.blk{color:var(--tb)}.tint .f-ascii:not(.own){color:var(--tc)}
+/* the looks with a single colour keep it in every clock */
+:is(.bw,.brick,.terminal) .clk:not(.blk){--own:var(--ink)!important;--line:var(--ink)!important;--fill-c:linear-gradient(var(--ink),var(--ink))!important;--card:var(--ink)!important;--edge-c:none!important;--pin:var(--ink)!important}
+:is(.bw,.brick,.terminal) .clk.f-glass:not(.blk){--fill-c:none!important}
+:is(.bw,.brick,.terminal) .clk.clk.clk:not(.blk) b{filter:none}:is(.bw,.brick,.terminal) .clk.clk.f-ascii:not(.blk){color:var(--ink)}
+:is(.bw,.brick,.terminal) .clk.f-flip:not(.blk){--own:var(--page)!important}:is(.bw,.brick,.terminal) .clk.f-flip:not(.blk) .dg::after{background:linear-gradient(var(--page),var(--page)) 50%/100% .024em no-repeat}
+:is(.bw,.brick,.terminal) .clk.clk.f-counter:not(.blk){background:none;box-shadow:none}:is(.bw,.brick,.terminal) .f-outline:not(.blk) svg path:last-child{fill:var(--page)}
+@supports(color:color-mix(in srgb,red,blue)){
+.tint .clk:is(.f-glass,.f-aero,.f-player):not(.own){--k:var(--tc);--hi:color-mix(in srgb,var(--tc),#fff 72%);--md:color-mix(in srgb,var(--tc),#fff 38%);--near:color-mix(in srgb,var(--tc) 80%,transparent);--far:color-mix(in srgb,var(--tc) 45%,transparent)}
+.tint .clk.f-glass:not(.own){--fill-c:linear-gradient(155deg,var(--hi),color-mix(in srgb,var(--k) 30%,transparent) 40%,color-mix(in srgb,var(--k) 30%,transparent) 62%,var(--hi));--line:var(--md)}
+.tint .clk.f-aero:not(.own){--fill-c:linear-gradient(var(--hi) 12%,var(--md) 49%,var(--k) 50%,var(--md) 86%);--line:var(--md)}
+.tint .clk.f-player:not(.own){--fill-c:linear-gradient(var(--hi) 16%,var(--md) 47%,var(--k) 50%,var(--md) 84%)}
+.tint .clk.lit:is(.f-glass,.f-aero,.f-player):not(.own){--hi:color-mix(in srgb,var(--tc),#fff 45%);--md:color-mix(in srgb,var(--tc),#fff 18%)}}
 .clk b.chg{animation:chg .2s ease-out}
 @keyframes chg{from{opacity:.25;transform:translateY(.05em)}}
 
