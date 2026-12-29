@@ -7,6 +7,14 @@ a.equal(d['2026-12-31'].t,20*M);a.equal(d['2027-01-01'].t,25*M);a.equal(C.streak
 const mk=(...x)=>Object.fromEntries(x.map(([k,m])=>[k,{t:m*M,by:{}}]));
 a.equal(C.streak(mk(['2026-12-26',30],['2026-12-27',25]),'2026-12-28'),2);a.equal(C.streak(mk(['2026-12-26',30]),'2026-12-28'),0);a.equal(C.streak(mk(['2026-12-27',24.9]),'2026-12-28'),0);
 a.equal(C.bestStreak(mk(['2026-02-27',30],['2026-02-28',30],['2026-03-01',30],['2026-03-03',30])),3);
+// the weekly day off (Friday 2026-12-25): skipped it neither breaks nor counts, studied it counts, any other gap still breaks
+{const F=[['',5]],ok=(...k)=>mk(...k.map(x=>['2026-12-'+x,30])),s=(d,t,r=F)=>C.streak(d,'2026-12-'+t,r);
+a.equal(s(ok(23,24,26),26),3);a.equal(s(ok(23,24,26),26,[['',-1]]),1);a.equal(s(ok(23,24,25,26),26),4);a.equal(s(ok(23,24),25),2);a.equal(s(ok(23,24),26),2);a.equal(s(ok(23,24),27),0);a.equal(s(ok(23,26),26),1);a.equal(s({},26),0);
+a.equal(C.bestStreak(ok(16,17,19,20,23,24,26),F),4);a.equal(C.bestStreak(ok(16,17,19,20,23,24,26)),2);
+// a new day off leaves the weeks before it alone; changed back the same day, nothing is left behind
+const S=C.setRest(F,0,'2026-12-26');a.deepEqual(S,[['',5],['2026-12-26',0]]);a.equal(s(ok(23,24,26,28),28,S),4);a.deepEqual(C.setRest(S,5,'2026-12-26'),F);a.deepEqual(F,[['',5]]);
+let L=F;for(let i=0;i<90;i++)L=C.setRest(L,i%7,C.addDays('2027-01-01',i));a(L.length<=60&&L[0][0]==='');a.deepEqual(C.cleanCards({rest:{u:1,v:L}},2e12).rest.v,L);
+for(const v of [[],[['',7]],[['2026-01-01',5]],[['',5],['x',1]],[['',5],['2026-02-02',1],['2026-02-01',2]],'5'])a.deepEqual(C.cleanCards({rest:{u:1,v}},2e12).rest,{u:0,v:F});}
 // DST: every day of the year splits into whole days
 const y=C.splitDays(L(2026,1,1),L(2027,1,1));a.equal(y.length,365);a.equal(y.reduce((p,q)=>p+q[1],0),L(2027,1,1)-L(2026,1,1));
 a.equal(C.daysBetween('2026-01-01','2027-01-01'),365);

@@ -65,9 +65,13 @@ const Cards = (() => {
   /* Asked the first time something is set to ring, so a tab in the background can show it. */
   const askNotify = () => { unlockAudio(); askPersist(); if ('Notification' in window && Notification.permission === 'default' && typeof Native === 'undefined') try { Notification.requestPermission().catch(() => {}); } catch (e) {} };
 
-  const api = { read, take(d) { put(d); fresh(); }, edit, upcoming, ringer, check, flush() {}, reload() { data = read(); fresh(); },
+  const api = { read, take(d) { const r = Core.canon(data.rest); put(d); fresh(); if (Core.canon(d.rest) !== r) sync(); }, edit,
+    rest: () => data.rest.v, setRest(w) { edit(d => { d.rest = { u: Date.now(), v: Core.setRest(d.rest.v, w, Core.dayKey(Date.now())) }; }); sync(); },
+    nick: id => (data.nick.find(x => x.id === id) || {}).text || '',
+    setNick(id, v) { v = Core.str(v, 30); if (v === api.nick(id)) return; edit(d => { const x = d.nick.find(x => x.id === id); if (!v) { d.nick = d.nick.filter(x => x.id !== id); bury(d, id); } else if (x) stamp(x).text = v; else d.nick.push(unbury(d, { id, text: v, c: Date.now() })); }); },
+    upcoming, ringer, check, flush() {}, reload() { data = read(); fresh(); },
     /* From a backup: what is newer on the device stays, what was deleted comes back. */
-    add(o) { const now = Date.now(), c = Core.cleanCards(o, now), was = Core.canon(read()); edit(d => { for (const k of ['todo', 'rem', 'pad', 'alarm']) for (const x of c[k]) if (d.gone[x.id]) unbury(d, x); Object.assign(d, Core.mergeCards(d, Object.assign(c, { gone: {} }), now)); }); return Core.canon(read()) !== was; } };
+    add(o) { const now = Date.now(), c = Core.cleanCards(o, now), was = Core.canon(read()); edit(d => { for (const k of ['todo', 'rem', 'pad', 'alarm', 'nick']) for (const x of c[k]) if (d.gone[x.id]) unbury(d, x); Object.assign(d, Core.mergeCards(d, Object.assign(c, { gone: {} }), now)); }); return Core.canon(read()) !== was; } };
   if (onTv) return api;
 
   /* ---------- the cards ---------- */
@@ -251,7 +255,7 @@ const Cards = (() => {
   draw = () => { todos(); rems(); alarms(); notes(); calendar(); layout(); };
   addEventListener('midfocus-sync', () => { calendar(); alarms(); layout(); });
   addEventListener('midfocus-look', layout);
-  addEventListener('storage', e => { if (!e.key || e.key === K + 'cards') { data = read(); draw(); plan(); } });
+  addEventListener('storage', e => { if (!e.key || e.key === K + 'cards') { const r = Core.canon(data.rest); data = read(); draw(); plan(); if (Core.canon(data.rest) !== r) sync(); } });
   addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else check(); });
   if (document.fonts) document.fonts.ready.then(() => { minKey = ''; layout(); });
   check(); return api;
