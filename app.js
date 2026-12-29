@@ -611,7 +611,7 @@ function stylePage() {
   if (!old) { pv = new Clock(box); box.classList.add('blk'); pvSeen = true; watch(pvEl, on => { if (pvEl !== ($('#fxpv') || {}).parentNode || on === pvSeen) return; pvSeen = on; if (on) startPreview(); else if (!black) Effects.stop(); }); }
   pv.set('24:59', fontNow(), false);
   const y = scrollY, foc = document.activeElement && document.activeElement.dataset.k;
-  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), paper = !/^#[0-9a-f]{6}$/i.test(ink) ? !/^#f/i.test(ink) : Core.lum(ink) < .4;
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), paper = document.documentElement.classList.contains('metro') ? false : !/^#[0-9a-f]{6}$/i.test(ink) ? !/^#f/i.test(ink) : Core.lum(ink) < .4;
   const why = st.fx !== 'none' && (calm.matches ? 'Your device asks for less motion, so effects are off.' : lowBat() ? 'Battery is low, so effects are resting.' : '');
   /* Wide screens show two columns of about the same height. On phones the columns dissolve, and style.css puts Details last. */
   $('#p-style').replaceChildren(el('div', { className: 'wide' }, pvEl),
