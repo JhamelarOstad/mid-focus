@@ -194,7 +194,7 @@ function shift() {
   shiftAt = Date.now(); const n = Math.floor(shiftAt / 60000) % 60, a = n * 2.4, h = $('#shift').clientHeight || innerHeight;
   $('#bclock').style.transform = `translate(${(Math.cos(a) * Math.min(14, innerWidth * .035)).toFixed(1)}px,${(Math.sin(a * 1.7) * Math.min(46, h * .06)).toFixed(1)}px)`; Pals.shift(a);
 }
-const typing = () => { const a = document.activeElement; return a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'range'; };
+const typing = () => { const a = document.activeElement; return a && (a.isContentEditable || /INPUT|SELECT|TEXTAREA/.test(a.tagName)) && a.type !== 'checkbox' && a.type !== 'range'; };
 let mx = null;
 for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input']) addEventListener(ev, () => { lastInput = Date.now(); hush(); }, { passive: true, capture: true });
 addEventListener('scroll', () => { lastInput = Date.now(); }, { passive: true, capture: true });
@@ -545,7 +545,8 @@ function settingsSheet() {
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
 const NEWS = { id: '2.0.0', seen: '2.0.0 cards', list: [
   ['Clock tab', 'The Timer tab is now Clock, with new cards for a calendar, reminders, to-dos, notes and alarms.'],
-  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. A switch below the cards locks them in place. Your layout and your cards sync through your own Google Drive.'],
+  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. A switch below the cards locks them in place. On a phone, hold a card’s name and drag it up or down. Your layout and your cards sync through your own Google Drive.'],
+  ['Notes', 'Notes are tiles now, with **bold**, *italic*, _underline_ and ==highlight==. Start a line with * or 1. for a list.'],
   ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
   ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
   ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
