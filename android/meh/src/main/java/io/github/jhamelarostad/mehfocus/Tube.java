@@ -90,7 +90,7 @@ final class Tube {
         if (!a.matches("[A-Za-z0-9.-]+(:\\d{1,5})?")) throw new App.Say("Type the address you open the clock’s page with, such as 192.168.0.25.");
         try { keep(a, new TubeSync(line(a), () -> false).look()); }
         catch (TubeSync.Refused | JSONException e) { throw new App.Say("Something answered there, but it isn’t a MarvelTubes clock."); }
-        catch (IOException e) { throw new App.Say(e instanceof Quiet ? e.getMessage() : "Nothing answered there. Check that the clock is on and on the same Wi-Fi."); }
+        catch (IOException e) { android.util.Log.w("MehFocus", "no clock at " + a, e); throw new App.Say(e instanceof Quiet ? e.getMessage() : "Nothing answered there. Check that the clock is on and on the same Wi-Fi."); }
     }
 
     static void forget() { turn++; say = sent = ""; App.prefs().edit().remove("tube").remove("tube.name").remove("tube.on").apply(); }
@@ -137,9 +137,9 @@ final class Tube {
         ConnectivityManager c = App.service(Context.CONNECTIVITY_SERVICE);
         for (Network n : c.getAllNetworks()) {
             NetworkCapabilities k = c.getNetworkCapabilities(n);
-            if (k != null && anyNetwork) return n;
             if (k != null && !k.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && (k.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || k.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) return n;
         }
+        if (anyNetwork && c.getActiveNetwork() != null) return c.getActiveNetwork();
         throw new Quiet("Your phone isn’t on Wi-Fi.");
     }
 
