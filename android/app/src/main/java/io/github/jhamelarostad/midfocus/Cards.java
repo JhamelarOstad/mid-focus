@@ -156,8 +156,7 @@ final class Cards {
             if (rems.length() == 0) return;
             if (MainActivity.visible && Web.loaded()) { Web.tell("Native.remind(" + rems + ")"); return; }
             for (int i = 0; i < rems.length(); i++) remind(rems.optJSONObject(i));
-            JSONObject p = TimerService.plan();
-            if (alarms.length() == 0) Ringer.play(p.optString("ring", "hassium"), p.optInt("vol", 80), p.optBoolean("vibrate", true));
+            if (alarms.length() == 0) RingService.ring();
         });
     }
 

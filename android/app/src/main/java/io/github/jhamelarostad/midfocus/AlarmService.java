@@ -37,8 +37,7 @@ public class AlarmService extends Service {
         Web.MAIN.postDelayed(GIVE_UP, 5 * 60000);
         Cards.manager().cancel(MISSED);
         /* Android refuses this only without the exact alarm permission. The notification and the sound come anyway. */
-        try { App.it.startForegroundService(new Intent(App.it, AlarmService.class)); } catch (IllegalStateException | SecurityException e) { Cards.manager().notify(ID, note()); }
-        sound();
+        try { App.it.startForegroundService(new Intent(App.it, AlarmService.class)); } catch (IllegalStateException | SecurityException e) { Cards.manager().notify(ID, note()); sound(); }
         show();
     }
 
@@ -116,7 +115,8 @@ public class AlarmService extends Service {
     @Override public int onStartCommand(Intent i, int flags, int id) {
         try { if (Build.VERSION.SDK_INT >= 34) startForeground(ID, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(ID, note()); }
         catch (IllegalStateException e) { stopSelf(); return START_NOT_STICKY; }
-        if (now == null) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); }
+        /* Only now: sound that starts before the service counts as background noise, which newer Androids mute. */
+        if (now == null) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); } else sound();
         return START_NOT_STICKY;
     }
 

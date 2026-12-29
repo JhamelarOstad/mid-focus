@@ -85,6 +85,12 @@ public class TimerService extends Service {
                 .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(screen()).setDeleteIntent(Events.intent("hush")).setAutoCancel(true).setTimeoutAfter(15 * 60000).build());
     }
 
+    /** A silent notification for a service that is over in seconds. Android 12 and later wait ten seconds before they show it. */
+    static Notification quiet(String title) {
+        channels();
+        return new Notification.Builder(App.it, C_LIVE).setSmallIcon(R.drawable.note).setColor(App.it.getColor(R.color.purple)).setContentTitle(title).setContentIntent(screen()).build();
+    }
+
     static void clearAlert() { manager().cancel(UP); }
 
     private static NotificationManager manager() { return App.it.getSystemService(NotificationManager.class); }

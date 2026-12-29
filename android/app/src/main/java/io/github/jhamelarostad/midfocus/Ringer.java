@@ -15,6 +15,10 @@ final class Ringer {
     private static MediaPlayer player;
     private static AudioFocusRequest focus;
     static long last;
+    /** Runs once when the ring that is playing now ends or is stopped. */
+    static Runnable after;
+
+    static boolean playing() { return player != null; }
 
     private Ringer() {}
 
@@ -45,6 +49,9 @@ final class Ringer {
     static void stop() {
         if (player != null) { player.release(); player = null; }
         if (focus != null) { audio().abandonAudioFocusRequest(focus); focus = null; }
+        Runnable r = after;
+        after = null;
+        if (r != null) r.run();
     }
 
     private static AudioManager audio() { return (AudioManager) App.it.getSystemService(Context.AUDIO_SERVICE); }
