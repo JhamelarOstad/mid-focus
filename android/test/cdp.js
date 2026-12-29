@@ -53,6 +53,18 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
   const add = o => js(`(() => { const n = Date.now(), x = Object.assign({ id: Core.newId(), c: n, u: n }, ${o}); Cards.edit(d => d['t' in x ? 'alarm' : 'rem'].push(x)); return x.id; })()`);
   /* Android 16 only writes down what Android 17 mutes. "partial" are the rules for apps made for Android 16 or older, like this one. "full" comes when we target 37: alarms are exempt there, reminders will need another look. */
   const muted = () => (adb('logcat', '-d').match(/AudioHardening[^\n]*midfocus[^\n]*partial/g) || []).length;
+  /* The phone's own keyboard and long press, which a computer's browser only imitates. */
+  await test('notes', async () => {
+    await js(`closeSheet(); go('timer'); Cards.open('notes')`); await nap(1500);
+    const mid = q => js(`(() => { const r = document.querySelector('${q}').getBoundingClientRect(), d = devicePixelRatio; return [(r.left + Math.min(60, r.width / 2)) * d, (r.top + Math.min(12, r.height / 2)) * d]; })()`);
+    const [x, y] = await mid('.ned'); sh(`input tap ${x} ${y}`); await nap(1500); is('the keyboard opens', /mInputShown=true/.test(sh('dumpsys input_method')));
+    sh(`input text '*%sone'`); sh('input keyevent ENTER'); sh(`input text '**two**%smore'`); await nap(800); shot('3b-note-keyboard'); is('a list goes on', (await js(`document.querySelector('.ned').textContent`)) === '• one\n• **two** more', await js(`document.querySelector('.ned').textContent`));
+    sh('input keyevent BACK'); await nap(900); if (await js('dlg.open')) { sh('input keyevent BACK'); await nap(900); } is('back closes and keeps the note', !(await js('dlg.open')) && (await js('Cards.read().pad.map(x => x.text).join()')) === '• one\n• **two** more', await js('Cards.read().pad'));
+    const order = () => js(`[...document.querySelectorAll('.slot')].map(x => x.dataset.c).join()`), was = await order();
+    await js(`document.querySelector('.s-todo').scrollIntoView({ block: 'center' })`); await nap(600); const [a, b] = await mid('.s-todo h3');
+    sh(`input draganddrop ${a} ${b} ${a} ${b - 250 * await js('devicePixelRatio')} 2500`); await nap(1200); shot('3c-cards-moved'); is('a card moves with a long press', (await order()) !== was, { was, now: await order() });
+    is('and selects no text', !(await js('String(getSelection())')), await js('String(getSelection())')); await js(`Cards.edit(d => { d.pad = []; d.order = { u: Date.now(), l: [] }; }); scrollTo(0, 0)`);
+  });
   await test('reminders', async () => {
     const quiet = muted();
     await js(`closeSheet(); if (!idle()) stopEarly(false); go('timer')`); let before = rang(); await add(`{ text: 'Open reminder', at: n + 5000 }`); await nap(9000); is('reminder in the open app', (await js('dlg.open && dlg.textContent')) + '' !== 'false' && (await js('dlg.textContent')).includes('Open reminder'), await js('dlg.textContent')); is('it sounds', rang() > before); is('no notification as well', !cardNotes().includes('Open reminder'), cardNotes()); shot('40-reminder-open');
