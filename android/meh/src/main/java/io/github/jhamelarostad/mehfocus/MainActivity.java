@@ -366,7 +366,8 @@ public class MainActivity extends Activity implements Engine.Screen {
         item(l, "Show the black screen now", () -> "Tap it to come back", this::enterBlack);
 
         l.addView(header("Google Drive sync")); ProgressBar busy = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); busy.setIndeterminate(true); l.addView(busy, lp(FILL, WRAP, 0)); rows.add(() -> show(busy, Drive.busy));
-        item(l, "Connect Google Drive", () -> Drive.on() ? null : Drive.message.isEmpty() ? "Same history as Mid Focus, in a hidden folder of your own Drive" : Drive.message, this::signIn);
+        item(l, "Connect Google Drive", () -> Drive.on() ? null : Drive.message.isEmpty() ? "Same history as Mid Focus, in a hidden folder of your own Drive" : Drive.message, () -> { if (!Drive.busy) Drive.connect(this); });
+        item(l, "Sign-in page not working?", () -> Drive.on() || Drive.busy ? null : "If your browser can’t open it or calls it unsafe, don’t skip the warning. Tap here to use another phone, or try Firefox", this::signInOther);
         item(l, "Sync now", () -> !Drive.on() ? null : Drive.email() + (Drive.busy || !Drive.message.isEmpty() ? "\n" + Drive.message : Drive.last() == 0 ? "\nNot synced yet" : "\nLast synced " + (Core.dayKey(Drive.last()).equals(Core.dayKey(Engine.now())) ? "" : nice(Core.dayKey(Drive.last())) + ", ") + Engine.time(Drive.last())), Drive::now);
         item(l, "Disconnect", () -> Drive.on() ? "Your history stays on this phone" : null, () -> { if (!Drive.busy) dialog("Disconnect Google Drive?").setMessage("Your history stays on this phone and in your Drive.").setNegativeButton("Cancel", null).setPositiveButton("Disconnect", (d, i) -> Drive.disconnect()).show(); });
         item(l, "Delete the Drive copy", () -> Drive.on() ? "Also removes what Mid Focus saved there" : null, () -> dialog("Delete the copy in your Google Drive?").setMessage("What’s on this phone stays, and sync turns off here.").setNegativeButton("Cancel", null).setPositiveButton("Delete", (d, i) -> Drive.wipe()).show());
@@ -380,11 +381,6 @@ public class MainActivity extends Activity implements Engine.Screen {
         item(l, "About", () -> "", () -> dialog("Meh Focus").setMessage("The light version of Just a Mid Focus App, by Jhamelar Ostad.\nBuilt with Claude Opus 5.6.\n\nFree, no ads. Your history stays on this phone unless you turn on sync.\n\nThe ring “Hassium” is based on the alarm sound from the Android Open Source Project, under the Apache License 2.0, and was changed: the tune was replayed with a new sound.")
                 .setNeutralButton("License", (d, i) -> { try (InputStream in = getAssets().open("hassium-license.txt")) { dialog("License").setMessage(Net.read(in, 1 << 20)).setPositiveButton("Close", null).show(); } catch (IOException e) { say("Couldn’t open it."); } }).setPositiveButton("Close", null).show());
         return l;
-    }
-    private void signIn() {
-        if (Drive.busy) return; boolean old = Build.VERSION.SDK_INT < 26;
-        String[] n = { "With another phone or computer", old ? "In this phone’s browser (may show a security warning)" : "In this phone’s browser" };
-        dialog("Sign in to Google").setItems(n, (d, i) -> { if (i == 0) signInOther(); else if (!old) Drive.connect(this); else dialog("Before you go on").setMessage("Chrome on this old Android may call the sign-in page unsafe, because the phone’s security list is out of date. Don’t skip that warning. Use Firefox, which brings its own list, or sign in with another phone.").setNegativeButton("Cancel", null).setPositiveButton("Go on", (x, j) -> Drive.connect(this)).show(); }).setNegativeButton("Cancel", null).show();
     }
     private void signInOther() {
         ProgressBar p = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); p.setIndeterminate(true); LinearLayout l = (LinearLayout) pad(p); Drive.Other[] o = new Drive.Other[1]; boolean[] gone = new boolean[1];
