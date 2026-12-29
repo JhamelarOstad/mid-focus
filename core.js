@@ -139,11 +139,11 @@
   }
   /* ---- the cards on the Clock tab: to-dos, reminders, note pages, alarms, and where the cards stand on a computer ----
      at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was changed, lock: nothing can be moved.
-     order: how the cards stand below each other on a phone, with its own u and lock.
+     order: how the cards stand below each other on a phone, with its own u and lock. tiles: note ids in the order they were dragged into (see tiles()).
      nick: what the person calls a friend; its id comes from the server. rest: the weekly day off (see isRest). These two are here because Meh Focus writes the history file back without what it doesn't know. */
   const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
   const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
-  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, order: { u: 0, l: [] }, rest: { u: 0, v: [['', 5]] } });
+  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, order: { u: 0, l: [] }, tiles: { u: 0, l: [] }, rest: { u: 0, v: [['', 5]] } });
   function cleanCards(o, now) {
     const out = noCards(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;
     const each = (k, fn) => { const ids = new Set(); for (const x of Array.isArray(o[k]) ? o[k] : []) { if (!x || !isId(x.id) || ids.has(x.id)) continue; const v = fn(x); if (v) { ids.add(x.id); out[k].push(Object.assign({ id: x.id }, v, { c: at(x.c) ? x.c : 1, u: at(x.u) ? x.u : 1 })); } } };
@@ -155,6 +155,7 @@
     { const r = o.rest, v = r && at(r.u) && Array.isArray(r.v) ? r.v : []; if (v.length && v.length <= 60 && v.every((x, i) => Array.isArray(x) && x.length === 2 && (i ? isDay(x[0]) && x[0] > v[i - 1][0] : x[0] === '') && Number.isInteger(x[1]) && x[1] >= -1 && x[1] <= 6)) out.rest = { u: r.u, v: v.map(x => x.slice()) }; }
     if (o.gone && typeof o.gone === 'object') for (const k of Object.keys(o.gone)) if (isId(k) && at(o.gone[k])) out.gone[k] = o.gone[k];
     const d = o.deck; if (d && at(d.u) && d.l && typeof d.l === 'object') { out.deck.u = d.u; if (d.lock) out.deck.lock = 1; for (const k of CARDS) { const r = d.l[k]; if (Array.isArray(r) && r.length === 4 && r.every(Number.isInteger) && r[0] >= 0 && r[1] >= 0 && r[1] < 2000 && r[2] > 0 && r[0] + r[2] <= 24 && r[3] > 0 && r[3] < 200) out.deck.l[k] = r.slice(); } }
+    const z = o.tiles; if (z && at(z.u) && Array.isArray(z.l)) out.tiles = { u: z.u, l: [...new Set(z.l.filter(isId))].slice(0, 3000) };
     const q = o.order; if (q && at(q.u) && Array.isArray(q.l)) { out.order.u = q.u; if (q.lock) out.order.lock = 1; out.order.l = q.l.filter((k, i) => TOOLS.includes(k) && q.l.indexOf(k) === i); }
     return out;
   }
@@ -162,8 +163,10 @@
     const out = noCards(), old = now - 400 * 864e5;
     for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) out.gone[k] = Math.max(out.gone[k] || 0, o.gone[k]);
     for (const k of LISTS) out[k] = newest(a[k], b[k], out.gone).sort((x, y) => x.c - y.c || (x.id < y.id ? -1 : 1));
-    for (const k of ['deck', 'order', 'rest']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
+    for (const k of ['deck', 'order', 'tiles', 'rest']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
   }
+  /* The notes as their tiles stand: new ones first, then the ones that were given a place. The widgets use it too. */
+  const tiles = d => { const at = new Map(d.tiles.l.map((id, i) => [id, i])), pos = x => at.has(x.id) ? at.get(x.id) : -1; return d.pad.filter(x => x.text.trim()).sort((a, b) => pos(a) - pos(b) || b.c - a.c || (a.id < b.id ? -1 : 1)); };
   /* ---- notes ----
      A note is plain text with a few marks in it: **bold**, *italic*, _underline_, ==highlight==, ~~crossed out~~.
      marks(line) gives strings and { k, m, c }: the kind (b i u h s), the mark itself, and what is inside. A mark that touches a letter or a space on the wrong side is just a character: 2*3*4, a_b_c, x == y. */
@@ -283,6 +286,6 @@
     }
     return out;
   }
-  root.Core = { longStr, marks, listOf, note, nextMark, enter, toggleMark, TOOLS, hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, isRest, setRest, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
+  root.Core = { tiles, longStr, marks, listOf, note, nextMark, enter, toggleMark, TOOLS, hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, isRest, setRest, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof self !== 'undefined' ? self : globalThis);
