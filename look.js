@@ -1,11 +1,11 @@
-/* Which look is on: Glass (light or dark), Holo, or one of the downloaded ones (Aero, Metro, Luna). Runs in the page's head, before anything is painted, so the wrong colours never flash.
+/* Which look is on: Glass (light or dark), Holo, or one of the downloaded ones (Aero, Metro, Luna, Classic). Runs in the page's head, before anything is painted, so the wrong colours never flash.
    Kept on this device only: it isn't synced and isn't in the backup file. */
 const Look = (() => {
   'use strict';
   /* theme: [version, bytes]. Filled in by tools/build.sh. */
-  const FILES = { aero: ['e822656d', 32189], luna: ['84b34355', 36943], metro: ['158db330', 35322] };
-  const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna' };
-  const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#072B5C', metro: '#000000', luna: '#1450B4' };
+  const FILES = { aero: ['87b4b072', 35507], classic: ['2f9f2ba5', 20893], luna: ['84b34355', 36943], metro: ['2455f125', 36001] };
+  const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna', classic: 'Classic' };
+  const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#D9F1FC', 'aero-dark': '#072B5C', metro: '#FFFFFF', 'metro-dark': '#000000', luna: '#1450B4', classic: '#008080' };
   let v = { ui: 'glass', dark: 'off' };
   const tidy = o => ({ ui: o && NAMES[o.ui] ? o.ui : 'glass', dark: o && ['on', 'auto'].includes(o.dark) ? o.dark : 'off' });
   const read = () => { try { v = tidy(JSON.parse(localStorage.getItem(KEY))); } catch (e) {} };
@@ -32,14 +32,15 @@ const Look = (() => {
   /* The Android app answers for the phone, because a page inside an app isn't told. */
   const night = () => window.MidNative && MidNative.night ? MidNative.night() : sys.matches;
   const ui = () => have(v.ui) ? v.ui : 'glass';
-  const holo = () => ui() === 'holo', retro = () => ui() !== 'glass', dark = () => !retro() && (v.dark === 'on' || v.dark === 'auto' && night());
-  const name = () => dark() ? 'dark' : ui(), bar = () => BAR[name()];
-  /* looks where the time stands on something dark and needs a light colour: all but the light glass */
-  const deep = () => name() !== 'glass';
+  const holo = () => ui() === 'holo', retro = () => ui() !== 'glass', dual = () => ['glass', 'aero', 'metro'].includes(ui()), dark = () => dual() && (v.dark === 'on' || v.dark === 'auto' && night());
+  /* glass and dark are the two halves of Glass; Aero and Metro add -dark. Holo, Luna and Classic have one look each. */
+  const name = () => !dark() ? ui() : retro() ? ui() + '-dark' : 'dark', bar = () => BAR[name()];
+  /* looks where the time stands on something dark and needs a light colour */
+  const deep = () => dark() || !dual();
   let shown = '';
   function apply() {
     const n = name(), was = shown, c = document.documentElement.classList; shown = n;
-    wear(n); for (const k of ['dark', 'holo', 'aero', 'metro', 'luna']) c.toggle(k, n === k);
+    wear(ui()); for (const k of ['dark', 'holo', 'aero', 'metro', 'luna', 'classic']) c.toggle(k, n.replace('-dark', '') === k); c.toggle('night', n.endsWith('-dark'));
     const m = document.querySelector('meta[name=theme-color]'); if (m && !c.contains('blackout')) m.content = BAR[n];
     if (window.MidNative && MidNative.look) MidNative.look(n);
     if (was && was !== n) dispatchEvent(new Event('midfocus-look'));
@@ -50,5 +51,5 @@ const Look = (() => {
   if (extra(v.ui)) addEventListener('load', () => { const id = v.ui; ready(id).then(() => { if (v.ui === id) apply(); }).catch(() => {}); });
   sys.addEventListener('change', apply);
   addEventListener('storage', e => { if (!e.key || e.key === KEY) { read(); apply(); } });
-  return { NAMES, get: () => v, set, apply, holo, dark, retro, deep, bar, have, size, ready, forget, name };
+  return { NAMES, get: () => v, set, apply, holo, dark, dual, retro, deep, bar, have, size, ready, forget, name };
 })();

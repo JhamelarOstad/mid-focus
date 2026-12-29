@@ -495,7 +495,7 @@ function apkLink() {
 const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
 /* A new look: the open settings are built again where they were, the page behind by the event below. */
 function relook(o) { Look.set(o); if (!dlg.open || dlg.getAttribute('aria-label') !== 'Settings') return; const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
-const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Windows Phone 8, always black', luna: 'Summer sky and shiny blue plastic' };
+const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels and big pixels' };
 /* These looks are small downloads, fetched the first time they are chosen. The last choice wins if two are tapped quickly. */
 let lookAsk = 0;
 async function wearLook(id) {
@@ -508,8 +508,8 @@ function settingsSheet() {
   const H = t => el('h3', { style: 'margin-top:8px' }, t), imp = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange() { if (this.files[0]) importData(this.files[0]); this.value = ''; } });
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
   sheet('Settings', [apkLink(), releases(), install, H('Look'), el('div', { className: 'box', id: 'look' },
-      setRow('Theme', LOOKS[Look.name()] || 'More looks to download', choice(Object.fromEntries(Object.entries(Look.NAMES).map(([k, n]) => [k, Look.have(k) ? n : `${n} (${Look.size(k)})`])), Look.have(Look.get().ui) ? Look.get().ui : 'glass', wearLook, 'Theme')),
-      !Look.retro() && setRow('Dark mode', '', choice({ off: 'Off', on: 'On', auto: ios || /Android/i.test(navigator.userAgent) ? 'Same as phone' : 'Same as device' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode'))),
+      setRow('Theme', LOOKS[Look.have(Look.get().ui) ? Look.get().ui : 'glass'] || 'More looks to download', choice(Object.fromEntries(Object.entries(Look.NAMES).map(([k, n]) => [k, Look.have(k) ? n : `${n} (${Look.size(k)})`])), Look.have(Look.get().ui) ? Look.get().ui : 'glass', wearLook, 'Theme')),
+      Look.dual() && setRow('Dark mode', '', choice({ off: 'Off', on: 'On', auto: ios || /Android/i.test(navigator.userAgent) ? 'Same as phone' : 'Same as device' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode'))),
     H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
@@ -527,10 +527,11 @@ function settingsSheet() {
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
 const NEWS = { id: '1.1.0', list: [
   ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
-  ['Metro theme', 'Flat tiles and huge thin words on black, like Windows Phone.'],
+  ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
   ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
+  ['Classic theme', 'Grey keys that really press in, in the spirit of Windows 95.'],
   ['Holo theme', 'The old Android look, with everything still in it.'],
-  ['Dark mode', 'Dark blue glass with the same purple. It can follow your device.'],
+  ['Dark mode', 'For Glass, Aero and Metro. It can follow your device.'],
   ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
 ] };
 let newsDue = false, newsT = 0;

@@ -7,8 +7,8 @@ const pick=async(p,n)=>{const s=p.locator('#look select[aria-label=Theme]');if(a
 await Promise.all([(async()=>{ // no internet, then a download, then offline
  const [p,c]=await mk();a.equal(c.asked.length,0,'nothing is fetched before it is chosen');await p.click('#settings');await p.waitForTimeout(500);a.match((await p.locator('#look option').allTextContents()).join(),/Aero \(\d+ KB\)/);
  c.off=true;await pick(p,'Aero');await p.waitForTimeout(300);a.equal(await cl(p),'light');a.match(await p.textContent('#toast'),/No internet/);a.equal(await p.locator('#look select[aria-label=Theme]').inputValue(),'glass');
- c.off=false;await pick(p,'Aero');await p.waitForFunction(()=>document.documentElement.classList.contains('aero'));a.equal(await p.locator('#look .spin').textContent(),'Aero');a.equal(await p.locator('#look .set').count(),1);
- a.equal(await p.getAttribute('meta[name=theme-color]','content'),'#072B5C');c.off=true;const n=c.asked.length;await p.reload();await p.waitForTimeout(400);a.equal(await cl(p),'aero');a.equal(c.asked.length,n,'kept');a.equal(await p.locator('style#skin').count(),1);
+ c.off=false;await pick(p,'Aero');await p.waitForFunction(()=>document.documentElement.classList.contains('aero'));a.equal(await p.locator('#look .spin').textContent(),'Aero');a.equal(await p.locator('#look .set').count(),2);
+ a.equal(await p.getAttribute('meta[name=theme-color]','content'),'#D9F1FC');c.off=true;const n=c.asked.length;await p.reload();await p.waitForTimeout(400);a.equal(await cl(p),'aero');a.equal(c.asked.length,n,'kept');a.equal(await p.locator('style#skin').count(),1);
  // closing Settings during a download doesn't open it again
  c.off=false;await p.click('#settings');await p.click('#look .spin');await p.evaluate(()=>{const r=Look.ready;[...document.querySelectorAll('.menu button')].find(b=>/Luna/.test(b.textContent)).click();closeSheet()});await p.waitForFunction(()=>document.documentElement.classList.contains('luna'));await p.waitForTimeout(200);a.equal(await p.evaluate(()=>dlg.open),false);
  // an older copy is used at once and then renewed; without internet it stays
