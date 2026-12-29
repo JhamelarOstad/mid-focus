@@ -81,6 +81,7 @@ const Native = (() => {
     }), s = JSON.stringify({ list, ids: [...d.alarm, ...d.rem].map(x => x.id) });
     if (s === told) return; told = s; N.cards(s);
     if (list.length && load('cardsAsked') !== '1' && !document.hidden) { save('cardsAsked', '1'); if (!setupState().notify) N.ask('notify'); }
+    if (list.some(x => x.kind === 'alarm') && load('fullAsked') !== '1' && !document.hidden && setupState().full === false) { save('fullAsked', '1'); setTimeout(() => toast('Your phone won’t let alarms fill the locked screen.', 'Allow', () => N.ask('full'), 15000), 4000); }
   }
   /* Catches up with what Java rang: single alarms go off, repeating reminders move on, and what was ticked off in a notification goes.
      As in cards.js these are automatic changes, so u + 1: they never beat an edit made later. */
@@ -125,7 +126,7 @@ const Native = (() => {
   let setupBox = null;
   function fillSetup() {
     const s = setupState(), row = (k, name, why) => el('div', { className: 'set' }, el('span', {}, name, el('span', { className: 'sub' }, why)), s[k] ? el('b', { style: 'color:var(--p2)' }, 'On') : el('button', { className: 'btn small', style: 'flex:none;min-width:84px', onclick: () => N.ask(k) }, 'Allow'));
-    setupBox.replaceChildren(row('notify', 'Notifications', 'The countdown, and a note when time’s up'), ...(N.sdk() < 33 ? [row('alarm', 'Exact alarms', 'Ring on the second, even when locked')] : []), row('battery', 'Run without battery limits', 'So your phone doesn’t stop the timer'), row('install', 'Install updates', 'New versions, from inside the app'));
+    setupBox.replaceChildren(row('notify', 'Notifications', 'The countdown, and a note when time’s up'), ...(N.sdk() < 33 ? [row('alarm', 'Exact alarms', 'Ring on the second, even when locked')] : []), ...(N.sdk() >= 34 && !N.tv() ? [row('full', 'Full screen alarms', 'Stop and Snooze on the locked screen')] : []), row('battery', 'Run without battery limits', 'So your phone doesn’t stop the timer'), row('install', 'Install updates', 'New versions, from inside the app'));
   }
   const setupRows = () => { setupBox = el('div', { className: 'box' }); fillSetup(); return setupBox; };
   function setup() { save('setup', '1'); sheet('Before you start.', [el('p', {}, 'Mid Focus works best with these. You can change them later in Settings.'), setupRows(), btn('Done', closeSheet, 'pri')]); }

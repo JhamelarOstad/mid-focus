@@ -111,8 +111,10 @@ button:active{transition:transform .13s ease-out}
 .pop svg{animation:pop .5s var(--spring)}
 @keyframes pop{from{transform:scale(.55);opacity:.2}}
 #app{transition:transform .5s var(--glide)}
-/* a sheet pushes the page back a little */
-body:has(dialog[open]) #app{transform:scale(.955)}
+/* A sheet pushes the page back a little, but only on wide screens. On a phone the page is one long column of cards, and shrinking it made the sheet stutter.
+   The bar's live blur rests there too: the sheet covers the bar, but the blur would be worked out again for every step of the slide. */
+@media (min-width:860px){body:has(dialog[open]) #app{transform:scale(.955)}}
+@media (max-width:859px){body:has(dialog[open]) .frost::before{-webkit-backdrop-filter:none;backdrop-filter:none}}
 #p-stats,#p-style,#p-friends{display:grid;gap:16px;align-items:start}
 .duo{display:contents}.details,.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}
 .arrow{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.4)}
@@ -159,7 +161,7 @@ input[type=range]{width:46%;accent-color:var(--p)}
 .field{width:100%;border:0;border-radius:18px;background:rgba(255,255,255,.75);padding:13px 16px;font-size:16px;min-width:0;min-height:48px}
 .field::placeholder{color:#6d6674}
 
-dialog{border:0;padding:0;color:inherit;width:min(440px,100vw);max-width:none;max-height:88vh;max-height:88dvh;margin:auto auto 0;border-radius:36px 36px 0 0;background:#EDE6EF linear-gradient(170deg,#F4EEF3,#E4D8F2);box-shadow:inset 0 1.5px 1px #fff,0 -14px 50px rgba(60,25,110,.3);overscroll-behavior:contain}
+dialog{border:0;padding:0;color:inherit;width:min(440px,100vw);max-width:none;max-height:88vh;max-height:88dvh;margin:auto auto 0;border-radius:36px 36px 0 0;background:#EDE6EF linear-gradient(170deg,#F4EEF3,#E4D8F2);box-shadow:inset 0 1.5px 1px #fff,0 -5px 18px rgba(60,25,110,.24);overscroll-behavior:contain}
 dialog{transform:translateY(100%);transition:transform .36s cubic-bezier(.4,0,.7,.6),overlay .36s allow-discrete,display .36s allow-discrete}
 dialog::backdrop{background:rgba(35,20,55,.32);opacity:0;transition:opacity .34s,overlay .36s allow-discrete,display .36s allow-discrete}
 dialog[open]{transform:none;transition:transform .52s var(--glide),overlay .52s allow-discrete,display .52s allow-discrete}dialog[open]::backdrop{opacity:1}
@@ -296,7 +298,7 @@ dialog[open]{transform:none;transition:transform .52s var(--glide),overlay .52s 
  #p-timer{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.side{margin:0;align-content:start}
  .duo{display:flex;flex-direction:column;gap:inherit;align-self:stretch;min-width:0}.duo>:last-child{flex:1 0 auto}.duo>*{order:0}
  #p-stats,#p-style,#p-friends{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}
- dialog{margin:auto;border-radius:36px;transform:translateY(30px);opacity:0;transition-property:transform,opacity,overlay,display}dialog[open]{opacity:1}
+ dialog{margin:auto;border-radius:36px;box-shadow:inset 0 1.5px 1px #fff,0 -14px 50px rgba(60,25,110,.3);transform:translateY(30px);opacity:0;transition-property:transform,opacity,overlay,display}dialog[open]{opacity:1}
  @starting-style{dialog[open]{transform:translateY(30px);opacity:0}}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

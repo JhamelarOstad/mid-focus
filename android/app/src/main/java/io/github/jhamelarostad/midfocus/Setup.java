@@ -23,11 +23,15 @@ final class Setup {
         return new JSONObject()
                 .put("notify", App.it.getSystemService(NotificationManager.class).areNotificationsEnabled())
                 .put("alarm", exact())
+                .put("full", full())
                 .put("battery", App.it.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(App.it.getPackageName()))
                 .put("install", App.it.getPackageManager().canRequestPackageInstalls());
     }
 
     static boolean exact() { return Build.VERSION.SDK_INT < 31 || App.it.getSystemService(AlarmManager.class).canScheduleExactAlarms(); }
+
+    /** Without this Android 14 and later show a ringing alarm only as a notification on the locked screen, not as a full screen with Stop and Snooze. */
+    static boolean full() { return Build.VERSION.SDK_INT < 34 || App.it.getSystemService(NotificationManager.class).canUseFullScreenIntent(); }
 
     @SuppressLint("BatteryLife")
     static void ask(Activity a, String what) {
@@ -35,6 +39,7 @@ final class Setup {
         switch (what) {
             case "notify" -> { if (Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, MainActivity.NOTIFY); else notificationSettings(a); }
             case "alarm" -> { if (Build.VERSION.SDK_INT >= 31) go(a, new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me)); }
+            case "full" -> { if (Build.VERSION.SDK_INT >= 34) go(a, new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me)); }
             case "battery" -> go(a, new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me));
             case "install" -> go(a, new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, me));
             default -> { }
