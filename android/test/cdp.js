@@ -62,7 +62,8 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     sh('input keyevent BACK'); await nap(900); if (await js('dlg.open')) { sh('input keyevent BACK'); await nap(900); } is('back closes and keeps the note', !(await js('dlg.open')) && (await js('Cards.read().pad.map(x => x.text).join()')) === '• one\n• **two** more', await js('Cards.read().pad'));
     const order = () => js(`[...document.querySelectorAll('.slot')].map(x => x.dataset.c).join()`), was = await order();
     await js(`document.querySelector('.s-todo').scrollIntoView({ block: 'center' })`); await nap(600); const [a, b] = await mid('.s-todo h3');
-    sh(`input draganddrop ${a} ${b} ${a} ${b - 250 * await js('devicePixelRatio')} 2500`); await nap(1200); shot('3c-cards-moved'); is('a card moves with a long press', (await order()) !== was, { was, now: await order() });
+    const far = 250 * await js('devicePixelRatio'), finger = (what, d) => sh(`input motionevent ${what} ${a} ${b - d}`);
+    finger('DOWN', 0); await nap(1200); for (let i = 1; i <= 8; i++) { finger('MOVE', far * i / 8); await nap(60); } await nap(400); finger('UP', far); await nap(1200); shot('3c-cards-moved'); is('a card moves with a long press', (await order()) !== was, { was, now: await order() });
     is('and selects no text', !(await js('String(getSelection())')), await js('String(getSelection())')); await js(`Cards.edit(d => { d.pad = []; d.order = { u: Date.now(), l: [] }; }); scrollTo(0, 0)`);
   });
   await test('reminders', async () => {
