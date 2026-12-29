@@ -25,8 +25,16 @@ await p.click('.foot .set');a.equal((await D()).deck.lock,1);a.equal(await p.isV
 await p.click('.foot .set');await top();await drag(q.x+60,q.y+20,0,80);await p.mouse.up();await p.clock.runFor(600);await p.waitForTimeout(400);a.notEqual(JSON.stringify((await D()).deck.l),L0);a.equal((await D()).deck.lock,undefined);await p.click('.foot .link');await p.clock.runFor(500);await p.waitForTimeout(400);
 // to-do
 await p.fill('.s-todo .field','Algebra <b>x</b>');await p.keyboard.press('Enter');await p.click('.s-todo .tick');a.equal((await D()).todo[0].done,1);await p.click('text=Clear done');a.equal((await D()).todo.length,0);await p.clock.runFor(500);await p.waitForTimeout(400);await p.click('#toast button');a.equal((await D()).todo.length,1);
-// notes
-await p.click('.pad');await p.keyboard.type('line 1\nline 2');await p.clock.runFor(900);a.equal((await D()).pad[0].text,'line 1\nline 2');await p.click('[aria-label="New page"]');await p.keyboard.type('B');await p.click('[aria-label="Page before"]');a.equal(await p.inputValue('.pad'),'line 1\nline 2');a.equal((await D()).pad.length,2);
+// notes: typing with marks and lists, undo, deleting beside a hidden mark, the tile, an emptied note goes away
+{const T=()=>p.evaluate(()=>document.querySelector('.ned').textContent),k=p.keyboard,settle=async()=>{await p.clock.runFor(900);await p.waitForTimeout(450)};
+await p.click('[aria-label="New note"]');await settle();await k.type('Benzene\n* six **pi** electrons\nplanar\n\n1. one\ntwo\n\nend');const N1='Benzene\n• six **pi** electrons\n• planar\n1. one\n2. two\nend';a.equal(await T(),N1);
+for(let i=0;i<30;i++)await k.press('Control+z');a.equal(await T(),'');for(let i=0;i<30;i++)await k.press('Control+y');a.equal(await T(),N1);await settle();a.equal((await D()).pad[0].text,N1);
+await k.press('Control+a');await k.type('word');await k.press('Control+b');a.equal(await T(),'**word**');await k.press('End');await k.type(' x');for(let i=0;i<3;i++)await k.press('Backspace');a.equal(await T(),'**word*');await k.type('* a');
+await k.press('Control+a');await p.click('[aria-label=Numbers]');await p.click('[aria-label=Highlight]');a.equal(await T(),'1. ==**word** a==');await p.click('[aria-label=Highlight]');a.equal(await T(),'1. **word** a');
+await k.press('Control+End');await p.evaluate(()=>{const d=new DataTransfer();d.setData('text/plain','\r\n<b>2');document.querySelector('.ned').dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});a.equal(await T(),'1. **word** a\n<b>2');
+await p.click('#sheet >> text="Done"');await settle();a.equal(await p.locator('.tile').innerText(),'1.\nword a\n<b>2');a.equal(await p.locator('.tile b').innerText(),'word');
+await p.click('.tile');await settle();await k.press('Control+a');await k.press('Backspace');await p.click('#sheet >> text="Done"');await settle();a.equal((await D()).pad.length,0);
+await p.evaluate(()=>Cards.open('notes'));await settle();await k.type('line 1');await k.press('Escape');await settle();a.equal((await D()).pad[0].text,'line 1')}
 // alarm rings, loops, snoozes, stops; a one-time alarm turns itself off
 await p.click('[aria-label="New alarm"]');await p.fill('#sheet input[type=time]','17:10');await p.fill('#sheet [aria-label=Name]','Tea');await p.click('#sheet >> text=Save');await p.clock.runFor(600);await p.waitForTimeout(450);
 await p.click('[aria-label="New reminder"]');await p.fill('#sheet [aria-label=Reminder]','Stretch');await p.fill('#sheet input[type=time]','17:30');await p.click('#sheet .btn.pri');await p.clock.runFor(600);await p.waitForTimeout(450);a.equal((await D()).rem.length,1);
