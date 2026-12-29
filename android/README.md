@@ -12,6 +12,7 @@ The light app for Android 6 to 11, for phones that are too slow for the main one
 
 - Friends uses the same server and the same three totals as the main app.
 - `Core.java` repeats the rules of `core.js`, because both apps share backups and one Drive file. After changing either, run `test/parity.js`, which asks both the same random questions.
+- `Tube.java` and `TubeSync.java` are the MarvelTubes clock from the main app, adapted for Android 6. Change both.
 - `meh.yml` builds it and runs `test/e2e.js` on emulators, with a pretend Google and Friends server. The results go to the branch `meh-build`.
 - Release it as `meh-focus-1.2.3.apk`. Android 6 needs the old signature kind too, so sign it with `--v1-signing-enabled true --min-sdk-version 23`.
 

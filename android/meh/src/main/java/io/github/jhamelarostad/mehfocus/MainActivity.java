@@ -393,6 +393,20 @@ public class MainActivity extends Activity implements Engine.Screen {
         Switch s = new Switch(this); s.setClickable(false); s.setFocusable(false); s.setBackground(null); s.setContentDescription(title);
         LinearLayout r = row(title, sub, s, () -> Set.put(key, !on.get(), shared)); rows.add(() -> { if (s.isChecked() != on.get()) s.setChecked(on.get()); }); to.addView(r); line(to);
     }
+    /* ---------- MarvelTubes clock ---------- */
+    private String clockBusy = "";
+    private void clock(String typed, String note) {
+        if (!clockBusy.isEmpty()) return;
+        if (!Tube.address().isEmpty()) { dialog("MarvelTubes clock").setMessage("Connected to " + Tube.name() + " at " + Tube.address() + "." + (Tube.news().isEmpty() ? "" : "\n\n" + Tube.news()) + "\n\nStart, pause and skip here, and the clock follows. Buttons on the clock don’t change this timer.").setNegativeButton("Disconnect", (d, i) -> { Tube.forget(); refresh(); }).setPositiveButton("Close", null).show(); return; }
+        EditText f = field(this, "Address, such as 192.168.0.25", typed, 80); f.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        TextView about = hint(note.isEmpty() ? "For a MarvelTubes clock with a Pomodoro mode, on the same Wi-Fi as this phone. Your focus lengths replace the ones saved on the clock." : note);
+        AlertDialog.Builder b = dialog("MarvelTubes clock").setView(pad(about, f)).setNegativeButton("Cancel", null).setNeutralButton("Find it", (d, i) -> join("Looking around on your Wi-Fi…", "", Tube::find)).setPositiveButton("Connect", (d, i) -> { String a = f.getText().toString(); join("Connecting…", a, () -> Tube.connect(a)); });
+        if (typed.isEmpty()) b.show(); else typing(b, f);
+    }
+    private void join(String busy, String typed, App.Job j) {
+        clockBusy = busy; refresh(); App.work(j, e -> { clockBusy = ""; if (isFinishing() || Engine.screen != this) return; refresh(); if (e == null) say("Connected to " + Tube.name() + "."); else clock(typed, e); });
+    }
+
     private static String minutes(int n) { return n + (n == 1 ? " minute" : " minutes"); }
 
     private View settingsPage() {
@@ -427,6 +441,7 @@ public class MainActivity extends Activity implements Engine.Screen {
 
         l.addView(header("App")); item(l, "Run in the background", () -> App.<PowerManager>service(POWER_SERVICE).isIgnoringBatteryOptimizations(getPackageName()) ? "Allowed" : "Tap to allow, so the timer isn’t stopped to save battery", this::battery);
         toggle(l, "Look for updates daily", null, () -> Set.updates, "updates", false); item(l, "Check for updates", () -> "Version " + BuildConfig.VERSION_NAME, () -> check(true));
+        item(l, "MarvelTubes clock", () -> !clockBusy.isEmpty() ? clockBusy : Tube.address().isEmpty() ? "Shows your focus and breaks on a clock in your home" : Tube.news().isEmpty() ? "Connected to " + Tube.name() : Tube.news(), () -> clock("", ""));
         item(l, "About", () -> "", () -> dialog("Meh Focus").setMessage("The light version of Just a Mid Focus App, by Jhamelar Ostad.\nBuilt with Claude Opus 5.6.\n\nFree, no ads. Your history stays on this phone unless you turn on sync or Friends.\n\nThe ring “Hassium” is based on the alarm sound from the Android Open Source Project, under the Apache License 2.0, and was changed: the tune was replayed with a new sound.")
                 .setNeutralButton("License", (d, i) -> { try (InputStream in = getAssets().open("hassium-license.txt")) { dialog("License").setMessage(Net.read(in, 1 << 20)).setPositiveButton("Close", null).show(); } catch (IOException e) { say("Couldn’t open it."); } }).setPositiveButton("Close", null).show());
         return l;

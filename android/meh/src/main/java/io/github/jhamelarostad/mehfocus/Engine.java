@@ -79,7 +79,7 @@ final class Engine {
         Friends.plan(6000);
     }
     static void erase() {
-        Friends.forget(); db = new Core.Db(); App.prefs().edit().clear().apply(); lastSub = ""; Set.load(); fresh(false, FOCUS, 0); saveTimer(); saveDb(false); sync();
+        Friends.forget(); Tube.forget(); db = new Core.Db(); App.prefs().edit().clear().apply(); lastSub = ""; Set.load(); fresh(false, FOCUS, 0); saveTimer(); saveDb(false); sync();
     }
 
     /* ---------- reading the timer ---------- */
@@ -180,5 +180,5 @@ final class Engine {
     static String time(long ms) { return android.text.format.DateFormat.getTimeFormat(App.it).format(new java.util.Date(ms)); }
 
     /** After every action: save, set the alarm, show it. */
-    static void sync() { saveTimer(); TimerService.alarm(); TimerService.refresh(); if (screen != null) screen.refresh(); }
+    static void sync() { saveTimer(); TimerService.alarm(); TimerService.refresh(); Tube.plan(); if (screen != null) screen.refresh(); }
 }

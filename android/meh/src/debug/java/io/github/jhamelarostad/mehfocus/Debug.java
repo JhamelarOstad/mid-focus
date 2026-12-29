@@ -19,6 +19,7 @@ public class Debug extends BroadcastReceiver {
                 for (int j = 0; j < i.getIntExtra("n", 60); j++) { long s = now - (j / 3 + 1) * Core.DAY + j % 3 * 40 * Core.MIN; Core.Ses x = new Core.Ses("seed" + j + "-0", "seed" + j, s, s + (15 + j * 7 % 26) * Core.MIN, "sub" + names[j % 3]); x.u = x.e; Engine.db.sessions.add(x); }
                 java.util.Collections.sort(Engine.db.sessions, (a, b) -> Long.compare(a.s, b.s)); Engine.saveDb(true); Engine.sync(); break;
             case "fake": Drive.GOOGLE = Drive.SERVER = i.getStringExtra("url"); Drive.REVOKE = i.getStringExtra("url") + "/revoke"; break;
+            case "mobile": Tube.anyNetwork = true; break;
             case "sync": Drive.now(); break;
             case "net": for (String u : new String[] { "https://api.github.com/", "https://github.com/", "https://mid-focus.jhost.workers.dev/key", "https://www.googleapis.com/discovery/v1/apis", "https://jhamelarostad.github.io/mid-focus/signin.html" }) App.work(() -> {
                 String plain; try { java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(u).openConnection(); plain = String.valueOf(h.getResponseCode()); } catch (java.io.IOException e) { plain = e.toString(); }
