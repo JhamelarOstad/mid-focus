@@ -131,7 +131,7 @@
     return { sessions: join(have.sessions, ses).sort((a, b) => a.s - b.s), subjects, exams: join(have.exams, add.exams), notes: Object.assign({}, add.notes, have.notes) };
   }
   /* ---- the cards on the Clock tab: to-dos, reminders, note pages, alarms, and where the cards stand on a computer ----
-     at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was moved. */
+     at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was changed, lock: nothing can be moved. */
   const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
   const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], LISTS = ['todo', 'rem', 'pad', 'alarm'];
   const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], gone: {}, deck: { u: 0, l: {} } });
@@ -143,7 +143,7 @@
     each('pad', x => typeof x.text === 'string' && { text: longStr(x.text, 20000) });
     each('alarm', x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x.t) && { t: x.t, days: Number.isInteger(x.days) ? x.days & 127 : 0, on: !!x.on, name: str(x.name, 60) });
     if (o.gone && typeof o.gone === 'object') for (const k of Object.keys(o.gone)) if (isId(k) && at(o.gone[k])) out.gone[k] = o.gone[k];
-    const d = o.deck; if (d && at(d.u) && d.l && typeof d.l === 'object') { out.deck.u = d.u; for (const k of CARDS) { const r = d.l[k]; if (Array.isArray(r) && r.length === 4 && r.every(Number.isInteger) && r[0] >= 0 && r[1] >= 0 && r[1] < 2000 && r[2] > 0 && r[0] + r[2] <= 24 && r[3] > 0 && r[3] < 200) out.deck.l[k] = r.slice(); } }
+    const d = o.deck; if (d && at(d.u) && d.l && typeof d.l === 'object') { out.deck.u = d.u; if (d.lock) out.deck.lock = 1; for (const k of CARDS) { const r = d.l[k]; if (Array.isArray(r) && r.length === 4 && r.every(Number.isInteger) && r[0] >= 0 && r[1] >= 0 && r[1] < 2000 && r[2] > 0 && r[0] + r[2] <= 24 && r[3] > 0 && r[3] < 200) out.deck.l[k] = r.slice(); } }
     return out;
   }
   function mergeCards(a, b, now) {
