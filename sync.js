@@ -61,7 +61,11 @@ const Sync = (() => {
     for (const t of texts) { let o; try { o = JSON.parse(t); } catch (e) { continue; } theirs.push([Core.clean(o, now), Number.isFinite(o.setAt) && o.setAt <= now + 864e5 ? o.setAt : 0]); }
     /* From here to the save nothing waits, so an edit can't slip in between. */
     loadDb(); let m = db, set = shared(st), setAt = store.get('setAt') || 0, map = {}; const before = Core.canon([db, set]);
-    for (const [d, t] of theirs) { m = Core.syncMerge(m, d, now); Object.assign(map, m.map); delete m.map; if (d.settings && t > setAt) { set = shared(readSet(d.settings)); setAt = t; } }
+    for (const [d, t] of theirs) { m = Core.syncMerge(m, d, now); Object.assign(map, m.map); delete m.map; if (d.settings && t > setAt) {
+      set = shared(readSet(d.settings)); setAt = t;
+      /* Meh Focus, or a copy from before weeks started on Sunday: its Monday may only be the old default, so this device's choice stays and wins. */
+      if (d.settings.week === 1 && !(d.settings.dv >= 4)) { set.week = st.week; setAt = t + 1; }
+    } }
     if (Core.canon([m, set]) !== before) {
       db = m; days = Core.buildDays(db.sessions); store.set('data', db); st = Object.assign({}, st, set); store.set('settings', st); store.set('setAt', setAt);
       if (map[lastSub]) { lastSub = map[lastSub]; store.set('subject', lastSub); } if (map[tm.sub]) { tm.sub = map[tm.sub]; saveTm(); }
@@ -110,7 +114,7 @@ const Sync = (() => {
   function fill() {
     const B = (t, fn, c) => { const b = btn(t, fn, c); b.disabled = busy || !ready; if (b.disabled) b.style.opacity = .5; return b; };
     box.replaceChildren(...(Google.inApp ? [el('p', { className: 'sub' }, 'Google sign-in doesn’t work inside this app. Open the page in your browser to sync.')] : [
-      el('p', { className: 'sub' }, me.on ? `${me.email || 'Connected'}. ${me.last ? 'Last synced ' + ago(me.last) + '.' : 'Not synced yet.'} ${fresh() ? 'Syncs by itself while the app is open.' : 'Tap Sync now to start it again.'}` : 'Keep the same history, notes, to-dos, reminders and alarms on your phone and laptop. It goes to a hidden folder in your own Google Drive, and nobody else can see it.'),
+      el('p', { className: 'sub' }, me.on ? `${me.email || 'Connected'}. ${me.last ? 'Last synced ' + ago(me.last) + '.' : 'Not synced yet.'} ${fresh() ? 'Syncs by itself while the app is open.' : 'Tap Sync now to start it again.'}` : 'Keep the same history, notes, to-dos, reminders, alarms and friends’ nicknames on your phone and laptop. It goes to a hidden folder in your own Google Drive, and nobody else can see it.'),
       el('div', { className: 'btns' }, B(me.on ? 'Sync now' : 'Connect Google Drive', now, 'pri'), me.on && B('Disconnect', () => { setTok(null); forget(); msg = 'Disconnected. Your history stays on this device.'; paint(); })),
       me.on && B('Delete the Drive copy', wipe, 'bad'), msg && el('p', { className: 'sub', role: 'status' }, msg)].filter(Boolean)));
   }

@@ -22,10 +22,12 @@ a.equal((await call('POST','/stats',{day:d0,today:-1,streak:5,month:900},U.ana))
 await act('ana','add','BOB');let x=await me('ana'),y=await me('bob');a.deepEqual([x.sent,x.friends,y.asks,y.friends],[['bob'],[],['ana'],[]]);a(!JSON.stringify([x,y]).includes('900'));
 // can't accept your own request, or one that was never made
 a.equal((await act('ana','accept','bob')).s,404);a.equal((await act('cat','accept','ana')).s,404);a.deepEqual((await me('ana')).friends,[]);
-await act('bob','accept','ana');a.deepEqual((await me('bob')).friends,[{name:'ana',today:100,streak:5,month:900}]);a.equal((await me('ana')).friends[0].today,30);
+await act('bob','accept','ana');a.deepEqual((await me('bob')).friends,[{id:(await me('bob')).friends[0].id,name:'ana',today:100,streak:5,month:900}]);a.equal((await me('ana')).friends[0].today,30);
+// a friend's id is steady, different for every viewer, and not the stored hash
+{const i=(await me('bob')).friends[0].id;a.match(i,/^[\w-]{22}$/);a.equal((await me('bob')).friends[0].id,i);a.notEqual((await me('ana')).friends[0].id,i);const g=(await (await mf.getD1Database('DB')).prepare('SELECT gid FROM user').all()).results.map(x=>x.gid);a(!g.some(x=>x.includes(i)));}
 a.deepEqual((await me('cat')),{name:'cat',change:30,friends:[],asks:[],sent:[],blocked:[]});
 // tomorrow: yesterday's time is not today's, the streak still stands; then it lapses
-a.deepEqual((await me('bob',iso(Date.now()+DAY))).friends[0].today,0);a.equal((await me('bob',iso(Date.now()+DAY))).friends[0].streak,5);
+a.deepEqual((await me('bob',iso(Date.now()+DAY))).friends[0].today,0);a.equal((await me('bob',iso(Date.now()+DAY))).friends[0].streak,5);a.equal((await me('bob',iso(Date.now()+2*DAY-6e4))).friends[0]?.streak??5,5);
 // both ask each other -> friends
 await act('cat','add','dan');await act('dan','add','cat');a.equal((await me('cat')).friends[0].name,'dan');
 // block: no numbers, no trace, a new request looks normal and never arrives
