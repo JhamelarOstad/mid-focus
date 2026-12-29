@@ -85,7 +85,7 @@
 .holo #subject svg{display:none}.holo #subject .dot{margin-right:8px;vertical-align:1px}
 .holo .dot,.holo .av{border-radius:1px}
 .holo .clockbtn{margin:18px 0 16px;border-radius:0}
-.holo #clock{--max:150px}
+.holo #clock{--max:calc(150px + var(--grow,0px))}
 .holo.shadow #clock:not(.f-dots){text-shadow:0 4px 6px rgba(0,0,0,.8)}
 .holo .bar{height:4px;margin:0;border-radius:0;background:rgba(255,255,255,.18)}
 .holo .bar i{border-radius:0;box-shadow:0 0 6px #33B5E5}

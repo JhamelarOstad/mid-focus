@@ -22,9 +22,9 @@
 .flat .seg button[aria-pressed=true]{color:var(--ink);font-weight:600;background:var(--key);box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
 .flat .hero .subj{width:100%;justify-content:flex-start;margin:14px 0 0;padding:0 14px;min-height:46px;border-radius:12px;font-size:16px;font-weight:400;background:var(--cell)}
 .flat #subject svg{margin-left:auto;width:16px;color:var(--mute)}
-.flat .clockbtn{position:relative;display:grid;place-items:center;width:min(310px,100%);aspect-ratio:1;margin:18px auto 4px;padding:0 34px;border-radius:50%}
+.flat .clockbtn{position:relative;display:grid;place-items:center;width:min(calc(310px + var(--grow,0px)),100%);aspect-ratio:1;margin:18px auto 4px;padding:0 34px;border-radius:50%}
 .flat .clockbtn::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--p) calc(var(--ring,1)*1turn),var(--track) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7.5px),#000 calc(100% - 7px));mask:radial-gradient(closest-side,transparent calc(100% - 7.5px),#000 calc(100% - 7px))}
-.flat #clock{--max:112px;width:100%}
+.flat #clock{--max:calc(112px + var(--grow,0px)*.37);width:100%}
 .flat.shadow #clock{text-shadow:none!important}.flat.shadow #clock svg{filter:none!important}
 .flat .bar{display:none}
 .flat .under{justify-content:center;gap:6px;margin:0;color:var(--mute);font-size:15px}

@@ -50,6 +50,7 @@ abstract class WebAssets extends DefaultTask {
         if (new File(www, 'signin.js').exists()) edit('index.html', ['</body>': '<script src="signin.js"></script></body>'])
         /* The TV app adds its own script and styles at the end. */
         if (new File(www, 'tv.js').exists()) edit('index.html', ['</body>': '<script src="tv.js"></script></body>', '</head>': '<link rel="stylesheet" href="tv.css"></head>'])
+        edit('cards.js', ['  check(); return api;': '  Native.cards(api); check(); return api;'])
         edit('app.js', ['/* ---------- start ---------- */': 'Native.init();'])
         for (f in ['style.css', 'themes.css'] + new File(www, 'themes').listFiles().collect { 'themes/' + it.name }) edit(f, ['env(safe-area-inset-top)': 'var(--sat,0px)', 'env(safe-area-inset-bottom)': 'var(--sab,0px)'])
     }

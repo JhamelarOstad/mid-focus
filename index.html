@@ -17,6 +17,7 @@
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="cards.css">
 <script src="look.js"></script>
 </head>
 <body>
@@ -58,7 +59,7 @@
 </div>
 
 <nav class="g frost" id="nav" aria-label="Pages"><i class="pill"></i>
-  <button data-p="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/></svg>Timer</button>
+  <button data-p="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/></svg><span>Clock</span></button>
   <button data-p="stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Stats</button>
   <button data-p="style"><svg viewBox="0 0 24 24"><path d="M5 19 11 5h2l6 14M7.500 14h9"/></svg>Style</button>
   <button data-p="friends" hidden><svg viewBox="0 0 24 24"><circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.400c2.100.7 3.500 2.600 3.500 5.100"/></svg><span>Friends</span></button>
@@ -67,6 +68,6 @@
 <div id="black" hidden><div id="under"></div><canvas id="fx"></canvas><div id="pal"></div><div id="shift"><div id="bclock"></div></div></div>
 <dialog id="sheet"><div class="in"></div></dialog>
 <div id="toast" popover="manual" role="status" aria-live="polite"></div>
-<script src="core.js"></script><script src="effects.js"></script><script src="clock.js"></script><script src="share.js"></script><script src="config.js"></script><script src="pals.js"></script><script src="app.js"></script><script src="sync.js"></script><script src="friends.js"></script>
+<script src="core.js"></script><script src="effects.js"></script><script src="clock.js"></script><script src="share.js"></script><script src="config.js"></script><script src="pals.js"></script><script src="app.js"></script><script src="cards.js"></script><script src="sync.js"></script><script src="friends.js"></script>
 </body>
 </html>

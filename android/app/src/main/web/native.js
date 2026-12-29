@@ -68,6 +68,34 @@ const Native = (() => {
     if (p !== sent) { sent = p; N.plan(p); }
   }
 
+  /* ---------- alarms and reminders ----------
+     Java rings them, whether this page is there or not. cards.js calls cards() just before it starts. */
+  let C = null, webRinger = null, told = '';
+  function cards(api) {
+    C = api; webRinger = api.ringer; api.ringer = () => N.cardsDue(); settle(); addEventListener('midfocus-cards', tellCards);
+  }
+  function tellCards() {
+    const d = C.read(), of = { alarm: d.alarm, rem: d.rem }, list = C.upcoming().map(u => {
+      const x = u.id && of[u.kind].find(x => x.id === u.id), o = { kind: u.kind, id: u.id, at: u.at, text: u.text || '' };
+      if (x && u.kind === 'alarm') { o.t = x.t; o.days = x.days || 0; } if (x && x.rep) o.rep = x.rep; return o;
+    }), s = JSON.stringify({ list, ids: [...d.alarm, ...d.rem].map(x => x.id) });
+    if (s === told) return; told = s; N.cards(s);
+    if (list.length && load('cardsAsked') !== '1' && !document.hidden) { save('cardsAsked', '1'); if (!setupState().notify) N.ask('notify'); }
+  }
+  /* Catches up with what Java rang: single alarms go off, repeating reminders move on, and what was ticked off in a notification goes.
+     As in cards.js these are automatic changes, so u + 1: they never beat an edit made later. */
+  function settle() {
+    if (!C) return; const l = JSON.parse(N.cardsRung()), now = Date.now(); if (!l.length) return;
+    const rang = l.filter(x => !x.done).map(x => x.at), last = store.get('rung'); if (rang.length) store.set('rung', Math.max(Number.isFinite(last) && last <= now ? last : 0, ...rang));
+    C.edit(d => { for (const x of l) {
+      if (x.kind === 'alarm') { const a = d.alarm.find(a => a.id === x.id); if (a && a.on && !a.days && a.u <= x.at) { a.on = false; a.u++; } continue; }
+      const r = d.rem.find(r => r.id === x.id); if (!r) continue;
+      if (r.rep) { if (r.at <= x.at) { r.at = Core.remNext(r, now); r.u++; } } else if (x.done && r.at <= x.at) { d.rem = d.rem.filter(y => y !== r); bury(d, r.id); }
+    } });
+  }
+  /* A reminder while the app is open: the web app's own pop-up and sound. */
+  const remind = due => webRinger(due.map(x => { const r = C.read().rem.find(r => r.id === x.id); return Object.assign({}, x, { id: r && !r.rep ? x.id : '' }); }));
+
   /* ---------- updates ---------- */
   const DAY = 864e5;
   let bar = null, updating = false;
@@ -131,7 +159,7 @@ const Native = (() => {
   }
 
   function init() {
-    if (!N.tv()) NEWS.list.push(['MarvelTubes clock', 'Your focus and breaks on a MarvelTubes clock at home. It’s in Settings, under This app.']);
+    if (!N.tv()) { NEWS.list.splice(1, 0, ['Alarms that ring', 'Alarms and reminders ring on time, also when the app is closed or your phone is locked.']); NEWS.list.push(['MarvelTubes clock', 'Your focus and breaks on a MarvelTubes clock at home. It’s in Settings, under This app.']); }
     /* The page scrolls behind the status bar. This keeps the clock and icons there readable. */
     document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(var(--page) 62%,transparent)}.isblack::before{visibility:hidden}'
       /* these two have a Settings title bar of the other brightness than the page, so the phone's clock keeps the page's colour behind it */
@@ -155,7 +183,7 @@ const Native = (() => {
     setInterval(renew, 240000);
   }
   return {
-    init, answer, check, setup,
+    init, answer, cards, settle, remind, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); renew(); check(); },
     back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },

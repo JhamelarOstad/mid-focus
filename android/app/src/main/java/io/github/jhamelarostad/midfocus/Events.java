@@ -19,6 +19,11 @@ public class Events extends BroadcastReceiver {
             case "pause" -> Web.js("pause()");
             case "resume" -> Web.js("start()");
             case "hush" -> Ringer.stop();
+            case "cards" -> Cards.fire();
+            case "cardDone" -> Cards.pressed(i.getStringExtra("card"), true);
+            case "cardLater" -> Cards.pressed(i.getStringExtra("card"), false);
+            case "alarmStop" -> AlarmService.stop();
+            case "alarmSnooze" -> AlarmService.snooze();
             case "installed" -> {
                 int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
                 if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {

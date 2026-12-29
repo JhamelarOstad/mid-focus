@@ -96,7 +96,7 @@
 .brick .hero .subj{width:100%;justify-content:flex-start;margin:12px 0 0;padding:11px 12px;border:var(--q) solid var(--ink)}
 .brick .dot{width:calc(var(--px)*8);height:calc(var(--px)*8);background:var(--ink)!important}
 .brick .clockbtn{margin:22px 0 20px}
-.brick #clock{--tc:var(--ink);--max:130px}
+.brick #clock{--tc:var(--ink);--max:calc(130px + var(--grow,0px))}
 .brick.shadow #clock{text-shadow:none!important}.brick.shadow #clock svg{filter:none!important}
 .brick .clk .dg rect{opacity:.07}.brick .clk .dg rect.on{opacity:1}.brick :is(#bclock,.pv .clk) .dg rect:not(.on){opacity:0}
 .brick .bar{position:relative;height:calc(var(--px)*16);margin:0;background:none;border:var(--q) solid var(--ink);overflow:hidden}

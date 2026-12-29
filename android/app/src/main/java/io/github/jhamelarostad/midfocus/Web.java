@@ -66,6 +66,11 @@ final class Web {
         });
     }
 
+    static boolean loaded() { return view != null && loaded; }
+
+    /** Runs script only if the page is there anyway. */
+    static void tell(String code) { MAIN.post(() -> { if (loaded()) view.evaluateJavascript(code, null); }); }
+
     static void ready() {
         MAIN.post(() -> {
             loaded = true;

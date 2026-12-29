@@ -55,6 +55,7 @@
   /* ---- timer ----
      Everything is worked out from saved start times, never by counting ticks,
      so it stays right when the page sleeps, reloads or is closed. */
+  const hm = ms => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const phaseLen = (st, phase) => st[phase] * MIN;
   const Timer = {
@@ -129,16 +130,59 @@
     const ses = add.sessions.map(x => { const sub = map[x.sub] || x.sub; return Object.assign({}, x, { sub: known.has(sub) ? sub : '' }); });
     return { sessions: join(have.sessions, ses).sort((a, b) => a.s - b.s), subjects, exams: join(have.exams, add.exams), notes: Object.assign({}, add.notes, have.notes) };
   }
+  /* ---- the cards on the Clock tab: to-dos, reminders, note pages, alarms, and where the cards stand on a computer ----
+     at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was moved. */
+  const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
+  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], LISTS = ['todo', 'rem', 'pad', 'alarm'];
+  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], gone: {}, deck: { u: 0, l: {} } });
+  function cleanCards(o, now) {
+    const out = noCards(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;
+    const each = (k, fn) => { const ids = new Set(); for (const x of Array.isArray(o[k]) ? o[k] : []) { if (!x || !isId(x.id) || ids.has(x.id)) continue; const v = fn(x); if (v) { ids.add(x.id); out[k].push(Object.assign({ id: x.id }, v, { c: at(x.c) ? x.c : 1, u: at(x.u) ? x.u : 1 })); } } };
+    each('todo', x => str(x.text, 200) && Object.assign({ text: str(x.text, 200) }, x.done ? { done: 1 } : {}));
+    each('rem', x => str(x.text, 200) && Number.isFinite(x.at) && x.at > 9e11 && x.at < 1e13 && Object.assign({ text: str(x.text, 200), at: x.at }, ['day', 'week'].includes(x.rep) ? { rep: x.rep } : {}));
+    each('pad', x => typeof x.text === 'string' && { text: longStr(x.text, 20000) });
+    each('alarm', x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x.t) && { t: x.t, days: Number.isInteger(x.days) ? x.days & 127 : 0, on: !!x.on, name: str(x.name, 60) });
+    if (o.gone && typeof o.gone === 'object') for (const k of Object.keys(o.gone)) if (isId(k) && at(o.gone[k])) out.gone[k] = o.gone[k];
+    const d = o.deck; if (d && at(d.u) && d.l && typeof d.l === 'object') { out.deck.u = d.u; for (const k of CARDS) { const r = d.l[k]; if (Array.isArray(r) && r.length === 4 && r.every(Number.isInteger) && r[0] >= 0 && r[1] >= 0 && r[1] < 2000 && r[2] > 0 && r[0] + r[2] <= 24 && r[3] > 0 && r[3] < 200) out.deck.l[k] = r.slice(); } }
+    return out;
+  }
+  function mergeCards(a, b, now) {
+    const out = noCards(), old = now - 400 * 864e5;
+    for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) out.gone[k] = Math.max(out.gone[k] || 0, o.gone[k]);
+    for (const k of LISTS) out[k] = newest(a[k], b[k], out.gone).sort((x, y) => x.c - y.c || (x.id < y.id ? -1 : 1));
+    out.deck = a.deck.u > b.deck.u || a.deck.u === b.deck.u && canon(a.deck) >= canon(b.deck) ? a.deck : b.deck; return out;
+  }
+  /* The first time an alarm or a reminder rings after a moment. Infinity: never. */
+  function alarmAfter(a, ms) {
+    if (!a.on) return Infinity; const [h, m] = a.t.split(':').map(Number), d = new Date(ms);
+    for (let i = 0; i < 9; i++) { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, h, m); if (t > ms && (!a.days || a.days >> t.getDay() & 1)) return t.getTime(); }
+    return Infinity;
+  }
+  /* A repeating reminder moves on to its next day at the same time of day. */
+  function remNext(r, now) { const d = new Date(r.at), step = r.rep === 'week' ? 7 : 1; do d.setDate(d.getDate() + step); while (d <= now); return d.getTime(); }
+
+  /* ---- where the cards stand ----
+     Puts every card in its place; one that would lie on another moves down. first: the card being moved, which keeps its place. */
+  function settle(l, first) {
+    const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3], out = {}, put = [];
+    for (const k of Object.keys(l).sort((a, b) => (b === first) - (a === first) || l[a][1] - l[b][1] || l[a][0] - l[b][0])) {
+      const r = l[k].slice(); for (let q; q = put.find(p => hit(r, p));) r[1] = q[1] + q[3]; put.push(r); out[k] = r;
+    }
+    return out;
+  }
+
+  /* From two lists, the newer version of every item, without the deleted ones. */
+  function newest(x, y, gone) {
+    const m = new Map();
+    for (const i of x.concat(y)) { const h = m.get(i.id), d = h ? (i.u || 0) - (h.u || 0) : 1; if (d > 0 || (d === 0 && JSON.stringify(i) > JSON.stringify(h))) m.set(i.id, i); }
+    return [...m.values()].filter(i => !(gone[i.id] >= (i.u || 0)));
+  }
   /* Two copies of the same history, from two devices: for every item the newer version wins,
      and a deletion beats anything older than it. Both devices end up with the same result. */
   function syncMerge(a, b, now) {
     const gone = {}, nu = {}, notes = {}, map = {}, old = now - 400 * 864e5;
     for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) gone[k] = Math.max(gone[k] || 0, o.gone[k]);
-    const join = (x, y) => {
-      const m = new Map();
-      for (const i of x.concat(y)) { const h = m.get(i.id), d = h ? (i.u || 0) - (h.u || 0) : 1; if (d > 0 || (d === 0 && JSON.stringify(i) > JSON.stringify(h))) m.set(i.id, i); }
-      return [...m.values()].filter(i => !(gone[i.id] >= (i.u || 0)));
-    };
+    const join = (x, y) => newest(x, y, gone);
     /* the same subject made on both devices becomes one */
     const byName = {}, subjects = [];
     for (const s of join(a.subjects, b.subjects).sort((x, y) => x.id < y.id ? -1 : 1)) {
@@ -167,6 +211,6 @@
     }
     return out;
   }
-  root.Core = { MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
+  root.Core = { hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof self !== 'undefined' ? self : globalThis);

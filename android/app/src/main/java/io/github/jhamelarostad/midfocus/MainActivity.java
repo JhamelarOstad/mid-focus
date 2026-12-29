@@ -166,6 +166,7 @@ public class MainActivity extends Activity {
         current = this;
         visible = true;
         TimerService.clearAlert();
+        AlarmService.show(); /* an alarm is ringing: that comes first */
         Web.js("Native.shown()");
         TimerService.refresh();
     }

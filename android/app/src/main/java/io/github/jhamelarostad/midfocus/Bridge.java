@@ -36,6 +36,12 @@ final class Bridge {
         ui(() -> { if (MainActivity.visible && MainActivity.current != null) MainActivity.current.box.performHapticFeedback(k); });
     }
 
+    /** What rings next, after every change on the cards. */
+    @JavascriptInterface public void cards(String json) { ui(() -> Cards.set(json)); }
+    /** The page thinks something is due. */
+    @JavascriptInterface public void cardsDue() { ui(Cards::fire); }
+    @JavascriptInterface public String cardsRung() { return Cards.rung(); }
+
     @JavascriptInterface public void hush() { ui(Ringer::stop); }
 
     @JavascriptInterface public void awake(boolean on) { ui(() -> MainActivity.awake = on); look(); }

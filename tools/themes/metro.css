@@ -20,7 +20,7 @@
 
 /* the small app name, then the huge page names */
 .metro #app{padding:calc(116px + var(--top)) 18px calc(34px + env(safe-area-inset-bottom))}
-.metro header{position:fixed;z-index:6;top:0;left:0;right:0;height:calc(46px + var(--top));padding:calc(8px + var(--top)) max(18px,calc(50vw - 432px)) 0;gap:9px;align-items:center;background:var(--page)}
+.metro header{position:fixed;z-index:6;top:0;left:0;right:0;height:calc(46px + var(--top));padding:calc(8px + var(--top)) max(18px,var(--side0,calc(50vw - 432px))) 0;gap:9px;align-items:center;background:var(--page)}
 .metro .logo{width:26px;height:26px;margin:0}
 .metro header>div{display:flex;align-items:baseline;gap:10px;min-width:0}
 .metro h1{font-size:14px;font-weight:600;line-height:1.2;text-transform:uppercase;white-space:nowrap}.metro h1 br{display:none}
@@ -29,7 +29,7 @@
 .metro :is(#settings,.x)::before{content:"";position:absolute;inset:-9px}
 .metro #settings svg{width:17px;stroke-width:2.4}
 .metro .frost::before,.metro .frost::after,.metro #nav .pill{display:none}
-.metro #nav,.metro #nav.four{top:calc(46px + var(--top));bottom:auto;left:0;right:0;width:100%;height:60px;transform:none;padding:0 max(18px,calc(50vw - 432px));border-radius:0;background:var(--page);gap:min(18px,3.6vw);align-items:center;justify-content:flex-start}
+.metro #nav,.metro #nav.four{top:calc(46px + var(--top));bottom:auto;left:0;right:0;width:100%;height:60px;transform:none;padding:0 max(18px,var(--side0,calc(50vw - 432px)));border-radius:0;background:var(--page);gap:min(18px,3.6vw);align-items:center;justify-content:flex-start}
 .metro #nav button{flex:none;width:auto;font-size:min(40px,9.4vw);font-weight:300;line-height:1.2;text-transform:lowercase;color:var(--faint);letter-spacing:-.02em}
 .metro #nav [aria-current]{color:var(--ink)}
 .metro #nav svg{display:none}
@@ -142,4 +142,4 @@
 .metro #toast button{color:#fff;text-decoration:underline;font-weight:600}
 .metro .card>h2{font-size:28px;font-weight:300}
 @media(min-width:441px) and (max-width:859px){.metro header,.metro #nav,.metro #nav.four{padding-left:calc(50vw - 202px);padding-right:calc(50vw - 202px)}}
-@media(min-width:860px){.metro #app{max-width:900px}.metro #p-timer{gap:40px}.metro .side{margin:0}.metro dialog:not([aria-label=Settings]),.metro dialog[open]:not([aria-label=Settings]){margin:auto 0}}
+@media(min-width:860px){.metro{--side0:calc(50vw - 432px)}.metro.deck{--side0:calc(50vw - var(--wide)/2 + 18px)}.metro #app{max-width:900px}.metro #p-timer{gap:40px}.metro .side{margin:0}.metro dialog:not([aria-label=Settings]),.metro dialog[open]:not([aria-label=Settings]){margin:auto 0}}

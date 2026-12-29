@@ -100,7 +100,7 @@
 .classic .hero .subj .dot{width:12px;height:12px}
 .classic #subject svg{position:absolute;right:3px;top:3px;width:36px;height:calc(100% - 6px);padding:8px;background:var(--face);box-shadow:var(--up);stroke-width:4}
 .classic .clockbtn{margin:12px 0;padding:20px 14px;background:#000;box-shadow:var(--in)}
-.classic #clock{--max:112px}.classic #clock.f-counter{--max:124px;background:none;box-shadow:none}
+.classic #clock{--max:112px}.classic #clock.f-counter{--max:calc(124px + var(--grow,0px));background:none;box-shadow:none}
 .classic.shadow #clock{text-shadow:none!important}.classic.shadow #clock svg{filter:none!important}
 .classic .bar{position:relative;height:26px;margin:0;background:#fff;box-shadow:none;overflow:hidden}
 .classic .bar i{background:#000080}
