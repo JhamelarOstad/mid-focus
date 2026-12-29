@@ -1,0 +1,99 @@
+/* ============ Luna: Windows XP, blue ============ */
+@font-face{font-family:MFScreen;src:local("Tahoma"),url(mft-regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:MFScreen;src:local("Tahoma Bold"),local("Tahoma-Bold"),url(mft-bold.woff2) format("woff2");font-weight:700}
+.luna{--ink:#000;--mute:#44506B;--page:#4A90E0;--p:#2F62C4;--p2:#0B3FB5;--f:4px;--r:3px;--task:48px;--soft:#C9D3EE;--edge:#1C5180;--tick:#21A121;--boxon:linear-gradient(135deg,#DCDCD7,#fff);--radio:linear-gradient(135deg,#DCDCD7,#fff);--rdot:#21A121;
+ --btn:linear-gradient(#fff,#F4F3EE 40%,#ECEBE5 86%,#D8D0C4);--bar:linear-gradient(#0997FF,#0053EE 8%,#0050EE 40%,#0066FF 88%,#0066FF 93%,#005BFF 95%,#003DD7 96%,#003DD7);
+ --drop:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1.500 1.500 6 6l4.500-4.500' fill='none' stroke='%234D6185' stroke-width='2.6'/%3E%3C/svg%3E")}
+.luna body{font-family:MFScreen,Tahoma,Verdana,system-ui,"Noto Sans Bengali",sans-serif;font-size:14px;-webkit-font-smoothing:auto}
+.luna :is(b,h3,.row b){font-weight:700}.luna .clk b{font-weight:inherit}
+/* the desktop, drawn here: sky, a few clouds and two hills */
+.luna .blobs{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 400' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23a5d46a'/%3E%3Cstop offset='1' stop-color='%236fae3c'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='.3' y2='1'%3E%3Cstop stop-color='%2386c440'/%3E%3Cstop offset='.5' stop-color='%235aa02b'/%3E%3Cstop offset='1' stop-color='%233c7d1e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M0 150C140 60 300 40 470 110S760 190 900 90V400H0z'/%3E%3Cpath fill='url(%23b)' d='M0 260C180 150 330 190 520 230S800 210 900 180V400H0z'/%3E%3C/svg%3E") 0 100%/100% 36vh no-repeat,
+ radial-gradient(130px 34px at 22% 16%,rgba(255,255,255,.9),transparent),radial-gradient(170px 40px at 34% 19%,rgba(255,255,255,.75),transparent),radial-gradient(190px 36px at 84% 30%,rgba(255,255,255,.7),transparent),linear-gradient(#2E78DE,#A9D0F7 70%)}
+
+.luna #app{border-radius:8px 8px 0 0;background:linear-gradient(90deg,#0831D9,#166AEE 2px,#0855DD 4px,#0855DD calc(100% - 4px),#0441D8 calc(100% - 2px),#00138C);box-shadow:0 3px 12px rgba(0,10,60,.5)}
+.luna header{min-height:38px;border-radius:8px 8px 0 0;background:var(--bar);box-shadow:inset 1px 0 0 #0831D9,inset -1px 0 0 #00138C}
+.luna h1,.luna .in h2{font-family:"Trebuchet MS",MFScreen,sans-serif;font-weight:700;color:#fff;text-shadow:1px 1px 1px #0F1089}
+.luna #exam{color:#E3EEFF}
+.luna .logo{background:#fff;border-radius:4px;padding:1px}
+.luna #settings{width:28px;height:28px;border-radius:4px;color:#fff;border:1px solid #fff;background:radial-gradient(circle at 90% 90%,#0054E9 0,#2263D5 55%,#4479E4 70%,#A3BBEC 100%)}
+.luna #settings:active{background:#1343A8}
+.luna #settings svg{stroke-width:2.6}
+
+/* inside: Explorer's blue task panes */
+.luna .page{padding:12px;background:linear-gradient(#7BA2E7,#6375D6)}
+.luna #p-timer{background:#ECE9D8}
+.luna #nav,.luna #nav.four{padding-top:4px;padding-bottom:calc(4px + var(--bot));background:linear-gradient(#1F2F86 0,#3165C4 3%,#3682E5 6%,#4490E6 10%,#3883E5 12%,#2B71E0 15%,#2663DA 18%,#235BD6 20%,#2258D5 23%,#2157D6 38%,#245DDB 54%,#2562DF 86%,#245FDC 89%,#2158D4 92%,#1D4EC0 95%,#1941A5 98%)}
+.luna #nav button{border-radius:3px;background:linear-gradient(#6BA3FF,#3C81F3 15%,#3C81F3 85%,#2E6BD6);box-shadow:inset 1px 1px 1px rgba(255,255,255,.35),inset -1px -1px 1px rgba(0,0,40,.3);text-shadow:1px 1px 1px rgba(0,20,80,.6)}
+.luna #nav :is([aria-current],button:active){background:#1E52B7;box-shadow:inset 1px 1px 3px 1px rgba(0,0,30,.55)}
+
+/* tab control */
+.luna .seg{padding:0 2px;position:relative;z-index:1}
+.luna .seg button{color:#000;margin:3px 0 0;padding:7px 14px;border:1px solid #919B9C;border-bottom:0;background:linear-gradient(#fff,#ECEBE6 80%,#D9D5C9);font-size:14px}
+.luna .seg button[aria-pressed=true]{color:#000;background:#FCFCFE;margin:0 -2px -1px;padding:9px 16px 9px;box-shadow:inset 0 3px 0 #FFC73C;border-top-color:#E68B2C;z-index:1}
+.luna .hero::before{content:"";position:absolute;inset:38px 0 0;border:1px solid #919B9C;background:linear-gradient(#FCFCFE,#F4F3EE);z-index:0}
+.luna .hero{position:relative;padding:0 14px 14px}
+.luna .hero>*{position:relative;z-index:1}
+.luna .seg{margin:0 -14px}
+.luna .hero .subj{margin-top:16px}
+.luna .clockbtn{margin:20px 0 18px}
+
+/* green blocks */
+.luna .bar{height:20px;padding:3px;border:1px solid #686868;border-radius:4px;background:#fff;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.luna .bar i{background:linear-gradient(#C0F2B8,#5ED84F 35%,#2FC52A 55%,#46D23B 75%,#ACEFA2)}
+.luna .bar::after{content:"";position:absolute;inset:3px;background:repeating-linear-gradient(90deg,transparent 0 9px,#fff 9px 11px)}
+
+/* the Start button, for real */
+.luna .ctl{justify-content:flex-start;gap:6px;height:50px;padding:0 6px 0 0;margin:20px -14px -14px;background:linear-gradient(#1F2F86 0,#3165C4 3%,#3682E5 6%,#4490E6 10%,#3883E5 12%,#2B71E0 15%,#2663DA 18%,#235BD6 20%,#2258D5 23%,#2157D6 38%,#245DDB 54%,#2562DF 86%,#245FDC 89%,#2158D4 92%,#1D4EC0 95%,#1941A5 98%)}
+.luna #play{order:-1;width:auto;min-width:150px;height:50px;padding:0 24px 0 14px;display:flex;align-items:center;justify-content:flex-start;gap:8px;border-radius:0 14px 14px 0;font:italic 700 24px/1 "Trebuchet MS",MFScreen,sans-serif;text-shadow:1px 2px 2px rgba(0,0,0,.55);background:linear-gradient(#2F7D2F,#6CC165 6%,#4CA94A 14%,#3C9A3B 30%,#379437 62%,#3FA23D 82%,#2F822E 93%,#1F5E20);box-shadow:inset -4px 0 6px -2px rgba(0,40,0,.55),inset 0 2px 2px rgba(255,255,255,.35),2px 0 4px rgba(0,0,40,.5)}
+.luna #play svg{width:24px;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.5))}
+.luna #play::after{content:"start"}.luna #play[data-r=true]::after{content:"pause"}
+.luna #play:active{background:linear-gradient(#1F5E20,#2F822E 20%,#2C7A2C 70%,#358F34)}
+.luna :is(#reset,#skip){flex:1;width:auto;min-width:0;height:38px;border-radius:3px;color:#fff;display:flex;justify-content:center;align-items:center;gap:6px;font-size:13px;background:linear-gradient(#6BA3FF,#3C81F3 15%,#3C81F3 85%,#2E6BD6);box-shadow:inset 1px 1px 1px rgba(255,255,255,.35),inset -1px -1px 1px rgba(0,0,40,.3);text-shadow:1px 1px 1px rgba(0,20,80,.6)}
+.luna :is(#reset,#skip)::after{content:attr(aria-label)}.luna :is(#reset,#skip) svg{width:17px;flex:none}
+.luna :is(#reset,#skip):active{background:#1E52B7}
+
+.luna :is(.card,.week,.stat){padding:0 12px 12px;background:#D6DFF7;border:1px solid #fff;border-radius:6px 6px 0 0}
+.luna :is(.card,.week)>h3:first-child,.luna .row:has(>h3),.luna .stat small{margin:-1px -13px 12px;padding:7px 12px;border-radius:6px 6px 0 0;font-size:13px;font-weight:700;color:#215DC6;background:linear-gradient(90deg,#fff,#C6D3F7)}
+.luna .row>h3{color:inherit;font-size:inherit}
+.luna .card:not(:has(>h3:first-child,>.row:first-child>h3)){padding-top:12px}
+.luna h3{color:#215DC6;font-size:13px}
+.luna .side :is(.stat,.week){border-color:#A9B8DC}
+.luna .stat{display:block;position:relative;min-height:86px}
+.luna .stat strong{font-size:22px;font-weight:700;color:#0C2F80}.luna .stat .ring{position:absolute;right:9px;bottom:7px}
+.luna .big3 strong{font-weight:700;color:#0C2F80;font-size:18px}
+.luna :is(.stat,.week,.card:is(button),.list>button,.set:is(button),.pick>button):active{background:#EEF3FF}
+.luna .bars .col i{background:#8AA6E8;box-shadow:inset 1px 1px 0 rgba(255,255,255,.7),inset -1px -1px 0 rgba(0,20,100,.35)}
+.luna .bars .now .col i,.luna .bars [aria-pressed=true] .col i{background:linear-gradient(90deg,#8FE886,#35C02F 50%,#7FE276);box-shadow:inset 0 0 0 1px #2B8F27}
+.luna .bars .now,.luna .bars [aria-pressed=true]{font-weight:700}
+.luna .subs .line{height:12px;background:#fff;box-shadow:0 0 0 1px #7F9DB9}
+
+.luna :is(.btn,.chip,.arrow,.step button,.fonts button){border:1px solid #003C74;background:var(--btn)}
+.luna .btn.pri{color:#000;background:var(--btn);box-shadow:inset 0 0 0 2px #BCD4F6,inset 0 -2px 0 2px #89ADE4}
+.luna .btn.bad{color:#B01000}
+.luna :is(.btn,.chip,.arrow,.step button,.fonts button):active{background:linear-gradient(#CDCAC3,#E3E3DB 8%,#E5E5DE 94%,#F2F2F1)!important}
+.luna :is(.chip,.fonts button)[aria-pressed=true]{color:#000;background:linear-gradient(#FFF7E0,#FFE9B0);box-shadow:inset 0 0 0 2px #F8B330}
+.luna .fonts button{padding:12px 8px 8px}
+.luna .sw{border-color:#003C74}.luna .sw[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #F29A1F}
+.luna .pm button{color:#c9c9d0}.luna .pm [aria-pressed=true]{background:#ECE9D8;color:#000}
+.luna .step input,.luna .field{border:1px solid #7F9DB9;border-radius:0}.luna :is(.step input,.field):focus{outline:0;border-color:#2F62C4}
+.luna input[type=range]{appearance:none;-webkit-appearance:none;height:34px;background:linear-gradient(#9D9C99,#F0EFEA) 0 50%/100% 5px no-repeat}
+.luna input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:25px;border:1px solid #778892;border-radius:2px 2px 7px 7px;background:linear-gradient(#3FC13B 0 4px,#F5F4EF 4px 19px,#3FC13B 19px)}
+.luna input[type=range]::-moz-range-thumb{width:12px;height:23px;border:1px solid #778892;border-radius:2px 2px 7px 7px;background:linear-gradient(#3FC13B 0 4px,#F5F4EF 4px 19px,#3FC13B 19px)}
+.luna input[type=range]::-moz-range-track{background:none}
+
+.luna :is(.spin,.hero .subj){border:1px solid #7F9DB9;background:#fff}
+.luna :is(.spin,.subj)::after{right:2px;top:2px;bottom:2px;width:28px;border:1px solid #9EB6E8;border-radius:2px;background-image:var(--drop),linear-gradient(135deg,#E1EAFE,#C3D3FD 50%,#AEC8F7);background-size:auto,100% 100%}
+.luna .menu{border-color:#000;box-shadow:2px 2px 3px rgba(0,0,0,.35)}
+.luna .menu :is([aria-pressed=true],button:active){background:#316AC5;color:#fff}
+@media(hover:hover){.luna .menu button:hover{background:#316AC5;color:#fff}}
+
+.luna dialog{border:4px solid #0855DD;border-top-width:0;border-radius:8px 8px 0 0;background:#0855DD;box-shadow:0 6px 26px rgba(0,10,60,.6)}
+.luna .in{background:#ECE9D8}
+.luna .in>.row:first-child{margin:0 -14px;background:var(--bar)}
+.luna .x{width:28px;height:28px;border-radius:4px;border:1px solid #fff;background:radial-gradient(circle at 90% 90%,#CC4600 0,#DC6527 55%,#CD7546 70%,#FFCCB2 100%)}
+.luna .x:active{background:#8F2F00}
+.luna .box{border:1px solid #D0D0BF;border-radius:4px;background:#F7F6F0;padding:2px 12px}
+.luna{--soft:#C9D3EE}.luna dialog{--soft:#DEDBC9}
+.luna .in>h3{color:#0046D5;font-weight:400;font-size:14px;margin-bottom:-6px}
+.luna #toast{background:#FFFFE1;border:1px solid #000;border-radius:7px;color:#000}.luna #toast button{color:#0B3FB5;font-weight:400;text-decoration:underline}
+@media(max-width:359px){.luna #play{min-width:0;padding:0 16px 0 10px;font-size:20px}.luna :is(#reset,#skip){font-size:12px;gap:4px}.luna :is(#reset,#skip) svg{width:14px}}

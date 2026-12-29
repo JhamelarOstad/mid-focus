@@ -21,6 +21,8 @@ Plain HTML, CSS and JavaScript, no framework. Run `bash tools/build.sh` before c
 
 Companions live in `companions/`. Only Zimi comes with the app; the animals are downloaded one by one from the Style page. `tools/pals.ui.js` tests them.
 
+Themes: `themes.css` holds dark glass and Holo. Aero, Metro and Luna are downloads; edit them in `tools/themes/`, and `tools/build.sh` packs them into `themes/`. `tools/themes.test.js` tests them. They are drawn from scratch, with no Microsoft logos, icons, pictures or sounds, and Microsoft has no part in them.
+
 Fonts and the Hassium ring have their own licenses, in `licenses/`.
 
 `server/` is the small Cloudflare Worker behind Friends and notifications (D1 and one Durable Object class). Deploy it with `npx wrangler deploy` from that folder.

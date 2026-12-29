@@ -1,0 +1,95 @@
+/* ============ what Aero and Luna share: one window on a desktop, a taskbar, group boxes, drop-downs and message boxes ============ */
+:win{--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom);--f:7px;--task:52px;color-scheme:light}
+:win body{font-weight:400;font-size:15px}
+:win :is(b,strong,h1,h2,h3,.btn,.chip,.link,.pick,.seg button,.fonts button,.step input,.name){letter-spacing:0;font-weight:400}
+:win .clk b{font-weight:inherit;letter-spacing:inherit}
+/* windows of that time didn't bounce */
+:win :is(button,.btn,.pill,#app,.set input,.set input::after,#toast){transition:none!important}
+:win :is(button,.btn):active{transform:none!important}
+:win :is(.g.enter,.enter .bars .col i,.pop svg){animation:none}
+:win body:has(dialog[open]) #app{transform:none}
+:win .g{border-radius:0;background:none;box-shadow:none}
+:win :focus-visible{outline:1px dotted #000;outline-offset:-4px}
+
+/* the window: #app is the frame, the header its title bar, the page its inside */
+:win #app{width:min(460px,calc(100vw - 16px));margin:calc(8px + var(--top)) auto calc(var(--task) + var(--bot) + 20px);padding:0 var(--f) var(--f);max-width:none}
+:win header{align-items:center;gap:8px;padding:0;min-height:42px;margin:0 calc(-1*var(--f));padding:0 calc(var(--f) + 1px)}
+:win .logo{width:26px;height:26px;margin:0}
+:win h1{font-size:15px;line-height:1.25;white-space:nowrap}:win h1 br{display:none}
+:win header>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:4px 0}
+:win #exam{margin:0;font-size:12px;line-height:1.3;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+:win #settings{position:relative}
+:win #settings::before{content:"";position:absolute;inset:-9px -8px}
+:win #settings svg{width:17px}
+
+/* the taskbar */
+:win #nav,:win #nav.four{left:0;right:0;bottom:0;width:100%;height:calc(var(--task) + var(--bot));transform:none;border-radius:0;gap:4px;padding:5px max(6px,calc(50vw - 330px)) calc(5px + var(--bot))}
+:win .frost::before,:win .frost::after,:win #nav .pill{display:none}
+:win #nav button{flex-direction:row;gap:6px;border-radius:3px;font-size:13px;font-weight:400;color:#fff;min-width:0}
+:win #nav svg{width:19px;flex:none}
+
+/* timer page */
+:win .hero{padding:0;text-align:center}
+:win .seg{display:flex;padding:0;border-radius:0;background:none;gap:0}
+:win .seg .pill{display:none}
+:win .seg button{border-radius:3px 3px 0 0;padding:8px 16px}
+:win .bar{border-radius:0;margin:0}
+:win .bar i{border-radius:0;position:relative;overflow:hidden}
+:win .under{margin:8px 2px 0;color:#333}
+:win .clockbtn{border-radius:0}
+:win #clock{--max:120px}
+:win .ring svg{stroke-linecap:butt}
+:win .bars .col i,:win .bars.tall .col i{border-radius:0}
+:win .side{gap:12px;margin-top:12px}:win .two{gap:12px}
+:win :is(#p-stats,#p-style,#p-friends){gap:12px}
+
+/* controls */
+:win :is(.btn,.chip,.arrow,.step button,.fonts button,.pm button){border-radius:var(--r,3px);color:#000}
+:win .btn{min-height:44px;padding:0 16px;font-size:15px}:win .btn.small{min-height:38px;padding:0 12px;font-size:14px}
+:win .arrow{width:44px;height:38px}:win .arrow:disabled{opacity:.45}
+:win .chips{gap:6px}:win .chip{padding:9px 13px;font-size:14px}
+:win .fonts{gap:6px}
+:win .step button{width:38px;height:36px;font-size:18px}
+:win .step input{height:36px;width:50px;margin:0 2px;background:#fff}
+:win .subs .line{border-radius:0}:win .subs .line i{border-radius:0}
+:win .sw{border-radius:0}
+:win .pv,:win .palv{border-radius:0;box-shadow:none}
+:win .dot{border-radius:1px}:win .av{border-radius:3px;font-weight:400}
+:win .list>*,:win .credit{border-top-color:var(--soft)}
+:win :is(.set+.set,.pick+.pick){border-top-color:var(--soft)}
+:win .set{min-height:50px}
+:win .set input[type=checkbox]{width:24px;height:24px;margin:0 4px;border-radius:var(--cr,0);background:#fff;display:grid;place-items:center;position:relative;border:1px solid var(--edge)}
+:win .set input[type=checkbox]::before{content:"";position:absolute;inset:-12px}
+:win .set input[type=checkbox]::after{content:"";position:static;width:7px!important;height:13px;margin-top:-4px;border:solid var(--tick);border-width:0 3px 3px 0;border-radius:0;background:none!important;box-shadow:none;transform:rotate(42deg)!important;opacity:0}
+:win .set input[type=checkbox]:checked{background:var(--boxon,#fff)}
+:win .set input[type=checkbox]:checked::after{opacity:1}
+:win #rings .name{color:#000!important}
+:win #rings .name::before{content:"";flex:none;width:18px;height:18px;margin-right:4px;border-radius:50%;border:1px solid var(--edge);background:var(--radio)}
+:win #rings .name[aria-pressed=true]::before{background:radial-gradient(circle,var(--rdot) 0 4px,transparent 5px),var(--radio)}
+:win .field{border-radius:var(--r,0);padding:10px;background:#fff;min-height:44px}
+:win .field::placeholder{color:#6B6B6B}
+:win .link,:win .pick .play{font-weight:400}
+
+/* the combo box and its list */
+:win .spin,:win .hero .subj{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:9px 38px 9px 10px;font-size:15px;font-weight:400;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:win .spin{min-width:132px;max-width:62%}
+:win #spin{display:none}
+:win .hero .subj{margin:0 auto;width:100%;justify-content:flex-start}
+:win #subject svg{display:none}
+:win :is(.spin,.subj)::after{content:"";position:absolute;background:var(--drop) 50% 50% no-repeat}
+:win .menu{display:block;position:fixed;inset:auto;width:max-content;margin:0;padding:0;background:#fff;color:#000;border:1px solid var(--edge);box-shadow:2px 3px 5px rgba(0,0,0,.35);overflow-y:auto;z-index:30}
+:win .menu button{display:block;width:100%;min-height:44px;padding:0 12px;text-align:left;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* message boxes: a window in the middle; its title bar stays while the inside scrolls */
+:win dialog,:win dialog[open]{width:min(460px,calc(100vw - 20px));max-height:calc(100vh - 24px - var(--top) - var(--bot));max-height:calc(100dvh - 24px - var(--top) - var(--bot));margin:auto;transform:none;transition:none}
+:win dialog::backdrop{background:rgba(0,0,0,.28);transition:none}
+:win .in{padding:0 14px 14px;gap:12px}
+:win .in>.row:first-child{position:sticky;top:0;z-index:3;margin:0 -14px;padding:0 6px 0 10px;min-height:38px}
+:win .in h2{font-size:15px;line-height:1.3;padding:7px 0}
+:win .x{position:relative;border-radius:3px;width:44px;height:24px;color:#fff}
+:win .x::before{content:"";position:absolute;inset:-9px -6px}
+:win .x svg{width:14px;stroke-width:4}
+:win .share{border-radius:0}
+:win #toast{bottom:calc(var(--task) + 12px + var(--bot));font-size:14px;padding:6px 14px;box-shadow:2px 3px 6px rgba(0,0,0,.35)}
+@media(min-width:860px){:win #app{width:900px}:win #p-timer{gap:16px}:win .side{margin:0}}
+@media(min-width:860px) and (min-height:640px){:win #app{margin-top:calc(26px + var(--top))}}

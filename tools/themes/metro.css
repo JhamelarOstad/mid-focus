@@ -1,0 +1,144 @@
+/* ============ Metro: Windows Phone 7 and 8 ============ */
+@font-face{font-family:MFHumanist;src:local("Segoe UI Light"),url(mfs-light.woff2) format("woff2");font-weight:300}
+@font-face{font-family:MFHumanist;src:local("Segoe UI"),url(mfs-regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:MFHumanist;src:local("Segoe UI Semibold"),url(mfs-semibold.woff2) format("woff2");font-weight:600}
+.metro{--ink:#fff;--mute:#A6A6A6;--page:#000;--p:#AA00FF;--p2:#D27BFF;--hs:#33B5E5;--top:env(safe-area-inset-top);--soft:transparent;color-scheme:dark}
+.metro body{font:400 16px/1.35 MFHumanist,"Segoe UI",system-ui,"Noto Sans Bengali",sans-serif}
+.metro .blobs{background:#000}
+.metro.metro:not(.dark) .l-dark{display:block}.metro .logo:not(.l-dark){display:none}
+.metro :is(b,strong,h1,h2,h3,.btn,.chip,.link,.pick,.seg button,.step input,.name,.fonts button){letter-spacing:0;font-weight:400}
+.metro .clk b{font-weight:inherit;letter-spacing:inherit}
+.metro svg{stroke-linecap:butt;stroke-linejoin:miter}
+.metro .g{border-radius:0;background:none;box-shadow:none}
+.metro body:has(dialog[open]) #app{transform:none}
+.metro :is(button,.btn,.pill,.set input,.set input::after){transition:none!important}
+.metro :focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* pages swing in from the side, all together */
+.metro .g.enter{animation:metroin .42s cubic-bezier(.1,.9,.2,1) backwards;animation-delay:calc(var(--i,0)*28ms)}
+@keyframes metroin{from{opacity:0;transform:translate3d(calc(var(--from,0)*110px),0,0)}}
+
+/* the small app name, then the huge page names */
+.metro #app{padding:calc(116px + var(--top)) 18px calc(34px + env(safe-area-inset-bottom))}
+.metro header{position:fixed;z-index:6;top:0;left:0;right:0;height:calc(46px + var(--top));padding:calc(8px + var(--top)) max(18px,calc(50vw - 432px)) 0;gap:9px;align-items:center;background:#000}
+.metro .logo{width:26px;height:26px;margin:0}
+.metro header>div{display:flex;align-items:baseline;gap:10px;min-width:0}
+.metro h1{font-size:14px;font-weight:600;line-height:1.2;text-transform:uppercase;white-space:nowrap}.metro h1 br{display:none}
+.metro #exam{margin:0;font-size:13px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.metro :is(#settings,.arrow,.x){position:relative;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:none;color:#fff}
+.metro :is(#settings,.x)::before{content:"";position:absolute;inset:-9px}
+.metro #settings svg{width:17px;stroke-width:2.4}
+.metro .frost::before,.metro .frost::after,.metro #nav .pill{display:none}
+.metro #nav,.metro #nav.four{top:calc(46px + var(--top));bottom:auto;left:0;right:0;width:100%;height:60px;transform:none;padding:0 max(18px,calc(50vw - 432px));border-radius:0;background:#000;gap:min(18px,3.6vw);align-items:center;justify-content:flex-start}
+.metro #nav button{flex:none;width:auto;font-size:min(40px,9.4vw);font-weight:300;line-height:1.2;text-transform:lowercase;color:#858585;letter-spacing:-.02em}
+.metro #nav [aria-current]{color:#fff}
+.metro #nav svg{display:none}
+
+/* timer page */
+.metro .hero{padding:6px 0 0;text-align:left}
+.metro .seg{display:flex;gap:18px;padding:0;background:none;border-radius:0}.metro .seg .pill{display:none}
+.metro .seg button{padding:6px 0;font-size:20px;text-transform:lowercase;color:#8C8C8C}.metro .seg button[aria-pressed=true]{color:#fff}
+.metro .hero .subj{justify-content:flex-start;width:100%;margin:8px 0 0;padding:9px 10px;border:2px solid #fff;font-size:17px;font-weight:400}
+.metro #subject svg{margin-left:auto}
+.metro .dot{border-radius:0;width:12px;height:12px}
+.metro .clockbtn{border-radius:0;margin:22px 0}
+.metro.shadow #clock{text-shadow:none!important}.metro.shadow #clock svg{filter:none!important}
+.metro .bar{height:6px;margin:0;border-radius:0;background:#333}.metro .bar i{border-radius:0}
+.metro .under{margin:8px 0 0;color:#fff;font-size:16px;text-transform:lowercase}
+.metro .under #cycle{color:var(--mute)}
+.metro .ctl{gap:34px;margin:22px 0 4px;align-items:flex-start}
+.metro :is(#reset,#play,#skip){position:relative;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:none;box-shadow:none;color:#fff;margin-bottom:24px}
+.metro #play{background:var(--p)}
+.metro :is(#reset,#play,#skip)::after{content:attr(aria-label);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font-size:13px;line-height:1.2;text-transform:lowercase;color:#fff}
+.metro :is(#reset,#skip) svg{width:24px;stroke-width:2.4}.metro #play svg{width:24px;fill:currentColor}
+.metro :is(#reset,#play,#skip,#settings,.arrow,.x):active{background:#fff;color:#000}
+
+/* tiles */
+.metro .side{gap:12px;margin-top:20px}.metro .two{gap:12px}
+.metro :is(.stat,.week){position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:150px;padding:12px;color:#fff;background:var(--tile)}
+.metro #today{--tile:#AA00FF}.metro #streak{--tile:#D80073}.metro #week{--tile:#0050EF}
+.metro .stat small{position:absolute;left:12px;bottom:9px;font-size:15px;color:#fff}
+.metro .stat>span:first-child{display:block;flex:none;height:48px;overflow:hidden}
+.metro .stat strong{display:block;font-size:min(38px,9.2vw);font-weight:300;line-height:48px;letter-spacing:-.02em}
+.metro .ring{display:none}
+/* the live tile: it turns to the goal and back */
+.metro #today strong:not([data-goal=""])::after{content:attr(data-goal);display:block}
+.metro #today:has(strong:not([data-goal=""])) strong{animation:metrolive 9s cubic-bezier(.1,.9,.2,1) infinite}
+@keyframes metrolive{0%,60%{transform:none}65%,95%{transform:translateY(-48px)}to{transform:none}}
+.metro #week h3{color:#fff;font-size:15px}.metro #week .row{align-items:baseline}.metro #week .bars{margin-top:auto}.metro #week .row b{font-size:26px;font-weight:300;line-height:1.1}
+.metro .bars>*{font-weight:400;font-size:13px}.metro #week .bars>*{color:#fff}
+.metro .bars .col i,.metro .bars.tall .col i{width:78%;border-radius:0;background:#6A00A0}
+.metro #week .bars .col i{background:rgba(255,255,255,.45)}.metro #week .bars .now .col i{background:#fff}
+.metro .bars .now .col i,.metro .bars [aria-pressed=true] .col i{background:#AA00FF}
+.metro .bars [aria-pressed=true]{color:#fff}
+
+/* the other pages: big thin headings, no boxes */
+.metro :is(#p-stats,#p-style,#p-friends){gap:32px}
+.metro .card{padding:0}
+.metro .card>h3,.metro .row>h3,.metro .in>h3{font-size:28px;font-weight:300;line-height:1.2;color:#fff;text-transform:lowercase;letter-spacing:-.01em}
+.metro .card>.row:has(>h3)>b{font-size:20px;font-weight:300}
+.metro .card>p.sub{margin-top:4px}
+.metro .big3{gap:8px}
+.metro .big3>div{padding:9px 10px;min-height:104px;background:#AA00FF;position:relative}
+.metro .big3>div:nth-child(2){background:#D80073}.metro .big3>div:nth-child(3){background:#0050EF}
+.metro .big3 :is(h3,.sub){color:#fff;font-size:13px}.metro .big3 h3{position:absolute;left:10px;bottom:8px;text-transform:lowercase}
+.metro .big3 strong{font-size:min(23px,5.6vw);font-weight:300}
+.metro .arrow{width:42px;height:42px}.metro .arrow:disabled{opacity:.35}
+.metro .subs .line{height:8px;border-radius:0;background:#333}.metro .subs .line i{border-radius:0}
+.metro .list>*,.metro :is(.set+.set,.pick+.pick),.metro .credit{border-top-color:transparent}
+.metro .list>*{padding:9px 0}.metro .list .row{font-size:20px}.metro .list .row b{font-weight:300}
+.metro :is(.list>button,.set:is(button),.pick>button,.card:is(button)):active{opacity:.6}
+.metro .av{border-radius:0;font-weight:300;font-size:22px}
+
+/* controls: outlines that fill when pressed */
+.metro :is(.btn,.chip,.step button){border:2px solid #fff;border-radius:0;background:none;color:#fff}
+.metro .btn{min-height:46px;font-size:17px;text-transform:lowercase}.metro .btn.small{min-height:40px;font-size:15px}
+.metro .btn.pri{background:var(--p);color:#fff}
+.metro .btn.bad{color:#FF8577}
+.metro :is(.btn,.chip,.step button):active{background:#fff!important;color:#000}
+.metro .chips{gap:9px}.metro .chip{padding:8px 13px;font-size:16px}
+.metro .chip[aria-pressed=true]{background:var(--p);border-color:var(--p)}
+.metro .fonts{gap:9px}.metro .fonts button{border-radius:0;background:#1F1F1F;font-size:14px}
+.metro .fonts [aria-pressed=true]{background:var(--p);box-shadow:none}
+.metro .sw{border-radius:0;border:0}.metro .sw[aria-pressed=true]{box-shadow:0 0 0 2px #000,0 0 0 5px #fff}
+.metro .pv,.metro .palv{border-radius:0;box-shadow:0 0 0 2px #333}
+.metro .pm button{border-radius:0;border:2px solid #fff;background:none;color:#fff;font-weight:400}.metro .pm [aria-pressed=true]{background:var(--p);color:#fff}
+.metro .set{font-size:18px;min-height:58px}.metro .set .sub{font-size:14px}
+.metro .set input[type=checkbox]{width:78px;height:30px;border-radius:0;border:3px solid #fff;padding:3px;background:#000!important;background-clip:content-box!important}
+.metro .set input[type=checkbox]:checked{background:var(--p) content-box!important}
+.metro .set input[type=checkbox]::after{left:-3px;top:-6px;width:16px!important;height:36px;border-radius:0;background:#fff;box-shadow:0 0 0 3px #000;transform:none!important}
+.metro .set input[type=checkbox]:checked::after{left:calc(100% - 13px)}
+.metro .step button{width:40px;height:40px}.metro .step input{font-weight:300;font-size:24px;width:54px}
+.metro input[type=range]{appearance:none;-webkit-appearance:none;height:40px;background:linear-gradient(var(--p),var(--p)) 0 50%/calc(var(--f,0)*100%) 10px no-repeat,linear-gradient(#4A4A4A,#4A4A4A) 0 50%/100% 10px no-repeat}
+.metro input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:26px;background:#fff}
+.metro input[type=range]::-moz-range-thumb{width:12px;height:26px;border:0;border-radius:0;background:#fff}
+.metro input[type=range]::-moz-range-track{background:none}
+.metro .field{border-radius:0;background:#BFBFBF;color:#000;border:3px solid #BFBFBF;padding:8px}
+.metro .field:focus{outline:0;background:#fff;border-color:var(--p)}.metro .field::placeholder{color:#4D4D4D}
+.metro .spin{flex:none;min-width:132px;max-width:62%;padding:9px 12px;border:2px solid #fff;font-size:16px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metro #spin{display:none}
+.metro :is(.spin,.subj):active{background:#fff;color:#000}
+.metro .menu{display:block;width:max-content;position:fixed;inset:auto;margin:0;padding:6px 0;border:3px solid #fff;background:#1F1F1F;color:#fff;overflow-y:auto;z-index:30}
+.metro .menu button{display:block;width:100%;min-height:48px;padding:0 14px;text-align:left;font-size:20px;font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metro .menu [aria-pressed=true]{color:var(--p2)}.metro .menu button:active{background:var(--p);color:#fff}
+.metro #rings .name{color:#fff!important;font-size:20px;font-weight:300}
+.metro #rings .name[aria-pressed=true]{color:var(--p2)!important}
+.metro .pick{min-height:52px}.metro .pick .play{color:var(--p2)}
+
+/* messages are a band across the screen, from the top on phones */
+.metro dialog,.metro dialog[open]{width:100vw;max-width:none;max-height:100vh;max-height:100dvh;margin:0 0 auto;border-radius:0;background:#1F1F1F;box-shadow:none;transform:none;transition:none}
+.metro dialog::backdrop{background:rgba(0,0,0,.6);transition:none}
+.metro .in{--side:max(18px,calc(50vw - 320px));padding:calc(20px + var(--top)) var(--side) 24px;gap:16px}
+.metro .in h2{font-size:30px;font-weight:300;line-height:1.15;text-transform:lowercase}
+.metro .x svg{width:14px;stroke-width:3}
+.metro .box{border-radius:0;background:none;padding:0}
+.metro .share{border-radius:0}
+/* Settings is a page of its own */
+.metro dialog[aria-label=Settings]{height:100vh;height:100dvh;max-height:none;background:#000}
+.metro dialog[aria-label=Settings] .in{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.metro dialog[aria-label=Settings] .in>.row:first-child{position:sticky;top:0;z-index:3;margin:calc(-20px - var(--top)) calc(-1*var(--side)) 0;padding:calc(10px + var(--top)) var(--side) 8px;background:#000}
+.metro dialog[aria-label=Settings] h2{font-size:54px;letter-spacing:-.03em}
+.metro #toast,.metro #toast.show{top:0;bottom:auto;left:0;width:100vw;max-width:none;border-radius:0;padding:calc(8px + var(--top)) 18px 8px;background:var(--p);font-size:16px;transform:none;min-height:54px}
+.metro #toast button{color:#fff;text-decoration:underline;font-weight:600}
+.metro .card>h2{font-size:28px;font-weight:300}
+@media(min-width:441px) and (max-width:859px){.metro header,.metro #nav,.metro #nav.four{padding-left:calc(50vw - 202px);padding-right:calc(50vw - 202px)}}
+@media(min-width:860px){.metro #app{max-width:900px}.metro #p-timer{gap:40px}.metro .side{margin:0}.metro dialog:not([aria-label=Settings]),.metro dialog[open]:not([aria-label=Settings]){margin:auto 0}}
