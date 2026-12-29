@@ -1,8 +1,8 @@
 """Makes themes/*.css from the sources beside this file. Run by tools/build.sh.
-window.css holds what Aero and Luna share (":win" stands for the theme's class). url(x.woff2) is replaced by the font itself."""
+shared.css holds what Aero and Luna share (":win" stands for the theme's class). url(x.woff2) is replaced by the font itself."""
 import base64, pathlib, re
 here = pathlib.Path(__file__).parent; out = here.parent.parent / 'themes'
-shared = (here / 'window.css').read_text()
+shared = (here / 'shared.css').read_text()
 for name in ('aero', 'metro', 'luna'):
     css = (here / f'{name}.css').read_text()
     if name != 'metro': css = shared.replace(':win', '.' + name) + css

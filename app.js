@@ -495,8 +495,8 @@ function apkLink() {
 const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
 /* A new look: the open settings are built again where they were, the page behind by the event below. */
 function relook(o) { Look.set(o); if (!dlg.open || dlg.getAttribute('aria-label') !== 'Settings') return; const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
-const LOOKS = { holo: 'The old Android look, always dark', aero: 'Windows 7, glass and all', metro: 'Windows Phone 8, always black', luna: 'Windows XP, in blue' };
-/* The Windows looks are small downloads, fetched the first time they are chosen. The last choice wins if two are tapped quickly. */
+const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Windows Phone 8, always black', luna: 'Summer sky and shiny blue plastic' };
+/* These looks are small downloads, fetched the first time they are chosen. The last choice wins if two are tapped quickly. */
 let lookAsk = 0;
 async function wearLook(id) {
   const n = ++lookAsk, first = !Look.have(id); if (first) toast(`Downloading ${Look.NAMES[id]}…`);
@@ -526,9 +526,9 @@ function settingsSheet() {
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
 const NEWS = { id: '1.1.0', list: [
-  ['Aero theme', 'Windows 7 glass, glossy buttons and the green bar with the moving shine.'],
+  ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
   ['Metro theme', 'Flat tiles and huge thin words on black, like Windows Phone.'],
-  ['Luna theme', 'Windows XP. The green Start button really starts the timer.'],
+  ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
   ['Holo theme', 'The old Android look, with everything still in it.'],
   ['Dark mode', 'Dark blue glass with the same purple. It can follow your device.'],
   ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']

@@ -3,9 +3,9 @@
 const Look = (() => {
   'use strict';
   /* theme: [version, bytes]. Filled in by tools/build.sh. */
-  const FILES = { aero: ['e60ccdcc', 32516], luna: ['9652010a', 37845], metro: ['158db330', 35322] };
+  const FILES = { aero: ['e822656d', 32189], luna: ['84b34355', 36943], metro: ['158db330', 35322] };
   const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna' };
-  const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#2F86BE', metro: '#000000', luna: '#4A90E0' };
+  const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#072B5C', metro: '#000000', luna: '#1450B4' };
   let v = { ui: 'glass', dark: 'off' };
   const tidy = o => ({ ui: o && NAMES[o.ui] ? o.ui : 'glass', dark: o && ['on', 'auto'].includes(o.dark) ? o.dark : 'off' });
   const read = () => { try { v = tidy(JSON.parse(localStorage.getItem(KEY))); } catch (e) {} };
@@ -34,8 +34,8 @@ const Look = (() => {
   const ui = () => have(v.ui) ? v.ui : 'glass';
   const holo = () => ui() === 'holo', retro = () => ui() !== 'glass', dark = () => !retro() && (v.dark === 'on' || v.dark === 'auto' && night());
   const name = () => dark() ? 'dark' : ui(), bar = () => BAR[name()];
-  /* looks with a dark page, where the time needs a light colour */
-  const deep = () => ['holo', 'dark', 'metro'].includes(name());
+  /* looks where the time stands on something dark and needs a light colour: all but the light glass */
+  const deep = () => name() !== 'glass';
   let shown = '';
   function apply() {
     const n = name(), was = shown, c = document.documentElement.classList; shown = n;
