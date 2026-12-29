@@ -50,3 +50,25 @@ h2:focus{outline:0!important}
 .frost{background:linear-gradient(150deg,rgba(250,246,252,.95),rgba(232,220,246,.92) 45%,rgba(242,235,249,.94))!important}
 .frost::before{display:none!important}
 #p-stats>:nth-child(2){grid-row:span 2} /* the tall week chart would leave a hole under the totals */
+
+/* ---- dark glass ---- */
+.dark .frost{background:linear-gradient(150deg,rgba(48,42,98,.97),rgba(32,30,78,.96) 45%,rgba(42,36,90,.97))!important}
+:is(.dark,.holo) :is(button,select,a,input):focus{outline-color:#C9AEFF}
+.dark .set:has(input:focus,select:focus){background:rgba(190,160,255,.14);box-shadow:0 0 0 8px rgba(190,160,255,.14)}
+/* ---- Holo: the bar and its tabs keep the safe margin at the edges ---- */
+.holo{--top:0px!important}
+.holo #app{padding:114px 48px 20px!important}
+.holo header{height:54px;margin:0;padding:0 48px}.holo header>div{max-width:none}.holo header h1{font-size:19px}.holo header .logo{width:36px;height:36px}
+.holo #nav.four,.holo #nav{left:48px;right:48px;top:56px;width:auto!important;height:44px;background:none!important}
+.holo #nav .pill{height:5px}
+.holo #nav button{font-size:14px}
+.holo #p-timer:not([hidden]){gap:32px}
+.holo .hero{display:grid;grid-template-rows:auto 1fr auto auto auto;align-items:center;padding:0}.holo .hero .bar,.holo .hero .under{width:100%}.holo .hero .under{margin:12px 0 16px}
+.holo .week .bars .col i{width:62%;border-radius:0}
+.holo dialog{border-radius:3px!important}
+.holo dialog[aria-label=Settings]{width:100vw!important;max-height:none;border-radius:0!important}
+.holo .in{padding:0 24px 20px}.holo .in>.row:first-child{margin:0 -24px;padding-left:24px}
+.holo :is(button,select,a,input):focus{outline:3px solid #33B5E5;outline-offset:0}
+.holo :is(button,.btn,.chip):focus{background-color:rgba(51,181,229,.3)}
+.holo #nav button:focus{outline-offset:-3px}
+.holo .set:has(input:focus,select:focus){background:rgba(51,181,229,.18);border-radius:0;box-shadow:none}

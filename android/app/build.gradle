@@ -9,7 +9,7 @@ android {
         applicationId 'io.github.jhamelarostad.midfocus'
         targetSdk 36
         /* 1.2.3 becomes 10203. -PappVersion=0.9.9 makes an old one, for testing updates. */
-        versionName findProperty('appVersion') ?: '1.0.2'
+        versionName findProperty('appVersion') ?: '1.1.0'
         versionCode versionName.split('\\.').inject(0) { a, n -> a * 100 + (n as int) }
     }
     flavorDimensions = ['device']
@@ -51,7 +51,7 @@ abstract class WebAssets extends DefaultTask {
         /* The TV app adds its own script and styles at the end. */
         if (new File(www, 'tv.js').exists()) edit('index.html', ['</body>': '<script src="tv.js"></script></body>', '</head>': '<link rel="stylesheet" href="tv.css"></head>'])
         edit('app.js', ['/* ---------- start ---------- */': 'Native.init();'])
-        edit('style.css', ['env(safe-area-inset-top)': 'var(--sat,0px)', 'env(safe-area-inset-bottom)': 'var(--sab,0px)'])
+        for (f in ['style.css', 'themes.css']) edit(f, ['env(safe-area-inset-top)': 'var(--sat,0px)', 'env(safe-area-inset-bottom)': 'var(--sab,0px)'])
     }
 }
 androidComponents { onVariants(selector().all()) { v ->

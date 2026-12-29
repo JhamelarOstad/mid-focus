@@ -607,7 +607,7 @@ $('#subject').onclick = () => {
   if (!Look.holo() || onTv) return subjectSheet();
   const live = db.subjects.filter(s => !s.gone); menu($('#subject'), [['', 'No subject'], ...live.map(s => [s.id, s.name]), [1, live.length ? 'Edit subjects…' : 'Add subjects…']], tm.sub, v => v === 1 ? subjectSheet() : setSubject(v));
 };
-$('#spin').onclick = () => menu($('#spin'), [['pomo', 'Timer'], ['watch', 'Stopwatch']], tm.mode, setMode);
+$('#spin').onclick = () => onTv ? setMode(tm.mode === 'watch' ? 'pomo' : 'watch') : menu($('#spin'), [['pomo', 'Timer'], ['watch', 'Stopwatch']], tm.mode, setMode);
 $('#clockBtn').onclick = () => { if (tm.mode === 'pomo') lengthSheet(); };
 $('#settings').onclick = settingsSheet; $('#exam').onclick = examSheet;
 for (const s of ['#today', '#streak', '#week']) $(s).onclick = () => go('stats');

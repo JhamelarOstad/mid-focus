@@ -30,7 +30,32 @@ public class MainActivity extends Activity {
 
     protected FrameLayout box;
 
+    /** The page's own look: "glass", "dark" or "holo". Remembered, so the next start has the right colours before the page is there. */
+    static String look = "";
+    static String lookName() { if (look.isEmpty()) look = App.prefs().getString("look", "glass"); return look; }
+    static int page() { return App.it.getColor(switch (lookName()) { case "dark" -> R.color.page_dark; case "holo" -> R.color.page_holo; default -> R.color.page; }); }
+    private static int style() { return switch (lookName()) { case "dark" -> R.style.App_Dark; case "holo" -> R.style.App_Holo; default -> R.style.App; }; }
+    static void newLook(String name) {
+        if (name.equals(lookName())) return;
+        look = name;
+        App.prefs().edit().putString("look", name).apply();
+        Web.get().setBackgroundColor(page());
+        if (current != null) { current.dress(); current.look(); }
+    }
+    /** The theme colours Android's own dialogs and lists, and from Android 12 on the start screen too. */
+    private void dress() {
+        setTheme(style());
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(page()));
+        if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setSplashScreenTheme(style());
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        Web.js("Look.apply()"); /* the phone may have switched to its dark theme */
+    }
+
     @Override protected void onCreate(Bundle b) {
+        setTheme(style());
         super.onCreate(b);
         current = this;
         Window w = getWindow();
@@ -42,6 +67,7 @@ public class MainActivity extends Activity {
         setContentView(box);
         if (Build.VERSION.SDK_INT >= 30) box.setOnApplyWindowInsetsListener((v, in) -> { insets(in); return WindowInsets.CONSUMED; });
         Web.attach(this, box);
+        dress();
         look();
         if (b == null) signedIn(getIntent());
     }
@@ -72,7 +98,7 @@ public class MainActivity extends Activity {
     /** Applies black mode, screen-on and dimming to the window. The bars hide only for the black screen. */
     void look() {
         Window w = getWindow();
-        box.setBackgroundColor(black ? Color.BLACK : getColor(R.color.page));
+        box.setBackgroundColor(black ? Color.BLACK : page());
         WindowManager.LayoutParams p = w.getAttributes();
         float light = black && dim ? .04f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE, rate = black ? 0 : fastest();
         int keep = awake ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0;
@@ -89,7 +115,7 @@ public class MainActivity extends Activity {
         WindowInsetsController c = w.getInsetsController();
         if (c == null) return;
         int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-        c.setSystemBarsAppearance(black ? 0 : dark, dark);
+        c.setSystemBarsAppearance(black || !lookName().equals("glass") ? 0 : dark, dark);
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         if (black) c.hide(WindowInsets.Type.systemBars()); else c.show(WindowInsets.Type.systemBars());
     }

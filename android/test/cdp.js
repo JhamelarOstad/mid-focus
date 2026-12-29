@@ -41,6 +41,22 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     is('no old service worker', !(await js(`'serviceWorker' in navigator`))); is('webview', true, await js('navigator.userAgent'));
   });
   await test('settings', async () => { await js('$("#settings").click()'); await nap(700); await js(`[...dlg.querySelectorAll('h3')].find(h => h.textContent === 'This app').scrollIntoView()`); await nap(500); shot('4-settings'); is('our settings rows', (await js(`dlg.textContent`)).includes('Ring like an alarm')); is('about lines', (await js('dlg.textContent')).includes('Ashriya Zannat Aarya') && (await js('dlg.textContent')).includes('Zaarin Sabah Zinia')); await js(`$('#about').scrollIntoView()`); await nap(400); shot('5-about'); sh('input keyevent BACK'); await nap(500); is('back closes the sheet', !(await js('sheetOpen()'))); });
+  await test('looks', async () => {
+    /* whether Android has dark icons in the status bar, as on the light glass */
+    const bars = () => /LIGHT_STATUS_BARS/.test(sh(`dumpsys window windows | grep -A40 '${PKG}/.*MainActivity'`)), look = o => js(`Look.set(${o})`);
+    await js('closeSheet()'); await nap(600); is('starts light', bars());
+    await look(`{ dark: 'on' }`); await nap(1500); shot('20-dark'); is('dark: light icons in the status bar', !bars());
+    await js(`go('style')`); await nap(1500); shot('21-dark-style'); await js(`go('timer')`); await look(`{ ui: 'holo' }`); await js(`put1('font', 'holo')`); await nap(1500); shot('22-holo'); is('holo: light icons', !bars());
+    is('holo clears the status bar', (await js(`$('header img.l-holo').getBoundingClientRect().top`)) >= (await js(`parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))`)));
+    await js(`$('#subject').click()`); await nap(600); shot('23-holo-list'); is('list opens', await js('!!menuEl')); sh('input keyevent BACK'); await nap(800); is('Back closes only the list', (await js('!menuEl')) && sh('dumpsys activity activities').match(/topResumedActivity[^\n]*/)[0].includes(PKG));
+    await js('settingsSheet()'); await nap(800); shot('24-holo-settings'); await js('closeSheet()');
+    /* a cold start keeps the look, with no light flash from the window */
+    await js('Look.set({ ui: "holo" })'); await nap(500); sh(`am force-stop ${PKG}`); sh(`am start -n ${PKG}/.MainActivity`); await nap(700); shot('25-holo-start'); await connect(); is('look is remembered', await js('Look.holo()')); is('no light bars after a restart', !bars());
+    /* follow the phone */
+    await look(`{ ui: 'glass', dark: 'auto' }`); sh('cmd uimode night yes'); await nap(2000); is('follows the phone into dark', await js('Look.dark()')); sh('cmd uimode night no'); await nap(2000); is('and back to light', !(await js('Look.dark()')) && bars());
+    await look(`{ dark: 'off' }`); await js(`put1('font', 'dots')`);
+  });
+  await test('what\'s new', async () => { is('not for someone new', (await js(`store.get('news') === NEWS.id && !newsDue`))); await js(`store.set('timer', tm); localStorage.removeItem('midfocus.news'); location.reload()`); await nap(5000); await connect(); is('shown after an update', (await js(`dlg.open && dlg.getAttribute('aria-label')`)) === 'What’s new'); shot('26-news'); await js('closeSheet(); location.reload()'); await nap(5000); await connect(); is('only once', !(await js('dlg.open'))); });
   await test('haptics', async () => { is('haptics reach Android', (await js(`(() => { let k = ''; const h = haptic; haptic = x => { k = x; h(x); }; buzz('tick'); haptic = h; return k; })()`)) === 'tick'); is('haptics switch', (await js(`settingsSheet(), dlg.textContent`)).includes('Haptics')); is('no full screen switch', !(await js('dlg.textContent')).includes('Full screen')); await js('closeSheet()'); });
   await test('style', async () => { await js(`go('style')`); await nap(2500); shot('6-style'); await js('scrollTo(0, 420)'); await nap(900); shot('6b-bar-over-page'); await js('scrollTo(0, 0)'); is('dim switch', (await js(`$('#p-style').textContent`)).includes('Dim the screen too')); sh('input keyevent BACK'); await nap(400); is('back goes to the timer', (await js('page')) === 'timer'); });
   const bar = () => /type=statusBars[^\n]*visible=true|ITYPE_STATUS_BAR[^\n]*[vV]isible=true/.test(sh('dumpsys window')), send = (method, params) => new Promise(r => { const id = ++n; calls[id] = r; ws.send(JSON.stringify({ id, method, params })); });

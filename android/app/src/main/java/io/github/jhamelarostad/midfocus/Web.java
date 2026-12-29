@@ -83,7 +83,7 @@ final class Web {
         context = new MutableContextWrapper(App.it);
         view = new WebView(context);
         loaded = false;
-        view.setBackgroundColor(App.it.getColor(R.color.page)); /* a see-through page would cost a blend on every frame */
+        view.setBackgroundColor(MainActivity.page()); /* a see-through page would cost a blend on every frame */
         view.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         view.setHapticFeedbackEnabled(false);
         WebSettings s = view.getSettings();

@@ -132,7 +132,7 @@ const Native = (() => {
 
   function init() {
     /* The page scrolls behind the status bar. This keeps the clock and icons there readable. */
-    document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(rgba(229,222,212,.96) 62%,rgba(229,222,212,0))}.isblack::before{visibility:hidden}'));
+    document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(var(--page) 62%,transparent)}.isblack::before{visibility:hidden}'));
     ring = (name, test) => { N.ring(name || st.ring, st.vol, !test && st.vibrate); if (!test) setTimeout(() => N.timeUp(tm.phase === 'focus' ? 'Break’s over.' : 'Focus done.', tm.run ? (tm.phase === 'focus' ? 'Focus has started.' : 'Your break has started.') : tm.phase === 'focus' ? 'Ready for the next one?' : 'Time for a break.')); };
     if (typeof haptic === 'function') haptic = kind => N.haptic(String(kind || 'tap'));
     unlockAudio = () => {}; ringSrc = async () => '';
@@ -155,7 +155,7 @@ const Native = (() => {
     init, answer, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); renew(); check(); },
-    back() { if (black) leaveBlack(); else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
+    back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
     installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }
   };
