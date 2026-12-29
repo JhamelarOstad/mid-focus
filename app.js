@@ -313,12 +313,13 @@ addEventListener('pageshow', e => { if (e.persisted) { load(); sync(); tick(); }
 addEventListener('storage', e => { if (!e.key || e.key.startsWith(K)) { load(); sync(); tick(); } });
 
 /* ---------- toast and sheets ---------- */
-let toastT = 0;
+/* Nothing is drawn while the app is out of sight, so the frame that shows a message can come long after its time is up. Hiding calls that frame off too. */
+let toastT = 0, toastF = 0;
 function toast(msg, act, fn, ms) {
-  const t = $('#toast'), hide = () => { t.classList.remove('show'); setTimeout(() => { if (!t.classList.contains('show')) try { t.hidePopover(); } catch (e) {} }, 300); };
-  clearTimeout(toastT); t.replaceChildren(el('span', {}, msg), act ? el('button', { onclick() { hide(); fn(); } }, act) : '');
+  const t = $('#toast'), hide = () => { cancelAnimationFrame(toastF); t.classList.remove('show'); setTimeout(() => { if (!t.classList.contains('show')) try { t.hidePopover(); } catch (e) {} }, 300); };
+  clearTimeout(toastT); cancelAnimationFrame(toastF); t.replaceChildren(el('span', {}, msg), act ? el('button', { onclick() { hide(); fn(); } }, act) : '');
   try { t.hidePopover(); } catch (e) {} try { t.showPopover(); } catch (e) {}
-  requestAnimationFrame(() => t.classList.add('show')); toastT = setTimeout(hide, ms || (act ? 7000 : 3800));
+  toastF = requestAnimationFrame(() => t.classList.add('show')); toastT = setTimeout(hide, ms || (act ? 7000 : 3800));
 }
 const dlg = $('#sheet'); let onShut = null;
 const sheetOpen = () => dlg.open;
