@@ -112,14 +112,22 @@ const Native = (() => {
   /* ---------- home screen widgets ----------
      Java draws them from this copy, also when the page is gone. */
   let shownThere = '', soon = 0;
-  const NOTE = { b: 1, i: 2, u: 4, s: 8, h: 16 };
-  /* A note as [text, style] pieces, cut to what fits on a tile. */
-  function pieces(text) { return { title: '', runs: [[text.slice(0, 400), 0]] }; }
+  const FLAG = { b: 1, i: 2, u: 4, s: 8, h: 16 };
+  /* A note as a title and [text, style] pieces, cut to what fits on a tile. */
+  function pieces(text) {
+    const runs = [], put = (t, f) => { if (t) runs.push([t, f]); }; let title = '', room = 400;
+    Core.note(text.slice(0, 1200).trim()).forEach(l => {
+      if (l.t) { title = l.r.map(r => r[0]).join('').slice(0, 100); return; } if (room <= 0) return;
+      put((runs.length ? '\n' : '') + (l.m ? '\u2003'.repeat(l.d || 0) + l.m + ' ' : ''), 0);
+      for (const [t, f] of l.r) { put(t.slice(0, room), [...f].reduce((a, c) => a | FLAG[c], 0)); room -= t.length; }
+    });
+    return { title, runs };
+  }
   function widgetData() {
     const d = C.read(), now = Date.now(), all = allDays(now), today = Core.dayKey(now), some = {}, streaks = {};
     for (let i = -13; i <= 1; i++) { const k = Core.addDays(today, i); if (dayT(all, k)) some[k] = dayT(all, k); }
-    for (let i = 0; i < 8; i++) { const k = Core.addDays(today, i); streaks[k] = Core.streak(all, k); }
-    return { week: st.week, goal: st.goal * MIN, days: some, streaks, best: Core.bestStreak(all), exams: db.exams.filter(e => e.day >= today.slice(0, 8)).slice(0, 60).map(e => ({ name: e.name, day: e.day })),
+    for (let i = 0; i < 8; i++) { const k = Core.addDays(today, i); streaks[k] = streakOf(all, k); }
+    return { week: st.week, goal: st.goal * MIN, days: some, streaks, best: Core.bestStreak(all, offDays()), exams: db.exams.filter(e => e.day >= today.slice(0, 8)).slice(0, 60).map(e => ({ name: e.name, day: e.day })),
       todo: d.todo.sort((a, b) => (a.done || 0) - (b.done || 0) || a.c - b.c).slice(0, 60).map(x => ({ id: x.id, text: x.text, done: !!x.done })),
       rem: d.rem.sort((a, b) => a.at - b.at).slice(0, 60).map(x => ({ id: x.id, text: x.text, at: x.at, rep: x.rep || '' })),
       alarm: d.alarm.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : a.c - b.c).slice(0, 40).map(a => ({ id: a.id, t: a.t, days: a.days, on: a.on, name: a.name, at: a.on ? Core.alarmAfter(a, now) : 0 })),
@@ -130,7 +138,7 @@ const Native = (() => {
   /* A tap on a widget opens the app at that card. */
   function open(card, id, add) {
     if (black) leaveBlack(); if (sheetOpen()) closeSheet(); go('timer');
-    if (add && card === 'notes' || id) { if (C.open) return C.open(card, id); }
+    if (card === 'notes' && (add || id)) return C.open(card, id);
     const slot = $('.s-' + card); if (!slot) return; slot.scrollIntoView({ block: 'center' });
     if (add) { const b = slot.querySelector('[aria-label^="New "]'), f = slot.querySelector('input'); if (b) b.click(); else if (f) f.focus(); }
   }

@@ -139,17 +139,11 @@
   }
   /* ---- the cards on the Clock tab: to-dos, reminders, note pages, alarms, and where the cards stand on a computer ----
      at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was changed, lock: nothing can be moved.
-<<<<<<< HEAD
+     order: how the cards stand below each other on a phone, with its own u and lock.
      nick: what the person calls a friend; its id comes from the server. rest: the weekly day off (see isRest). These two are here because Meh Focus writes the history file back without what it doesn't know. */
   const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
-  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
-  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, rest: { u: 0, v: [['', 5]] } });
-=======
-     order: how the cards stand below each other on a phone, with its own u and lock. */
-  const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
-  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm'];
-  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], gone: {}, deck: { u: 0, l: {} }, order: { u: 0, l: [] } });
->>>>>>> origin/notes-tiles
+  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
+  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, rest: { u: 0, v: [['', 5]] }, order: { u: 0, l: [] } });
   function cleanCards(o, now) {
     const out = noCards(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;
     const each = (k, fn) => { const ids = new Set(); for (const x of Array.isArray(o[k]) ? o[k] : []) { if (!x || !isId(x.id) || ids.has(x.id)) continue; const v = fn(x); if (v) { ids.add(x.id); out[k].push(Object.assign({ id: x.id }, v, { c: at(x.c) ? x.c : 1, u: at(x.u) ? x.u : 1 })); } } };
@@ -168,10 +162,7 @@
     const out = noCards(), old = now - 400 * 864e5;
     for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) out.gone[k] = Math.max(out.gone[k] || 0, o.gone[k]);
     for (const k of LISTS) out[k] = newest(a[k], b[k], out.gone).sort((x, y) => x.c - y.c || (x.id < y.id ? -1 : 1));
-<<<<<<< HEAD
-    for (const k of ['deck', 'rest']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
-=======
-    for (const k of ['deck', 'order']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
+    for (const k of ['deck', 'rest', 'order']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
   }
   /* ---- notes ----
      A note is plain text with a few marks in it: **bold**, *italic*, _underline_, ==highlight==, ~~crossed out~~.
@@ -232,7 +223,6 @@
     const off = parts.every(has), ed = []; for (const p of parts) { const h = has(p); if (off) ed.push([h[0] - n, n], [h[1], n]); else if (!h) ed.push([p[0], 0], [p[1], 0]); }
     const at = (p, end) => p + ed.reduce((t, [q, d]) => t + (d ? (q < p ? -Math.min(d, p - q) : 0) : q < p || q === p && !end ? n : 0), 0), from = at(parts[0][0], false), to = at(parts[parts.length - 1][1], true);
     for (const [q, d] of ed.reverse()) s = s.slice(0, q) + (d ? '' : m) + s.slice(q + d); return [s, from, to];
->>>>>>> origin/notes-tiles
   }
   /* The first time an alarm or a reminder rings after a moment. Infinity: never. */
   function alarmAfter(a, ms) {
@@ -293,10 +283,6 @@
     }
     return out;
   }
-<<<<<<< HEAD
-  root.Core = { hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, isRest, setRest, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
-=======
-  root.Core = { longStr, marks, listOf, note, nextMark, enter, toggleMark, TOOLS, hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
->>>>>>> origin/notes-tiles
+  root.Core = { longStr, marks, listOf, note, nextMark, enter, toggleMark, TOOLS, hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, isRest, setRest, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof self !== 'undefined' ? self : globalThis);
