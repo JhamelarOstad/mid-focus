@@ -549,7 +549,7 @@ function settingsSheet() {
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '2.0.0', seen: '2.0.0 cards', list: [
+const NEWS = { id: '2.0.0', seen: '2.0.0 final', list: [
   ['Clock tab', 'The Timer tab is now Clock, with new cards for a calendar, reminders, to-dos, notes and alarms.'],
   ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. A switch below the cards locks them in place. On a phone, hold a card’s name and drag it up or down. Your layout and your cards sync through your own Google Drive.'],
   ['Notes', 'Notes are tiles now, with **bold**, *italic*, _underline_ and ==highlight==. Start a line with * or 1. for a list. Hold a tile to move it, or drag it with a mouse.'],

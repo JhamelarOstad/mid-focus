@@ -13,4 +13,5 @@ for i in $(seq 1 15); do
   sleep 10
 done
 R=0; node android/test/cdp.js shots || R=1
-node android/test/widgets.js shots || R=1; exit $R
+[ -n "$ONLY" ] || node android/test/widgets.js shots || R=1
+exit $R

@@ -23,7 +23,7 @@ const js = async code => { const id = ++n, d = await Promise.race([new Promise(r
 /* Taking a picture of a busy page is what the Android 16 emulator dies of, so there only the alarm screen gets one, until everything else is checked. */
 let camera = SDK < 36;
 const shot = name => (camera || /^4[24]-/.test(name)) && fs.writeFileSync(path.join(out, `${SDK}-${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 27 }));
-const is = (name, ok, more) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok && !more ? '' : ' ' + (more === undefined ? '' : JSON.stringify(more)).slice(0, 900))); if (!ok) bad++; };
+const is = (name, ok, more) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok && !more ? '' : ' ' + (more === undefined ? '' : JSON.stringify(more)).slice(0, 2500))); if (!ok) bad++; };
 /* If the emulator itself has died, stop at once and show why, instead of failing every test after it. */
 const lost = () => { try { execFileSync('adb', ['shell', 'true'], { timeout: 15000 }); } catch (e) { console.log('THE EMULATOR IS GONE'); try { console.log(execFileSync('sh', ['-c', 'free -m; df -h / | tail -1; sudo dmesg | tail -25; ps aux | grep -c [q]emu-system; true'], { timeout: 20000 }).toString()); } catch (x) {} process.exit(1); } };
 const test = async (name, fn) => { if (process.env.ONLY && process.env.ONLY !== name) return; try { if (ws) await js('1').catch(connect); await fn(); } catch (e) { is(name, false, e.message); lost(); try { shot('fail-' + name.replace(/\W+/g, '-')); } catch (x) {} } };
@@ -69,7 +69,7 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     const y0 = await js('scrollY'), t1 = await mid('.tile'); sh(`input swipe ${t1[0]} ${t1[1]} ${t1[0]} ${t1[1] + 500} 200`); await nap(1200); is('a swipe over a note scrolls', Math.abs((await js('scrollY')) - y0) > 50 && !(await js('dlg.open')), [y0, await js('scrollY')]);
     const order = () => js(`[...document.querySelectorAll('.slot')].map(x => x.dataset.c).join()`), was = await order();
     await js(`document.querySelector('.s-todo').scrollIntoView({ block: 'center' })`); await nap(600); const [a, b] = await mid('.s-todo h3');
-    await carry(a, b, 0, -250); await nap(1200); shot('3c-cards-moved'); is('a card moves with a long press', (await order()) !== was, { was, now: await order() });
+    await js(`window.ev = []; addEventListener('error', e => ev.push(e.message + e.lineno)); for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'contextmenu', 'touchmove', 'scroll']) addEventListener(k, e => ev.push([k, e.target.className || e.target.nodeName || 'doc', Math.round(e.clientY || 0), e.defaultPrevented ? 1 : 0].join(' ')), { capture: k === 'scroll', passive: true })`); await carry(a, b, 0, -250); await nap(1200); shot('3c-cards-moved'); is('a card moves with a long press', (await order()) !== was, { was, now: await order(), at: [a, b], ev: await js('ev.slice(0, 40)') });
     is('and selects no text', !(await js('String(getSelection())')), await js('String(getSelection())')); await js(`Cards.edit(d => { d.pad = []; d.tiles = { u: Date.now(), l: [] }; d.order = { u: Date.now(), l: [] }; }); scrollTo(0, 0)`);
   });
   await test('reminders', async () => {
@@ -181,6 +181,8 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
   });
   await test('animal download', async () => { await js(`(async () => { if (!idle()) stopEarly(false); go('style'); await new Promise(r => setTimeout(r, 900)); [...document.querySelectorAll('#p-style .chip')].find(b => b.textContent === 'Dog').click(); })()`); await nap(5000); await js(`[...document.querySelectorAll('#p-style button')].find(b => /^Download/.test(b.textContent)).click()`); await nap(5000); is('dog downloaded', (await js('st.pal')) === 'dog', await js(`$('#p-style .pi').textContent.slice(0,200)`)); await js(`$('#p-style .stage').scrollIntoView()`); await nap(1500); shot('12-dog'); });
   await test('MarvelTubes clock', async () => {
+    /* the emulator loses its Wi-Fi now and then */
+    const wifi = () => /WIFI[^\n]*VALIDATED|Transports: WIFI[^\n]*NOT_SUSPENDED/.test(sh('dumpsys connectivity').split('Current Networks')[1] || ''); for (let i = 0; i < 4 && !wifi(); i++) { console.log('no Wi-Fi, turning it on again'); sh('svc wifi disable'); await nap(2000); sh('svc wifi enable'); await nap(12000); }
     const c = require('./tube-clock.js')(8099), see = () => ({ state: c.state, stage: c.stage, left: Math.round(c.has() / 1000), mode: c.mode, plan: c.plan.join(), log: c.log.join() }), left = () => js('T.left(tm, Date.now())');
     await js(`(() => { if (!idle()) stopEarly(false); tm = T.fresh(st, 'pomo'); st.focus = 30; saveSt(); saveTm(); sync(); go('timer'); settingsSheet(); [...dlg.querySelectorAll('button')].find(b => b.textContent.startsWith('MarvelTubes clock')).click(); })()`); await nap(800); shot('13-clock-off');
     await js(`dlg.querySelector('input').value = '8.8.8.8'; [...dlg.querySelectorAll('button')].find(b => b.textContent === 'Connect').click()`); await nap(3000); is('only home addresses', (await js('dlg.textContent')).includes('home network'), await js('dlg.textContent'));
