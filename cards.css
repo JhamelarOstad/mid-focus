@@ -92,9 +92,9 @@ dialog .in:has(.ned){display:flex;flex-direction:column;height:min(640px,calc(va
 .metro .tick{border-color:currentColor}.metro .ghost{border-radius:0}
 .metro .tool .tools .mon{font-size:15px;font-weight:400}
 .skeuo:not(.night){--grip:#F6DDB6}.luna,.classic{--grip:#fff}
-.holo .board{--g:26px;--h:12px}.metro .board{--g:32px;--h:12px}.terminal .board{--g:26px;--h:14px;padding-top:0}.material .board{--g:8px;--h:8px}
+.holo .board{--g:26px;--h:12px}.metro .board{--g:12px;--h:12px}.metro .board:not(.free) .s-timer{margin-bottom:14px}.terminal .board{--g:26px;--h:14px;padding-top:0}.material .board{--g:8px;--h:8px}
 :is(.aero,.luna,.flat,.brick,.classic) .board{--g:12px;--h:12px}:is(.bw,.skeuo) .board{--g:18px;--h:16px}
-@media(min-width:860px){.metro .board.free{--g:28px;--h:28px}.holo .board.free{--g:24px;--h:24px}}
+@media(min-width:860px){.metro .board.free{--g:14px;--h:14px}.metro .free .hero{padding-right:16px}.holo .board.free{--g:24px;--h:24px}}
 :is(.holo,.metro,.classic,.bw,.brick,.terminal) :is(.tile,.nk){border-radius:2px}
 .tile,.ned,.nk{font-synthesis:weight style}.brick :is(.tile,.ned){font-size:inherit}.brick :is(.tile,.nk) b{font-weight:700!important}
 :is(.bw,.brick) :is(mark,.ned .h){background:currentColor;-webkit-text-fill-color:var(--page)}

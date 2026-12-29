@@ -111,6 +111,12 @@
 .metro #rings .name{color:var(--ink)!important;font-size:20px;font-weight:300}
 .metro #rings .name[aria-pressed=true]{color:var(--p2)!important}
 .metro .pick{min-height:52px}.metro .pick .play{color:var(--p2)}
+.metro .tool{--ink:#fff;--mute:rgba(255,255,255,.95);--p:#fff;--p2:#fff;--bad:#fff;--on-p:var(--tile);--page:var(--tile);--fbg:#fff;--fline:#fff;padding:12px 14px 14px;color:#fff;background:var(--tile)}
+.metro .s-calendar{--tile:#007A8F}.metro .s-todo{--tile:#00800F}.metro .s-notes{--tile:#C44100}.metro .s-reminders{--tile:#A20025}.metro .s-alarm{--tile:#5133AB}
+.metro .tool .link{color:#fff}.metro .tool .late{text-decoration:underline}
+.metro .tool .tile{background:rgba(0,0,0,.2);box-shadow:none}.metro .tool .tile:hover{background:rgba(0,0,0,.28)}.metro .tool .tile.up{background:color-mix(in srgb,var(--tile),#000 22%);box-shadow:0 0 0 2px #fff}
+.metro .tool mark{color:#000;background:#FFD400}
+.metro{--grip:var(--ink)}
 .metro dialog,.metro dialog[open]{width:100vw;max-width:none;max-height:100vh;max-height:100dvh;margin:0 0 auto;border-radius:0;background:var(--panel);box-shadow:none;transform:none;transition:none}
 .metro dialog::backdrop{background:rgba(0,0,0,.6);transition:none}
 .metro .in{--side:max(18px,calc(50vw - 320px));padding:calc(20px + var(--top)) var(--side) 24px;gap:16px}
@@ -126,4 +132,4 @@
 .metro #toast button{color:#fff;text-decoration:underline;font-weight:600}
 .metro .card>h2{font-size:28px;font-weight:300}
 @media(min-width:441px) and (max-width:859px){.metro header,.metro #nav,.metro #nav.four{padding-left:calc(50vw - 202px);padding-right:calc(50vw - 202px)}}
-@media(min-width:860px){.metro{--side0:calc(50vw - 432px)}.metro.deck{--side0:calc(50vw - var(--wide)/2 + 18px)}.metro #app{max-width:900px}.metro #p-timer{gap:40px}.metro .side{margin:0}.metro dialog:not([aria-label=Settings]),.metro dialog[open]:not([aria-label=Settings]){margin:auto 0}}
+@media(min-width:860px){.metro{--side0:calc(50vw - 432px)}.metro.deck{--side0:calc(50vw - var(--wide)/2 + 18px)}.metro #app{max-width:900px}.metro #p-timer:not(.board){gap:40px}.metro .side{margin:0}.metro dialog:not([aria-label=Settings]),.metro dialog[open]:not([aria-label=Settings]){margin:auto 0}}
