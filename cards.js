@@ -123,9 +123,9 @@ const Cards = (() => {
     sheet(a ? 'Alarm' : 'New alarm', [t, el('div', { className: 'chips wk', style: 'margin:0' }, wdays().map(i => el('button', { className: 'chip', 'aria-pressed': !!(days >> i & 1), 'aria-label': DN[i], onclick() { days ^= 1 << i; this.setAttribute('aria-pressed', !!(days >> i & 1)); } }, DN[i][0]))), el('p', { className: 'sub' }, 'Pick days to repeat it, or none to ring once.'), n, openNote(), el('div', { className: 'btns' }, a && btn('Delete', () => { closeSheet(); drop('alarm', [a.id], 'Alarm deleted.'); }, 'bad'), btn('Save', save, 'pri'))]);
   }
 
-  /* notes: tiles, the one changed last comes first. A note is written in a sheet, see notes.js. */
+  /* notes: tiles that can be dragged to another place, new ones come first. A note is written in a sheet, see notes.js. */
   const padList = el('div', { className: 'items tiles' }); let open = null, padW = 0;
-  const pads = () => data.pad.filter(x => x.text.trim()).sort((a, b) => b.u - a.u || b.c - a.c);
+  const pads = () => Core.tiles(data);
   function flush() {
     if (!open) return; clearTimeout(open.t); const v = open.ed.value(), x = data.pad.find(p => p.id === open.id); if (v === open.was) return;
     /* an empty note is kept only until its sheet closes */
@@ -143,15 +143,54 @@ const Cards = (() => {
   }
   /* For the widgets: shows a card ("notes", "todo", "reminders", "alarm", "calendar"). For notes, id opens that note and no id a new one. */
   api.open = (k, id) => { leaveBlack(); if (sheetOpen()) closeSheet(); if (page !== 'timer') go('timer'); if (!slot[k]) return; slot[k].scrollIntoView({ block: 'center' }); if (k === 'notes') { const x = data.pad.find(p => p.id === id); if (x || !id) noteSheet(x); } };
+  let cols = [], lifted = false; const tileOf = new Map();
+  /* like bricks: every tile goes under the shortest column */
+  function lay(ids) {
+    const high = cols.map(() => 0), at = cols.map(() => 0);
+    for (const id of ids) { const t = tileOf.get(id), i = high.indexOf(Math.min(...high)), c = cols[i], now = c.children[at[i]++]; if (now !== t) c.insertBefore(t, now || null); if (padW && !t.high) t.high = t.offsetHeight; high[i] += (t.high || 40) + 8; }
+  }
   function notes(again) {
-    const l = pads(), n = Math.max(1, Math.floor((padList.clientWidth + 8) / 150)), key = Core.canon([n, l.map(x => [x.id, x.text])]); if (!again && padList.dataset.k === key) return; padList.dataset.k = key; const top = padList.scrollTop;
-    if (!l.length) return padList.replaceChildren(none('Nothing written yet.'));
-    /* like bricks: every tile goes under the shortest column */
-    const cols = Array.from({ length: Math.min(n, Math.max(2, l.length)) }, () => el('div', { className: 'tcol' })), high = cols.map(() => 0); padList.replaceChildren(...cols);
-    for (const x of l) { const i = high.indexOf(Math.min(...high)), t = el('button', { className: 'tile', onclick: () => noteSheet(data.pad.find(p => p.id === x.id) || x) }, Notes.show(x.text)); cols[i].append(t); high[i] = padW ? high[i] + t.offsetHeight + 8 : high[i] + 1; }
-    for (const t of padList.querySelectorAll('.tile')) t.classList.toggle('cut', t.scrollHeight > t.clientHeight + 2); padList.scrollTop = top;
+    if (lifted) return; const l = pads(), n = Math.max(1, Math.floor((padList.clientWidth + 8) / 150)), key = Core.canon([n, l.map(x => [x.id, x.text])]); if (!again && padList.dataset.k === key) return; padList.dataset.k = key; const top = padList.scrollTop;
+    tileOf.clear(); if (!l.length) return padList.replaceChildren(none('Nothing written yet.'));
+    cols = Array.from({ length: Math.min(n, Math.max(2, l.length)) }, () => el('div', { className: 'tcol' })); padList.replaceChildren(...cols);
+    for (const x of l) tileOf.set(x.id, el('button', { className: 'tile', 'data-id': x.id, onclick: () => noteSheet(data.pad.find(p => p.id === x.id) || x) }, Notes.show(x.text)));
+    lay(l.map(x => x.id)); for (const t of tileOf.values()) t.classList.toggle('cut', t.scrollHeight > t.clientHeight + 2); padList.scrollTop = top;
   }
   new ResizeObserver(() => { const w = padList.clientWidth; if (w !== padW) { padW = w; notes(true); } }).observe(padList);
+
+  /* giving a tile another place: hold it on a touch screen, or just drag it with a mouse */
+  padList.addEventListener('pointerdown', e => {
+    const s = e.target.closest('.tile'); if (!s || lifted || e.button || !e.isPrimary || tileOf.size < 2) return;
+    const mouse = e.pointerType === 'mouse', id = s.dataset.id, x = e.clientX, y = e.clientY, start = pads().map(p => p.id); let l = start, last = e, raf = 0, t = 0, gx = 0, gy = 0, spot = null;
+    const at = () => { const b = padList.getBoundingClientRect(); return [last.clientX - b.left + padList.scrollLeft, last.clientY - b.top + padList.scrollTop]; };
+    const inside = (q, px, py, m) => px >= q.offsetLeft - m && px <= q.offsetLeft + q.offsetWidth + m && py >= q.offsetTop - m && py <= q.offsetTop + q.offsetHeight + m;
+    const step = () => {
+      const [px, py] = at();
+      /* after a change the pointer has to move on a little, or tiles of different sizes would keep trading places */
+      if (!spot || Math.hypot(px - spot[0], py - spot[1]) > 12) {
+        let to = null; if (!inside(s, px, py, 0)) { for (const q of tileOf.values()) if (q !== s && inside(q, px, py, 4)) to = q;
+          if (!to) { const c = cols.find(c => px >= c.offsetLeft - 4 && px <= c.offsetLeft + c.offsetWidth + 4), q = c && c.lastElementChild; if (c && !q) to = tileOf.get(l[l.length - 1]); else if (q && py > q.offsetTop + q.offsetHeight) to = q; } }
+        if (to && to !== s) {
+          const old = new Map([...tileOf.values()].map(q => [q, [q.offsetLeft, q.offsetTop]])), j = l.indexOf(to.dataset.id), m = l.filter(k => k !== id); m.splice(j, 0, id); l = m; spot = [px, py]; lay(l); buzz('tick');
+          for (const [q, [a, b]] of old) { const dx = a - q.offsetLeft, dy = b - q.offsetTop; if (q !== s && (dx || dy) && !calm.matches) q.animate({ translate: [`${dx}px ${dy}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); }
+        }
+      }
+      s.style.translate = `${px - gx - s.offsetLeft}px ${py - gy - s.offsetTop}px`;
+    };
+    const roll = () => { const b = padList.getBoundingClientRect(), v = last.clientY < b.top + 44 ? last.clientY - b.top - 44 : last.clientY > b.bottom - 44 ? last.clientY - b.bottom + 44 : 0; if (v) { const was = padList.scrollTop; padList.scrollTop += Math.max(-9, Math.min(9, v / 5)); if (padList.scrollTop !== was) step(); } raf = requestAnimationFrame(roll); };
+    const lift = () => { if (!s.isConnected) return stop(false); lifted = true; const b = padList.getBoundingClientRect(); gx = x - b.left + padList.scrollLeft - s.offsetLeft; gy = y - b.top + padList.scrollTop - s.offsetTop; s.classList.add('up'); document.documentElement.classList.add('held-any'); getSelection().removeAllRanges(); buzz('on'); raf = requestAnimationFrame(roll); step(); };
+    const go = ev => { if (ev.pointerId !== e.pointerId) return; last = ev; if (lifted) return step(); if (Math.hypot(ev.clientX - x, ev.clientY - y) > (mouse ? 5 : 9)) mouse ? lift() : stop(false); };
+    const stop = ok => {
+      clearTimeout(t); cancelAnimationFrame(raf); removeEventListener('pointermove', go); removeEventListener('pointerup', up); removeEventListener('pointercancel', no); removeEventListener('keydown', esc, true); if (!lifted) return;
+      const eat = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60);
+      const [px, py] = at(); if (!ok) lay(l = start); const dx = px - gx - s.offsetLeft, dy = py - gy - s.offsetTop; s.style.translate = ''; s.classList.remove('up'); document.documentElement.classList.remove('held-any'); lifted = false;
+      if (!calm.matches) s.animate({ translate: [`${dx}px ${dy}px`, '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' });
+      if (l.join() !== start.join()) { padList.dataset.k = Core.canon([Math.max(1, Math.floor((padList.clientWidth + 8) / 150)), l.map(k => { const p = data.pad.find(p => p.id === k) || {}; return [p.id, p.text]; })]); edit(d => { d.tiles = { u: Date.now(), l }; }); } else notes();
+    };
+    const up = ev => { if (ev.pointerId === e.pointerId) stop(true); }, no = ev => { if (ev.pointerId === e.pointerId) stop(false); }, esc = ev => { if (lifted && ev.key === 'Escape') { ev.stopPropagation(); stop(false); } };
+    addEventListener('pointermove', go); addEventListener('pointerup', up); addEventListener('pointercancel', no); addEventListener('keydown', esc, true); if (!mouse) t = setTimeout(lift, 350);
+  });
+  padList.addEventListener('touchmove', e => { if (lifted && e.cancelable) e.preventDefault(); }, { passive: false }); padList.addEventListener('contextmenu', e => { if (coarse && e.target.closest('.tile')) e.preventDefault(); });
   const put_ = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 
   /* calendar */
