@@ -14,7 +14,7 @@ const IC = { get: '<path d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/>', play: '<path 
 /* ---------- saved data ---------- */
 const coarse = matchMedia('(pointer:coarse)').matches;
 const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', bloom: 'Bloom', tide: 'Tide', knock: 'Knock' };
-const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED' };
+const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED', holo: 'Holo' };
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
 const DEF = { dv: 2, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
@@ -179,13 +179,13 @@ const fxNow = () => calm.matches || lowBat() ? 'none' : st.fx;
 function enterBlack(preview) {
   if (black) return;
   black = true; previewing = !!preview; enterAt = Date.now(); $('#black').hidden = false; document.body.classList.add('isblack');
-  $('meta[name=theme-color]').content = '#000000'; $('#fxpv') && Effects.stop();
+  document.documentElement.classList.add('blackout'); hideMenu(); $('meta[name=theme-color]').content = '#000000'; $('#fxpv') && Effects.stop();
   shift(); draw(); Effects.start($('#fx'), fxNow()); Pals.enter(); goFull(); keepAwake();
 }
 function leaveBlack() {
   if (!black) return;
   black = false; leaveFull(); Effects.stop(); Pals.leave(); $('#black').hidden = true; document.body.classList.remove('isblack');
-  $('meta[name=theme-color]').content = '#E5DED4'; lastInput = Date.now(); sync(); startPreview();
+  document.documentElement.classList.remove('blackout'); $('meta[name=theme-color]').content = Look.bar(); lastInput = Date.now(); sync(); startPreview();
   if (noteFor) { const s = noteFor; noteFor = ''; if (sidMs(s) && !db.notes[s] && tm.run) askNote(s); }
 }
 /* Moves the time a little every minute so no pixel stays lit in one place. */
@@ -220,7 +220,7 @@ addEventListener('change', e => { const t = e.target; if (e.isTrusted && t.type 
 addEventListener('input', e => { if (e.isTrusted && e.target.type === 'range') buzz('tick'); }, { capture: true, passive: true });
 let sizeT = 0;
 addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(resized, 120); });
-function resized() { if (black) { shift(); Pals.resize(); Effects.start($('#fx'), fxNow()); } else startPreview(); }
+function resized() { pill($('#nav'), $('#nav [aria-current]')); if (black) { shift(); Pals.resize(); Effects.start($('#fx'), fxNow()); } else startPreview(); }
 
 /* ---------- drawing ---------- */
 const clk = new Clock($('#clock')), bclk = new Clock($('#bclock'));
@@ -246,14 +246,14 @@ const barsOf = (keys, d, today) => { const max = Math.max(MIN * 30, ...keys.map(
 function drawSide(d, k, t, goal) {
   const keys = Core.weekKeys(k, st.week, 0), wk = keys.reduce((a, x) => a + dayT(d, x), 0), s = Core.streak(d, k);
   const key = [k, Core.dur(t), Core.dur(wk), s, goal, st.week, goal && Math.floor(t / goal * 60)].join(); if (key === sideKey) return; sideKey = key;
-  put($('#today strong'), Core.dur(t)); put($('#streak strong'), s + (s === 1 ? ' day' : ' days'));
+  put($('#today strong'), Core.dur(t)); $('#today strong').dataset.goal = goal ? ' of ' + Core.dur(goal) : ''; put($('#streak strong'), s + (s === 1 ? ' day' : ' days'));
   $('#today .ring').replaceChildren(...(goal ? [goalRing(t / goal)] : []));
   $('#today').setAttribute('aria-label', 'Today ' + Core.dur(t) + (goal ? ', goal ' + Core.dur(goal) : ''));
   $('#week').replaceChildren(el('div', { className: 'row' }, el('h3', {}, 'This week'), el('b', {}, Core.dur(wk))),
     el('div', { className: 'bars' }, barsOf(keys, d, k).map(([q, h, now]) => el('div', { className: now ? 'now' : '' }, el('div', { className: 'col' }, el('i', { style: `height:${h}%` })), DN[Core.keyDate(q).getDay()][0]))));
 }
 function goalRing(f) {
-  const g = svg('<circle cx="12" cy="12" r="9.200" stroke="rgba(124,58,237,.2)"/><circle cx="12" cy="12" r="9.200" stroke="#7C3AED"/>'), c = g.lastChild, L = 57.8;
+  const g = svg('<circle cx="12" cy="12" r="9.200" style="stroke:var(--p);opacity:.22"/><circle cx="12" cy="12" r="9.200" style="stroke:var(--p)"/>'), c = g.lastChild, L = 57.8;
   c.setAttribute('stroke-dasharray', `${Math.min(1, f) * L} ${L + 9}`); if (f <= 0) c.remove(); g.style.strokeWidth = 3.2; return g;
 }
 function examLine() {
@@ -263,17 +263,18 @@ function examLine() {
 /* Slides the white pill under the chosen button. */
 function pill(box, b) { const p = box.querySelector('.pill'), w = b.offsetWidth; if (!w) return; p.style.width = w + 'px'; const x = b.offsetLeft + 'px', was = p.style.translate; if (was === x) return; p.style.translate = x;
   /* it stretches on the way, like a drop */
-  if (was && p.animate && !calm.matches) p.animate({ scale: ['1 1', '1.16 .9', '1 1'] }, { duration: 380, easing: 'ease-in-out' }); }
+  if (was && p.animate && !calm.matches && !Look.holo()) p.animate({ scale: ['1 1', '1.16 .9', '1 1'] }, { duration: 380, easing: 'ease-in-out' }); }
 /* Everything that changes on an action rather than every second. */
 function sync() {
   const r = document.documentElement, watch = tm.mode === 'watch';
-  r.style.setProperty('--tc', Core.onGlass(st.color)); r.style.setProperty('--tb', Core.onBlack(st.color)); r.style.setProperty('--dim', st.bright / 100);
+  r.style.setProperty('--tc', Look.holo() || Look.dark() ? Core.onBlack(st.color) : Core.onGlass(st.color)); r.style.setProperty('--tb', Core.onBlack(st.color)); r.style.setProperty('--dim', st.bright / 100);
   r.classList.toggle('shadow', st.shadow); r.classList.toggle('glow', st.glow);
   for (const b of $('#mode').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
-  pill($('#mode'), $('#mode [aria-pressed=true]'));
+  pill($('#mode'), $('#mode [aria-pressed=true]')); put($('#spin'), watch ? 'Stopwatch' : 'Timer');
   $('#subject').replaceChildren(el('i', { className: 'dot', style: 'background:' + subColor(tm.sub) }), el('span', {}, tm.sub ? subName(tm.sub) : 'Choose a subject'), svg(IC.down));
   const play = $('#play'); if (play.dataset.r !== String(tm.run)) { play.dataset.r = tm.run; play.replaceChildren(svg(tm.run ? IC.pause : IC.play)); play.setAttribute('aria-label', tm.run ? 'Pause' : 'Start'); play.classList.add('pop'); }
   $('#skip').replaceChildren(svg(watch ? IC.done : IC.skip)); $('#skip').setAttribute('aria-label', watch ? 'Finish' : 'Skip');
+  $('#reset').classList.toggle('off', idle() && (watch || !tm.cyc && tm.phase === 'focus')); $('#skip').classList.toggle('off', watch && idle());
   $('#reset').style.opacity = $('#skip').style.opacity = watch && idle() ? .45 : 1;
   put($('#phase'), watch ? (st.goal ? 'Daily goal' : 'Stopwatch') : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase]);
   put($('#cycle'), watch ? (st.goal ? Core.dur(st.goal * MIN) : '') : `Cycle ${Math.min(st.cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${st.cycles}`);
@@ -450,7 +451,22 @@ function stepper(v, lo, hi, by, fn) {
 /* Turning it on is felt too, turning it off is silent. */
 function hapticSwitch() { const t = toggle('Haptics', 'Small taps you can feel when you use the app', st.haptics, v => { put1('haptics', v); buzz('on'); }); t.lastChild.dataset.quiet = 1; return t; }
 const setRow = (name, hint, ctl) => el('div', { className: 'set' }, el('span', {}, name, hint && el('span', { className: 'sub' }, hint)), ctl);
-const choice = (opts, v, fn, label) => { const s = el('select', { 'aria-label': label, onchange() { fn(this.value); } }, Object.entries(opts).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s; };
+const choice = (opts, v, fn, label) => { if (Look.holo() && !onTv) return spinner(opts, v, fn, label); const s = el('select', { 'aria-label': label, onchange() { fn(this.value); } }, Object.entries(opts).map(([k, n]) => el('option', { value: k }, n))); s.value = v; return s; };
+const slider = p => { const i = el('input', p), f = () => i.style.setProperty('--f', (i.value - i.min) / (i.max - i.min)); i.addEventListener('input', f); f(); return i; };
+/* Holo's own drop-down list. A web page can't restyle the one Android opens. */
+const onTv = !!(window.MidNative && MidNative.tv && MidNative.tv());
+let menuEl = null;
+const hideMenu = () => { const m = menuEl; menuEl = null; if (m) m.remove(); return !!m; };
+function menu(at, opts, v, fn) {
+  if (hideMenu()) return;
+  const r = at.getBoundingClientRect(), m = menuEl = el('div', { className: 'menu', popover: 'auto', on: { toggle(e) { if (e.newState === 'closed' && menuEl === m) hideMenu(); } } }, opts.map(([k, n]) => el('button', { 'aria-pressed': k === v, onclick() { hideMenu(); at.focus({ preventScroll: true }); fn(k); } }, n)));
+  (dlg.open ? dlg : document.body).append(m); if (m.showPopover) m.showPopover();
+  const w = Math.max(r.width, Math.ceil(m.getBoundingClientRect().width) + 1), h = m.offsetHeight, below = innerHeight - r.bottom - 8;
+  m.style.width = w + 'px'; m.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px'; m.style.top = (h <= below || below > r.top ? r.bottom : Math.max(8, r.top - h)) + 'px'; m.style.maxHeight = Math.max(below, r.top - 8) + 'px';
+  const on = m.querySelector('[aria-pressed=true]') || m.firstChild; if (on) on.focus({ preventScroll: true });
+}
+function spinner(opts, v, fn, label) { const b = el('button', { className: 'spin', 'aria-label': label + ', ' + opts[v], onclick() { menu(b, Object.entries(opts), v, k => { if (k === v) return; v = k; b.textContent = opts[k]; b.setAttribute('aria-label', label + ', ' + opts[k]); fn(k); }); } }, opts[v]); return b; }
+for (const t of [dlg, window]) t.addEventListener('scroll', () => { if (menuEl) hideMenu(); }, { passive: true });
 const put1 = (k, v) => { st[k] = v; saveSt(); if (['focus', 'short', 'long'].includes(k) && idle() && tm.mode === 'pomo') { tm.len = st[tm.phase] * MIN; saveTm(); } sync(); };
 const lengths = () => {
   const box = el('div', { className: 'box' }), fill = () => box.replaceChildren(setRow('Focus', 'Minutes', stepper(st.focus, 1, 180, 5, v => put1('focus', v))), setRow('Break', '', stepper(st.short, 1, 60, 1, v => put1('short', v))), setRow('Long break', '', stepper(st.long, 1, 90, 5, v => put1('long', v))), setRow('Cycles before a long break', '', stepper(st.cycles, 1, 10, 1, v => put1('cycles', v))));
@@ -477,21 +493,45 @@ function apkLink() {
 }
 /* Every version, for every browser, for example to fetch it on a computer. */
 const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
+/* A new look: the open settings are built again where they were, the page behind by the event below. */
+function relook(o) { Look.set(o); const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
+addEventListener('midfocus-look', () => { hideMenu(); sync(); pill($('#nav'), $('#nav [aria-current]')); if (page === 'style') { stylePage(); startPreview(); } });
 function settingsSheet() {
   const H = t => el('h3', { style: 'margin-top:8px' }, t), imp = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange() { if (this.files[0]) importData(this.files[0]); this.value = ''; } });
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
-  sheet('Settings', [apkLink(), releases(), install, H('Timer'), lengths(), lenHint(),
+  sheet('Settings', [apkLink(), releases(), install, H('Look'), el('div', { className: 'box', id: 'look' },
+      setRow('Theme', Look.holo() ? 'The old Android look, always dark' : '', choice({ glass: 'Glass', holo: 'Holo' }, Look.get().ui, v => relook({ ui: v }), 'Theme')),
+      !Look.holo() && setRow('Dark mode', '', choice({ off: 'Off', on: 'On', auto: ios || /Android/i.test(navigator.userAgent) ? 'Same as phone' : 'Same as device' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode'))),
+    H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
-    el('div', { className: 'box' }, setRow('Volume', '', el('input', { type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', 'With the ring', st.vibrate, v => put1('vibrate', v)) : null),
+    el('div', { className: 'box' }, setRow('Volume', '', slider({ type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', 'With the ring', st.vibrate, v => put1('vibrate', v)) : null),
     canBuzz() && el('div', { className: 'box' }, hapticSwitch()),
     Bell.row(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
     H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen when black', 'Hides the status bar, where the browser allows it', st.full, v => put1('full', v)) : null),
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
     H('Sync'), Sync.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
-    H('About'), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display and DSEG, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
+    H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'See'))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG and Roboto, under the SIL Open Font License. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
   ]);
+}
+/* ---------- what's new ----------
+   Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
+const NEWS = { id: '2026-12-29', list: [
+  ['Holo theme', 'The old Android look, with everything still in it. Settings, then Look.'],
+  ['Dark mode', 'Dark blue glass with the same purple. Also under Look, and it can follow your device.'],
+  ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
+] };
+let newsDue = false, newsT = 0;
+function newsCheck() {
+  if (store.get('news') === NEWS.id) return;
+  if (['settings', 'data', 'timer', 'news'].some(k => store.get(k) != null)) { newsDue = true; newsSoon(); } else store.set('news', NEWS.id);
+}
+const newsSoon = () => { if (!newsDue) return; clearTimeout(newsT); newsT = setTimeout(() => { if (!newsDue || tm.run || black || document.hidden || sheetOpen() || typing()) return; if (store.get('news') === NEWS.id) { newsDue = false; return; } newsSheet(); }, 900); };
+addEventListener('midfocus-sync', newsSoon); document.addEventListener('visibilitychange', newsSoon);
+function newsSheet() {
+  newsDue = false; store.set('news', NEWS.id);
+  sheet('What’s new', [el('div', { className: 'box list' }, NEWS.list.map(([t, d]) => el('div', {}, el('b', {}, t), el('div', { className: 'sub' }, d)))), el('div', { className: 'btns' }, btn('Open Settings', () => settingsSheet()), btn('Got it', closeSheet, 'pri'))]);
 }
 function exportData() {
   const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st };
@@ -507,7 +547,7 @@ async function importData(f) {
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); store.set('news', NEWS.id); Look.set({ ui: 'glass', dark: 'off' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
@@ -525,17 +565,17 @@ function stylePage() {
   const y = scrollY, foc = document.activeElement && document.activeElement.dataset.k;
   const why = st.fx !== 'none' && (calm.matches ? 'Your device asks for less motion, so effects are off.' : lowBat() ? 'Battery is low, so effects are resting.' : '');
   $('#p-style').replaceChildren(el('div', { className: 'wide' }, pvEl),
-    el('section', { className: 'g card' }, el('h3', {}, 'Font'), el('div', { className: 'fonts' }, Object.entries(FONTS).map(([k, n]) => { const c = el('span'), b = el('button', { 'data-k': 'f' + k, 'aria-pressed': st.font === k, onclick: () => S('font', k) }, el('div', { className: 'bx' }, c), n); new Clock(c).set('24:59', k, false); c.style.setProperty('--tc', '#1D1D1F'); return b; }))),
+    el('section', { className: 'g card' }, el('h3', {}, 'Font'), el('div', { className: 'fonts' }, Object.entries(FONTS).map(([k, n]) => { const c = el('span'), b = el('button', { 'data-k': 'f' + k, 'aria-pressed': st.font === k, onclick: () => S('font', k) }, el('div', { className: 'bx' }, c), n); new Clock(c).set('24:59', k, false); c.style.setProperty('--tc', 'var(--ink)'); return b; }))),
     el('section', { className: 'g card' }, el('h3', {}, 'Colour'), el('div', { className: 'sws' }, Object.entries(COLORS).map(([n, c]) => el('button', { className: 'sw', 'data-k': 'c' + n, style: 'background:' + c, 'aria-label': n, 'aria-pressed': st.color === c, onclick: () => S('color', c) })),
-      el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Colours are darkened on the glass and lightened on black where needed, so the time stays readable.')),
+      el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, (Look.holo() || Look.dark() ? 'Dark colours are lightened a little' : 'Colours are darkened on the glass and lightened on black where needed') + ', so the time stays readable. The Holo font always has blue seconds.')),
     el('section', { className: 'g card' }, el('h3', {}, 'Black screen effect'), el('div', { className: 'chips' }, Object.entries(FXS).map(([k, n]) => el('button', { className: 'chip', 'data-k': 'x' + k, 'aria-pressed': st.fx === k, onclick() { S('fx', k); startPreview(); } }, n))), why && el('p', { className: 'sub', style: 'margin-top:10px' }, why), el('button', { className: 'btn', style: 'width:100%;margin-top:14px', onclick: () => enterBlack(true) }, 'Try the black screen'), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Turn your phone’s brightness down too. It saves the most battery.')),
     Pals.section(),
-    el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', el('input', { type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
+    el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', Look.holo() ? 'On the timer page' : 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', slider({ type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
   );
   scrollTo(0, y); if (foc) { const f = document.querySelector(`[data-k="${foc}"]`); if (f) { f.focus({ preventScroll: true }); spring(f); } }
 }
 /* The page is built again after a choice, so the button's bounce is carried on here. */
-const spring = e => { if (e.animate && !calm.matches) e.animate({ scale: [.93, 1] }, { duration: 500, easing: CSS.supports('transition-timing-function', 'linear(0,1)') ? getComputedStyle(document.documentElement).getPropertyValue('--spring') : 'ease-out' }); };
+const spring = e => { if (e.animate && !Look.holo() && !calm.matches) e.animate({ scale: [.93, 1] }, { duration: 500, easing: CSS.supports('transition-timing-function', 'linear(0,1)') ? getComputedStyle(document.documentElement).getPropertyValue('--spring') : 'ease-out' }); };
 
 /* ---------- pages and buttons ---------- */
 function go(p) {
@@ -563,7 +603,11 @@ $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.ta
 $('#play').onclick = () => tm.run ? pause() : start();
 $('#reset').onclick = () => { if (!idle()) stopEarly(false); else if (tm.mode === 'pomo' && (tm.cyc || tm.phase !== 'focus')) { setPhase('focus', 0); sync(); } };
 $('#skip').onclick = () => { if (tm.mode === 'watch' && idle()) return; stopEarly(true); };
-$('#subject').onclick = () => subjectSheet();
+$('#subject').onclick = () => {
+  if (!Look.holo() || onTv) return subjectSheet();
+  const live = db.subjects.filter(s => !s.gone); menu($('#subject'), [['', 'No subject'], ...live.map(s => [s.id, s.name]), [1, live.length ? 'Edit subjects…' : 'Add subjects…']], tm.sub, v => v === 1 ? subjectSheet() : setSubject(v));
+};
+$('#spin').onclick = () => menu($('#spin'), [['pomo', 'Timer'], ['watch', 'Stopwatch']], tm.mode, setMode);
 $('#clockBtn').onclick = () => { if (tm.mode === 'pomo') lengthSheet(); };
 $('#settings').onclick = settingsSheet; $('#exam').onclick = examSheet;
 for (const s of ['#today', '#streak', '#week']) $(s).onclick = () => go('stats');
@@ -580,7 +624,7 @@ let asked = false;
 function askPersist() { if (asked) return; asked = true; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
 
 /* ---------- start ---------- */
-load(); go('timer'); sync(); tick(); ringSrc(st.ring);
+load(); newsCheck(); go('timer'); sync(); tick(); ringSrc(st.ring);
 if (/FBAN|FBAV|Instagram|Messenger/i.test(navigator.userAgent)) toast('Open this in your browser to keep your history.', 'OK', () => {}, 12000);
 if ('serviceWorker' in navigator && /^http/.test(location.protocol)) {
   const had = !!navigator.serviceWorker.controller;

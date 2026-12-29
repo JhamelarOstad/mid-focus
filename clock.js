@@ -1,10 +1,11 @@
-/* Draws the time in one of six styles. Only digits that changed are touched. */
+/* Draws the time in one of seven styles. Only digits that changed are touched. */
 (function () {
   'use strict';
   const DOTS = ['.###. #...# #...# #...# #...# #...# .###.', '..#.. .##.. #.#.. ..#.. ..#.. ..#.. #####', '.###. #...# ....# ..##. .#... #.... #####', '##### ....# ...#. ..##. ....# #...# .###.', '...#. ..##. .#.#. #..#. ##### ...#. ...#.', '##### #.... #.##. ##..# ....# #...# .###.', '..##. .#... #.... #.##. ##..# #...# .###.', '##### ....# ...#. ...#. ..#.. .#... .#...', '.###. #...# #...# .###. #...# #...# .###.', '.###. #...# #..## .##.# ....# ...#. .##..']
     .map(s => s.replace(/ /g, ''));
   /* width of a digit and of the colon, in em */
-  const FONTS = { dots: [.62, .34], clean: [.66, .32], thin: [.64, .3], round: [.61, .3], serif: [.6, .32], led: [.84, .26] };
+  const FONTS = { dots: [.62, .34], clean: [.66, .32], thin: [.64, .3], round: [.61, .3], serif: [.6, .32], led: [.84, .26], holo: [.547, .23] };
+  const BOLD = .585; /* holo: the first part is bold and a little wider */
   const NS = 'http://www.w3.org/2000/svg';
   const rect = (x, y) => { const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', x + .095); r.setAttribute('y', y + .095); r.setAttribute('width', .81); r.setAttribute('height', .81); return r; };
   function dotCell(ch) {
@@ -32,10 +33,10 @@
       if (build) {
         if (this.font) this.el.classList.remove('f-' + this.font);
         this.el.classList.add('f-' + font); this.font = font;
-        const n = text.replace(/:/g, '').length, f = FONTS[font];
-        this.el.style.setProperty('--w', (n * f[0] + (text.length - n) * f[1]).toFixed(3));
+        const n = text.replace(/:/g, '').length, f = FONTS[font], heavy = font === 'holo' ? text.indexOf(':') < 0 ? n : text.indexOf(':') : 0;
+        this.el.style.setProperty('--w', (n * f[0] + (text.length - n) * f[1] + heavy * (BOLD - f[0])).toFixed(3));
         this.el.style.setProperty('--d', f[0] + 'em'); this.el.style.setProperty('--c', f[1] + 'em');
-        this.cells = [...text].map(ch => { const c = document.createElement('span'); c.className = ch === ':' ? 'cl' : 'dg'; c.append(font === 'dots' ? dotCell(ch) : document.createElement('b')); return c; });
+        this.cells = [...text].map((ch, i) => { const c = document.createElement('span'); c.className = (ch === ':' ? 'cl' : 'dg') + (i < heavy ? ' hv' : ''); c.append(font === 'dots' ? dotCell(ch) : document.createElement('b')); return c; });
         this.el.replaceChildren(...this.cells);
       }
       this.jobs.forEach(clearTimeout); this.jobs = [];
