@@ -64,6 +64,12 @@ final class Bridge {
     @JavascriptInterface public void check(int id) { work(id, Updater::check); }
     @JavascriptInterface public void update(int id, String json) { work(id, () -> { Updater.install(new JSONObject(json)); return true; }); }
 
+    /** The optional MarvelTubes clock. */
+    @JavascriptInterface public String tube() { try { return Tube.state().toString(); } catch (Exception e) { return "{}"; } }
+    @JavascriptInterface public void tubeConnect(int id, String address) { work(id, () -> Tube.connect(address)); }
+    @JavascriptInterface public void tubeFind(int id) { work(id, () -> { try { return Tube.find(); } catch (java.io.IOException e) { throw new Updater.Say(e.getMessage()); } }); }
+    @JavascriptInterface public void tubeForget() { Tube.forget(); }
+
     interface Job { Object run() throws Exception; }
     static void work(int id, Job j) {
         new Thread(() -> {

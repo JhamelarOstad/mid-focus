@@ -53,10 +53,18 @@ const Native = (() => {
 
   /* ---------- timer: notification, alarm and ring ---------- */
   let sent = '';
+  /* Where a MarvelTubes clock should be: its stages are focus, break, focus, break and so on, with the long break last.
+     Null means the clock is free: nothing has started, or the stopwatch is on. */
+  function tubePlan(now) {
+    if (tm.mode !== 'pomo' || idle() && tm.phase === 'focus' && !tm.cyc) return null;
+    const plan = []; for (let i = 1; i <= st.cycles; i++) plan.push(st.focus, i < st.cycles ? st.short : st.long);
+    const stage = tm.phase === 'long' ? plan.length - 1 : tm.phase === 'short' ? 2 * tm.cyc - 1 : 2 * tm.cyc;
+    return { run: tm.run, at: tm.run ? T.endAt(tm) : 0, left: tm.run ? 0 : T.left(tm, now), len: tm.len, stage: Math.max(0, Math.min(plan.length - 1, stage)), plan };
+  }
   function tellPlan() {
     const watch = tm.mode === 'watch', now = Date.now();
     const p = JSON.stringify({ run: tm.run, paused: !tm.run && !idle(), watch, focus: tm.phase === 'focus', at: !tm.run ? 0 : watch ? now - T.elapsed(tm, now) : T.endAt(tm),
-      name: watch ? 'Stopwatch' : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase], sub: tm.sub && (watch || tm.phase === 'focus') ? subName(tm.sub) : '', ring: st.ring, vol: st.vol, vibrate: st.vibrate });
+      name: watch ? 'Stopwatch' : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase], tube: tubePlan(now), sub: tm.sub && (watch || tm.phase === 'focus') ? subName(tm.sub) : '', ring: st.ring, vol: st.vol, vibrate: st.vibrate });
     if (p !== sent) { sent = p; N.plan(p); }
   }
 
@@ -94,6 +102,20 @@ const Native = (() => {
   const setupRows = () => { setupBox = el('div', { className: 'box' }); fillSetup(); return setupBox; };
   function setup() { save('setup', '1'); sheet('Before you start.', [el('p', {}, 'Mid Focus works best with these. You can change them later in Settings.'), setupRows(), btn('Done', closeSheet, 'pri')]); }
 
+  /* ---------- MarvelTubes clock ---------- */
+  const tube = () => JSON.parse(N.tube());
+  function tubeSheet() {
+    const t = tube(), done = msg => { sent = ''; tellPlan(); tubeSheet(); toast(msg); };
+    if (t.addr) return sheet('MarvelTubes clock', [el('p', {}, `Connected to ${t.name} at ${t.addr}.`), t.say && el('p', { className: 'sub', role: 'status' }, t.say),
+      el('p', { className: 'sub' }, 'Start, pause and skip here, and the clock follows. Buttons on the clock don’t change this timer.'),
+      el('div', { className: 'btns' }, btn('Disconnect', () => { N.tubeForget(); tubeSheet(); }), btn('Done', closeSheet, 'pri'))]);
+    const f = el('input', { className: 'field', maxLength: 80, placeholder: 'Address, such as 192.168.0.25', 'aria-label': 'Clock address', inputMode: 'url', autocapitalize: 'off', spellcheck: false }), note = el('p', { className: 'sub', role: 'status' });
+    const go = async (say, what, ...a) => { for (const b of [find, join]) b.disabled = true; put(note, say); try { done('Connected to ' + (await ask(what, ...a)).name + '.'); } catch (e) { put(note, e.message); } for (const b of [find, join]) b.disabled = false; };
+    const find = btn('Find it', () => go('Looking around on your Wi-Fi…', 'tubeFind')), join = btn('Connect', () => go('Connecting…', 'tubeConnect', f.value), 'pri');
+    sheet('MarvelTubes clock', [el('p', {}, 'Show your focus and breaks on a MarvelTubes clock with a Pomodoro mode. The clock and this phone need to be on the same Wi-Fi.'), f, note, el('div', { className: 'btns' }, find, join),
+      el('p', { className: 'sub' }, 'Your focus lengths replace the ones saved on the clock.')]);
+  }
+
   /* ---------- small changes to the app's own screens ---------- */
   function settingsExtras() {
     const ps = [...dlg.querySelectorAll('p')], find = t => ps.find(p => p.textContent.startsWith(t)), H = t => el('h3', { style: 'margin-top:8px' }, t);
@@ -101,7 +123,7 @@ const Native = (() => {
     const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm'))));
     const kept = find('Your history is kept'); if (kept) put(kept, 'Your history is kept on this device. Removing the app erases it, so sync or export a backup now and then.');
     const about = [...dlg.querySelectorAll('h3')].find(h => h.textContent === 'About');
-    if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
+    if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), !N.tv() && el('button', { className: 'set', onclick: tubeSheet }, 'MarvelTubes clock', el('b', {}, tube().addr ? 'On' : 'Off')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
   }
   function styleExtras() {
     const p = [...document.querySelectorAll('#p-style p')].find(p => p.textContent.startsWith('Turn your phone’s brightness')); if (!p) return;

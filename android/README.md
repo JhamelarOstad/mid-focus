@@ -11,3 +11,6 @@ The web app from the folder above, bundled into a small native shell. No librari
 Raise `versionName` in `app/build.gradle`, sign the APKs, and attach them to a GitHub release as `mid-focus-1.2.3.apk` and `mid-focus-tv-1.2.3.apk`. The release text is shown in the app as "what's new". Drafts and prereleases are ignored by the apps.
 
 Zimi is an original character by Zannatun Nayeem Zeem and can't be used without Zeem's permission.
+
+## MarvelTubes clock
+Optional, phone app only. `TubeSync.java` keeps a MarvelTubes clock on the home Wi-Fi in step with the timer, `Tube.java` reaches it. The clock's commands come from its own control page, not from documentation. `test/tube.sh` checks the logic, `test/cdp.js` the whole way against `test/tube-clock.js`.

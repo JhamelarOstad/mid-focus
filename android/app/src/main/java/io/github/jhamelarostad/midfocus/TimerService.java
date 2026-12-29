@@ -35,6 +35,7 @@ public class TimerService extends Service {
         App.prefs().edit().putString("plan", json).apply();
         alarm();
         refresh();
+        Tube.plan(plan);
     }
 
     /** A paused timer keeps its notification only while the app is out of sight, so it can be resumed from there. */
