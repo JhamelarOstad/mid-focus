@@ -14,11 +14,11 @@ const IC = { get: '<path d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/>', play: '<path 
 /* ---------- saved data ---------- */
 const coarse = matchMedia('(pointer:coarse)').matches;
 const RINGS = { hassium: 'Hassium', rise: 'Rise', bowl: 'Bowl', drops: 'Drops', bloom: 'Bloom', tide: 'Tide', knock: 'Knock' };
-const FONTS = { dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED', holo: 'Holo' };
+const FONTS = { auto: 'Theme’s own', dots: 'Dot matrix', clean: 'Clean', thin: 'Thin', round: 'Rounded', serif: 'Serif', led: 'LED', holo: 'Holo', glass: 'Glass', aero: 'Aero', player: 'Player', counter: 'Counter', flip: 'Flip', wheel: 'Wheel', outline: 'Outline', brick: 'Brick', ascii: 'ASCII' };
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
-const DEF = { dv: 2, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'dots', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
-const LIM = { dv: [2, 2], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
+const DEF = { dv: 3, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 1, font: 'auto', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
+const LIM = { dv: [3, 3], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
 const store = {
@@ -29,8 +29,8 @@ const store = {
     catch (e) { if (storageOk) { storageOk = false; toast('This browser isn’t saving your data. Export a backup.', 'Export', exportData, 9000); } return false; }
   }
 };
-/* dv is the version of the defaults. Before 2 both auto-starts were off, so an "off" saved back then was only the old default. */
-const readSet = v => { if (v && typeof v === 'object' && !(v.dv >= 2)) { v = Object.assign({}, v); for (const k of ['autoBreak', 'autoFocus']) if (!v[k]) delete v[k]; } return Core.settings(v, DEF, LIM); };
+/* dv is the version of the defaults. Before 2 both auto-starts were off, so an "off" saved back then was only the old default. Before 3 the font was dot matrix until changed; now each theme brings its own clock. */
+const readSet = v => { if (v && typeof v === 'object' && !(v.dv >= 3)) { v = Object.assign({}, v); if (!(v.dv >= 2)) for (const k of ['autoBreak', 'autoFocus']) if (!v[k]) delete v[k]; if (v.font === 'dots') delete v.font; } return Core.settings(v, DEF, LIM); };
 let st, db, tm, days, lastSub;
 const freshDb = () => ({ sessions: [], subjects: [], exams: [], notes: {}, gone: {}, nu: {} });
 function loadDb() {
@@ -223,15 +223,16 @@ addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(resiz
 function resized() { pill($('#nav'), $('#nav [aria-current]')); if (black) { shift(); Pals.resize(); Effects.start($('#fx'), fxNow()); } else startPreview(); }
 
 /* ---------- drawing ---------- */
-const clk = new Clock($('#clock')), bclk = new Clock($('#bclock'));
+const clk = new Clock($('#clock')), bclk = new Clock($('#bclock')); bclk.el.classList.add('blk');
 let page = 'timer', tickTimer = 0, shownDay = '';
 const face = now => tm.mode === 'watch' ? Core.clock(T.elapsed(tm, now), true) : Core.clock(T.left(tm, now));
 function put(e, s) { if (e.textContent !== s) e.textContent = s; }
+const fontNow = () => st.font === 'auto' ? Look.clock() : st.font;
 function draw() {
   const now = Date.now(), text = face(now);
-  if (black) { bclk.set(text, st.font, st.anim); if (now - shiftAt >= 60000) shift(); Pals.update(text, tm.mode === 'watch' ? null : Math.ceil(T.left(tm, now) / 1000)); }
+  if (black) { bclk.set(text, fontNow(), st.anim); if (now - shiftAt >= 60000) shift(); Pals.update(text, tm.mode === 'watch' ? null : Math.ceil(T.left(tm, now) / 1000)); }
   else {
-    clk.set(text, st.font, st.anim);
+    clk.set(text, fontNow(), st.anim);
     const goal = st.goal * MIN, d = allDays(now), k = Core.dayKey(now), t = dayT(d, k);
     const watch = tm.mode === 'watch', done = watch ? (goal ? Math.min(1, t / goal) : 0) : T.elapsed(tm, now) / tm.len || 0; $('#bar i').style.transform = `scaleX(${done})`;
     /* for looks that draw a ring, a wave or a dial: how far it is, what a ring shows, and the minutes as degrees on a one-hour dial */
@@ -271,6 +272,8 @@ function pill(box, b) { const p = box.querySelector('.pill'), w = b.offsetWidth;
 function sync() {
   const r = document.documentElement, watch = tm.mode === 'watch';
   r.style.setProperty('--tc', Look.deep() ? Core.onBlack(st.color) : Core.onGlass(st.color)); r.style.setProperty('--tb', Core.onBlack(st.color)); r.style.setProperty('--dim', st.bright / 100);
+  /* lit: on a light page. tint: a colour was picked, so clocks with colours of their own take that one. */
+  r.classList.toggle('tint', st.color !== '#FFFFFF'); clk.el.classList.toggle('lit', !Look.deep());
   r.classList.toggle('shadow', st.shadow); r.classList.toggle('glow', st.glow);
   for (const b of $('#mode').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
   pill($('#mode'), $('#mode [aria-pressed=true]')); put($('#spin'), watch ? 'Stopwatch' : 'Timer');
@@ -548,6 +551,7 @@ const NEWS = { id: '2.0.0', list: [
   ['Terminal theme', 'Green text on black. The smallest theme of all.'],
   ['Holo theme', 'The old Android look, with everything still in it.'],
   ['Dark mode', 'For Glass, Aero, Metro, Material You, Flat and System 1. It can follow your device.'],
+  ['Nine new clocks', 'Glass, Aero, Player, Counter, Flip, Wheel, Outline, Brick and ASCII. Most themes now start with a clock of their own, and any clock works in any theme.'],
   ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
 ] };
 let newsDue = false, newsT = 0;
@@ -588,17 +592,18 @@ function stylePage() {
   const box = el('div'), S = (k, v) => { put1(k, v); stylePage(); };
   const custom = !Object.values(COLORS).includes(st.color);
   const old = $('#fxpv'), pvEl = old ? old.parentNode : el('div', { className: 'pv' }, el('canvas', { id: 'fxpv' }), el('div', {}, box));
-  if (!old) { pv = new Clock(box); pvSeen = true; watch(pvEl, on => { if (pvEl !== ($('#fxpv') || {}).parentNode || on === pvSeen) return; pvSeen = on; if (on) startPreview(); else if (!black) Effects.stop(); }); }
-  pv.set('24:59', st.font, false);
+  if (!old) { pv = new Clock(box); box.classList.add('blk'); pvSeen = true; watch(pvEl, on => { if (pvEl !== ($('#fxpv') || {}).parentNode || on === pvSeen) return; pvSeen = on; if (on) startPreview(); else if (!black) Effects.stop(); }); }
+  pv.set('24:59', fontNow(), false);
   const y = scrollY, foc = document.activeElement && document.activeElement.dataset.k;
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), paper = !/^#[0-9a-f]{6}$/i.test(ink) ? !/^#f/i.test(ink) : Core.lum(ink) < .4;
   const why = st.fx !== 'none' && (calm.matches ? 'Your device asks for less motion, so effects are off.' : lowBat() ? 'Battery is low, so effects are resting.' : '');
   $('#p-style').replaceChildren(el('div', { className: 'wide' }, pvEl),
-    el('section', { className: 'g card' }, el('h3', {}, 'Font'), el('div', { className: 'fonts' }, Object.entries(FONTS).map(([k, n]) => { const c = el('span'), b = el('button', { 'data-k': 'f' + k, 'aria-pressed': st.font === k, onclick: () => S('font', k) }, el('div', { className: 'bx' }, c), n); new Clock(c).set('24:59', k, false); c.style.setProperty('--tc', 'var(--ink)'); return b; }))),
+    el('section', { className: 'g card' }, el('h3', {}, 'Font'), el('div', { className: 'fonts' }, Object.entries(FONTS).map(([k, n]) => { const c = el('span'), b = el('button', { 'data-k': 'f' + k, 'aria-pressed': st.font === k, onclick: () => S('font', k) }, el('div', { className: 'bx' }, c), n); new Clock(c).set('24:59', k === 'auto' ? Look.clock() : k, false); c.classList.add('own'); c.classList.toggle('lit', paper); c.style.setProperty('--tc', 'var(--ink)'); return b; }))),
     el('section', { className: 'g card' }, el('h3', {}, 'Colour'), el('div', { className: 'sws' }, Object.entries(COLORS).map(([n, c]) => el('button', { className: 'sw', 'data-k': 'c' + n, style: 'background:' + c, 'aria-label': n, 'aria-pressed': st.color === c, onclick: () => S('color', c) })),
-      el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, (Look.mono() ? 'This theme has its own colour on the page. Yours is used on black, where dark colours are lightened a little' : Look.deep() ? 'Dark colours are lightened a little' : 'Colours are darkened on the page and lightened on black where needed') + ', so the time stays readable. The Holo font always has blue seconds.')),
+      el('label', { className: 'sw', 'aria-pressed': custom, style: custom ? 'background:' + st.color : 'background:conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)' }, el('input', { type: 'color', value: st.color.toLowerCase(), 'aria-label': 'Your own colour', oninput() { put1('color', this.value.toUpperCase()); }, onchange() { S('color', this.value.toUpperCase()); } }))), el('p', { className: 'sub', style: 'margin-top:10px' }, (Look.mono() ? 'This theme has its own colour on the page. Yours is used on black, where dark colours are lightened a little' : Look.deep() ? 'Dark colours are lightened a little' : 'Colours are darkened on the page and lightened on black where needed') + ', so the time stays readable. The Holo font always has blue seconds. With White, clocks that have colours of their own keep them.')),
     el('section', { className: 'g card' }, el('h3', {}, 'Black screen effect'), el('div', { className: 'chips' }, Object.entries(FXS).map(([k, n]) => el('button', { className: 'chip', 'data-k': 'x' + k, 'aria-pressed': st.fx === k, onclick() { S('fx', k); startPreview(); } }, n))), why && el('p', { className: 'sub', style: 'margin-top:10px' }, why), el('button', { className: 'btn', style: 'width:100%;margin-top:14px', onclick: () => enterBlack(true) }, 'Try the black screen'), el('p', { className: 'sub', style: 'margin-top:10px' }, 'Turn your phone’s brightness down too. It saves the most battery.')),
     Pals.section(),
-    el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', Look.retro() ? 'On the timer page' : 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', slider({ type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
+    el('section', { className: 'g card' }, el('h3', {}, 'Details'), toggle('Shadow', Look.retro() ? 'On the timer page' : 'On the glass screen', st.shadow, v => put1('shadow', v)), toggle('Outer glow', 'On the black screen', st.glow, v => put1('glow', v)), toggle('Digit animations', 'Not for LED, Counter, Outline and Brick', st.anim, v => put1('anim', v)), setRow('Brightness on black', '', slider({ type: 'range', min: 30, max: 100, step: 5, value: st.bright, 'aria-label': 'Brightness on black', oninput() { put1('bright', +this.value); } })))
   );
   scrollTo(0, y); if (foc) { const f = document.querySelector(`[data-k="${foc}"]`); if (f) { f.focus({ preventScroll: true }); spring(f); } }
 }

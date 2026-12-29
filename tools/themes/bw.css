@@ -65,7 +65,7 @@
 .bw :is(.list>*,.set+.set,.pick+.pick,.credit){border-top:1px dotted var(--blk)}
 .bw :is(.btn,.chip,.arrow,.step button,.spin,.fonts button){color:var(--blk);background:var(--wht);border:var(--q) solid var(--blk)}
 .bw .btn.pri{margin:calc(var(--px)*5);box-shadow:0 0 0 calc(var(--px)*2) var(--wht),0 0 0 calc(var(--px)*5) var(--blk)}.bw .btns{align-items:center}
-.bw .chip[aria-pressed=true],.bw .fonts [aria-pressed=true]{--ink:var(--wht);color:var(--wht);background:var(--blk);box-shadow:none}
+.bw .chip[aria-pressed=true],.bw .fonts [aria-pressed=true]{--ink:var(--wht);--page:var(--blk);color:var(--wht);background:var(--blk);box-shadow:none}
 .bw .arrow{width:38px;height:38px;border-radius:8px}
 .bw .spin{min-width:0;border-radius:0;box-shadow:var(--q) var(--q) 0 var(--blk)}.bw .spin::after{width:calc(var(--px)*14);height:calc(var(--px)*8);right:12px;margin-top:calc(var(--px)*-4);border:0;transform:none;background:currentColor;-webkit-mask:icon(down) 50%/contain no-repeat;mask:icon(down) 50%/contain no-repeat}
 .bw .step button{border-radius:8px}

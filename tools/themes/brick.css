@@ -4,7 +4,7 @@
 .brick{--fs:calc(var(--px)*18.6667);--q:calc(var(--px)*2);--ink:#1C2612;--mute:#1C2612;--lcd:#B7C78B;--page:#B7C78B;--p:#1C2612;--p2:#1C2612;--hs:#1C2612;--focus:#1C2612;--r:0;--edge:var(--ink);--off:none;--on:none;--tick:var(--ink);--fill:var(--ink);--track:transparent;--knob:var(--ink);--knobline:none;color-scheme:light}
 .brick body,.brick :is(b,strong,h1,h2,h3,button,input,.btn,.sub,small,p){font-family:MFBrick,system-ui,"Noto Sans Bengali",monospace;font-weight:400!important;font-size:var(--fs);line-height:1.15;letter-spacing:0;font-synthesis:none}
 .brick.brick :is(.link,.under,.menu button,.bars>*,.stat small,.pm button,.credit,.name){font-size:var(--fs)}
-.brick .clk,.brick .clk b{font-size:inherit}.brick .clk{line-height:1;font-size:min(calc(100cqw / var(--w,2.9)),var(--max,130px))}
+.brick .clk,.brick .clk b{font-size:inherit;line-height:inherit}.brick .clk{line-height:1;font-size:min(calc(100cqw / var(--w,2.9)),var(--max,130px))}
 .brick .f-clean,.brick .f-clean b{font-family:Inter;font-weight:600!important}.brick :is(.f-thin,.f-thin b){font-family:MThin}.brick :is(.f-round,.f-round b){font-family:MRound}.brick :is(.f-serif,.f-serif b){font-family:MSerif}.brick :is(.f-led,.f-led b){font-family:MLed}.brick :is(.f-holo,.f-holo b){font-family:MHolo;font-weight:100!important}.brick .f-holo .hv b{font-weight:700!important}
 .brick *{border-radius:0!important}
 /* the screen, with the gaps between its squares */
@@ -61,7 +61,7 @@
 .brick .subs .line{height:calc(var(--px)*10);padding:var(--px);background:none;border:var(--q) solid var(--ink)}.brick .subs .line i{background:var(--ink)!important}
 .brick :is(.list>*,.set+.set,.pick+.pick,.credit){border-top:var(--q) dotted var(--ink)}
 .brick :is(.btn,.chip,.arrow,.step button,.spin,.fonts button){color:var(--ink);background:none;border:var(--q) solid var(--ink)}
-.brick :is(.btn.pri,.chip[aria-pressed=true],.fonts [aria-pressed=true]){--ink:#B7C78B;color:var(--lcd);background:#1C2612;border-color:#1C2612;box-shadow:none}
+.brick :is(.btn.pri,.chip[aria-pressed=true],.fonts [aria-pressed=true]){--ink:#B7C78B;--page:#1C2612;color:var(--lcd);background:#1C2612;border-color:#1C2612;box-shadow:none}
 .brick .arrow{width:38px;height:38px}.brick .arrow svg,.brick .chip svg{shape-rendering:crispEdges;stroke-width:3}
 .brick .sw{border:var(--q) solid var(--ink)}.brick .sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--lcd),0 0 0 5px var(--ink)}
 .brick .pv,.brick .palv{border:var(--q) solid var(--ink)}

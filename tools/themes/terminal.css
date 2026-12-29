@@ -54,7 +54,7 @@
 .terminal :is(.list>*,.set+.set,.pick+.pick,.credit){border-top:1px dashed var(--dimline)}
 .terminal :is(.btn,.arrow,.step button,.spin,.chip,.fonts button){color:var(--ink);background:none;border:1px solid var(--mute);font-weight:400}
 .terminal :is(.btn,.chip){text-transform:lowercase}
-.terminal .btn.pri,.terminal .chip[aria-pressed=true],.terminal .fonts [aria-pressed=true]{color:#000;background:var(--ink);box-shadow:none;font-weight:700}.terminal .fonts [aria-pressed=true]{--ink:#000;background:#4DF08A}
+.terminal .btn.pri,.terminal .chip[aria-pressed=true],.terminal .fonts [aria-pressed=true]{color:#000;background:var(--ink);box-shadow:none;font-weight:700}.terminal .fonts [aria-pressed=true]{--ink:#000;--page:#4DF08A;background:#4DF08A}
 .terminal .btn.bad{color:#FF7B72;border-color:#FF7B72}
 .terminal .sw{border:0}.terminal .sw[aria-pressed=true]{box-shadow:0 0 0 2px #000,0 0 0 4px var(--ink)}
 .terminal .pv,.terminal .palv{border:1px solid var(--dimline)}
