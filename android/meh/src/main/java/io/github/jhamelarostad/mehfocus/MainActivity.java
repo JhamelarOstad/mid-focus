@@ -243,7 +243,7 @@ public class MainActivity extends Activity implements Engine.Screen {
         dialog("Subjects").setItems(names.toArray(new String[0]), (d, i) -> { if (i < own) editSubject(live.get(i).id); else { addSubject(names.get(i).substring(2)); subjects(); } })
                 .setNeutralButton("New", (d, i) -> { EditText f = field(this, "Name", "", 30); typing(dialog("New subject").setView(pad(f)).setNegativeButton("Cancel", null).setPositiveButton("Add", (x, j) -> addSubject(f.getText().toString())), f); }).setPositiveButton("Done", null).show();
     }
-    private void typing(AlertDialog.Builder b, EditText f) { AlertDialog d = b.create(); d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE); d.show(); f.requestFocus(); }
+    private void typing(AlertDialog.Builder b, EditText f) { AlertDialog d = b.create(); d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE); d.setOnDismissListener(x -> getWindow().getDecorView().post(() -> ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0))); d.show(); f.requestFocus(); }
     private void addSubject(String name) {
         name = Core.str(name, 30); if (name.isEmpty()) return; Core.Subj s = null;
         for (Core.Subj x : Engine.db.subjects) if (Core.lower(x.name).equals(Core.lower(name))) { s = x; break; }
