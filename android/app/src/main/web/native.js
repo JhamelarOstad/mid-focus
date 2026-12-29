@@ -131,7 +131,7 @@ const Native = (() => {
       todo: d.todo.sort((a, b) => (a.done || 0) - (b.done || 0) || a.c - b.c).slice(0, 60).map(x => ({ id: x.id, text: x.text, done: !!x.done })),
       rem: d.rem.sort((a, b) => a.at - b.at).slice(0, 60).map(x => ({ id: x.id, text: x.text, at: x.at, rep: x.rep || '' })),
       alarm: d.alarm.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : a.c - b.c).slice(0, 40).map(a => ({ id: a.id, t: a.t, days: a.days, on: a.on, name: a.name, at: a.on ? Core.alarmAfter(a, now) : 0 })),
-      pad: d.pad.filter(p => p.text.trim()).sort((a, b) => b.u - a.u).slice(0, 30).map(p => Object.assign({ id: p.id }, pieces(p.text))) };
+      pad: (Core.tiles ? Core.tiles(d) : d.pad.sort((a, b) => b.c - a.c)).filter(p => p.text.trim()).slice(0, 30).map(p => Object.assign({ id: p.id }, pieces(p.text))) };
   }
   function tellWidgets() { soon = 0; if (!C || N.tv()) return; const s = JSON.stringify(widgetData()); if (s !== shownThere) { shownThere = s; N.widgets(s); } }
   const tellSoon = () => { if (!soon) soon = setTimeout(tellWidgets, 200); };
