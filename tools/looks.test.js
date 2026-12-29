@@ -1,0 +1,25 @@
+/* Glass, dark and Holo: switching live, following the system, Holo's own menus, small and wide screens, and the What's New popup. Needs the site at :8123/mid/. SHOTS=<folder> keeps pictures. */
+const {chromium}=require('/opt/node22/lib/node_modules/playwright'),a=require('assert');
+(async()=>{const b=await chromium.launch();const mk=async(ui,dark,w,h,o={})=>{const c=await b.newContext({viewport:{width:w,height:h},serviceWorkers:'block',timezoneId:'Asia/Dhaka',...o});await c.route(u=>!u.href.startsWith('http://localhost'),r=>r.abort());await c.addInitScript(l=>{localStorage['midfocus.look']??=l},JSON.stringify({ui,dark}));const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>{console.log('ERR',e.message);process.exitCode=1});await p.goto('http://localhost:8123/mid/');await p.waitForTimeout(900);return p};
+const s=(p,k)=>process.env.SHOTS&&p.screenshot({path:`${process.env.SHOTS}/x-${k}.png`});
+await Promise.all([(async()=>{let p=await mk('holo','off',1280,800);await s(p,'1desk');await p.click('#nav [data-p=style]');await p.waitForTimeout(700);await s(p,'2deskstyle');await p.click('#settings');await p.waitForTimeout(400);await s(p,'3deskset')})(),
+(async()=>{let p=await mk('holo','off',320,568);await s(p,'4small');a.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);await p.setViewportSize({width:740,height:340});await p.waitForTimeout(400);await s(p,'5land');a.equal(await p.evaluate(()=>$('#nav .pill').offsetWidth),185)})(),
+(async()=>{let p=await mk('glass','on',1280,800);await s(p,'6dark')})(),
+(async()=>{ // switching live, both ways, plus follow the system
+ let p=await mk('glass','auto',412,860,{colorScheme:'dark',isMobile:true,hasTouch:true});const cl=()=>p.evaluate(()=>document.documentElement.className.match(/holo|dark/)?.[0]||'light');a.equal(await cl(),'dark');a.equal(await p.getAttribute('meta[name=theme-color]','content'),'#0D1130');
+ await p.emulateMedia({colorScheme:'light'});await p.waitForTimeout(200);a.equal(await cl(),'light');
+ await p.click('#settings');await p.waitForTimeout(600);await p.selectOption('#look select[aria-label="Dark mode"]','on');a.equal(await cl(),'dark');await p.selectOption('#look select[aria-label=Theme]','holo');a.equal(await cl(),'holo');a.equal(await p.locator('#look .set').count(),1);await p.waitForTimeout(300);
+ await p.click('#look .spin');await p.waitForTimeout(200);await s(p,'7menu');await p.click('.menu >> text=Glass');a.equal(await cl(),'dark');a.equal(await p.locator('#look select').count(),2);await p.selectOption('#look select[aria-label=Theme]','holo');
+ // a menu low on the screen; choosing saves; Escape closes only the menu
+ await p.locator('.spin[aria-label^="Week starts"]').scrollIntoViewIfNeeded();await p.waitForTimeout(200);await p.click('.spin[aria-label^="Week starts"]');await p.waitForTimeout(200);await s(p,'8menulow');await p.click('.menu >> text=Saturday');a.equal(await p.evaluate(()=>st.week),6);
+ await p.click('.spin[aria-label^="Week starts"]');await p.waitForTimeout(100);await p.keyboard.press('Escape');await p.waitForTimeout(100);a.equal(await p.locator('.menu').count(),0);a(await p.evaluate(()=>dlg.open));
+ await p.click('.x');await p.waitForTimeout(300);await p.click('#spin');await p.click('.menu >> text=Stopwatch');a.equal(await p.evaluate(()=>tm.mode),'watch');a.equal(await p.textContent('#spin'),'Stopwatch');
+ await p.click('#subject');await p.click('.menu >> text=Add subjects');await p.click('text=+ Physics');await p.waitForTimeout(300);a.match(await p.textContent('#subject'),/Physics/);await p.click('#subject');await p.click('.menu >> text=Edit subjects');await p.waitForTimeout(300);await s(p,'9subjects');await p.keyboard.press('Escape');
+ await p.evaluate(()=>{st.black=5});await p.click('#play');await p.waitForTimeout(6500);a(await p.evaluate(()=>black));a.equal(await p.getAttribute('meta[name=theme-color]','content'),'#000000');await p.click('#black');await p.reload();await p.waitForTimeout(400);a.equal(await cl(),'holo');
+ a.equal(await p.locator('text=What’s new').count(),0)})(),
+(async()=>{ // what's new: once, not over a running timer, not for new people
+ let p=await mk('glass','off',412,860);await p.waitForTimeout(700);a.equal(await p.evaluate(()=>dlg.open),false,'new person');
+ await p.click('#play');await p.evaluate(()=>localStorage.removeItem('midfocus.news'));await p.reload();await p.waitForTimeout(1800);a.equal(await p.evaluate(()=>dlg.open),false,'running');
+ await p.click('#play');await p.waitForTimeout(1500);a.equal(await p.getAttribute('#sheet','aria-label'),'What’s new');await p.click('text=Open Settings');await p.waitForTimeout(600);a.equal(await p.getAttribute('#sheet','aria-label'),'Settings');await p.keyboard.press('Escape');await p.reload();await p.waitForTimeout(1800);a.equal(await p.evaluate(()=>dlg.open),false,'once');
+ await p.click('#settings');await p.click('text=Erase everything');await p.click('.btns >> text="Erase"');await p.waitForTimeout(1500);a.equal(await p.evaluate(()=>dlg.open),false,'after erase')})()]);
+console.log('looks ok');await b.close()})().catch(e=>{console.error(e);process.exit(1)});

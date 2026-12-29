@@ -16,13 +16,15 @@
 <link rel="apple-touch-icon" href="icons/apple.png">
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<script src="look.js"></script>
 </head>
 <body>
 <div class="blobs" aria-hidden="true"></div>
 <div id="app">
   <header>
-    <img class="logo" src="icons/logo.svg" alt="" width="60" height="60">
-    <div><h1>Just a Mid<br>Focus App</h1><button id="exam" class="link" hidden></button></div>
+    <img class="logo" src="icons/logo.svg" alt="" width="60" height="60"><img class="logo l-dark" src="icons/logo-dark.svg" alt="" width="60" height="60"><img class="logo l-holo" src="icons/logo-holo.svg" alt="" width="60" height="60">
+    <div><h1>Just a Mid <br>Focus App</h1><button id="exam" class="link" hidden></button></div>
     <button id="settings" class="g round" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </header>
   <noscript>This app needs JavaScript.</noscript>
@@ -30,6 +32,7 @@
   <main id="p-timer" class="page">
     <section class="g hero">
       <div class="seg" id="mode" role="group" aria-label="Mode"><i class="pill"></i><button data-v="pomo">Timer</button><button data-v="watch">Stopwatch</button></div>
+      <button id="spin" class="subj" aria-label="Mode"></button>
       <button id="subject" class="subj"></button>
       <button id="clockBtn" class="clockbtn" aria-label="Change timer lengths"><span id="clock"></span></button>
       <div class="bar" id="bar"><i></i></div>
