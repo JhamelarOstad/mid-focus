@@ -544,7 +544,7 @@ function settingsSheet() {
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
 const NEWS = { id: '2.0.0', seen: '2.0.0 cards', list: [
   ['Clock tab', 'The Timer tab is now Clock, with new cards for a calendar, reminders, to-dos, notes and alarms.'],
-  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. Your layout and your cards sync through your own Google Drive.'],
+  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. A switch below the cards locks them in place. Your layout and your cards sync through your own Google Drive.'],
   ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
   ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
   ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],

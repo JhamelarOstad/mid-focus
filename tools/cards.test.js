@@ -18,6 +18,11 @@ q=await box('calendar');await drag(q.x+q.width-3,q.y+q.height-3,-300,-300);await
 let was=JSON.stringify((await D()).deck);q=await box('todo');await drag(q.x+60,q.y+20,-300,100);await p.keyboard.press('Escape');await p.mouse.up();a.equal(JSON.stringify((await D()).deck),was);
 await p.focus('.s-week .rs.c');await p.keyboard.press('ArrowDown');a.notEqual(JSON.stringify((await D()).deck),was);
 await p.click('.foot .link');await p.clock.runFor(500);await p.waitForTimeout(400);
+// locked: nothing moves by mouse or keys, the switch and what was saved stay after a reload; unlocked it moves again
+const top=async()=>{await p.evaluate(()=>scrollTo(0,0));q=await box('todo')};
+await top();await drag(q.x+60,q.y+20,0,60);await p.mouse.up();await p.clock.runFor(600);await p.waitForTimeout(400);const L0=JSON.stringify((await D()).deck.l);a.notEqual(L0,'{}');
+await p.click('.foot .set');a.equal((await D()).deck.lock,1);a.equal(await p.isVisible('.foot .link'),false);await top();await drag(q.x+60,q.y+20,-300,100);await p.mouse.up();a.equal(await p.locator('.s-todo .rs.c').isVisible(),false);await p.reload();await p.clock.runFor(900);a.equal(await p.isChecked('.foot input'),true);await top();await drag(q.x+60,q.y+20,-300,100);await p.mouse.up();a.equal(JSON.stringify((await D()).deck.l),L0);
+await p.click('.foot .set');await top();await drag(q.x+60,q.y+20,0,80);await p.mouse.up();await p.clock.runFor(600);await p.waitForTimeout(400);a.notEqual(JSON.stringify((await D()).deck.l),L0);a.equal((await D()).deck.lock,undefined);await p.click('.foot .link');await p.clock.runFor(500);await p.waitForTimeout(400);
 // to-do
 await p.fill('.s-todo .field','Algebra <b>x</b>');await p.keyboard.press('Enter');await p.click('.s-todo .tick');a.equal((await D()).todo[0].done,1);await p.click('text=Clear done');a.equal((await D()).todo.length,0);await p.clock.runFor(500);await p.waitForTimeout(400);await p.click('#toast button');a.equal((await D()).todo.length,1);
 // notes

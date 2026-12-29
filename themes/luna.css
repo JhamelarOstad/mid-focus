@@ -92,7 +92,7 @@ radial-gradient(150px 38px at 16% 25%,rgba(255,255,255,.85),transparent),radial-
 .luna .hero .subj{margin-top:13px;padding:8px 14px;border-radius:18px;color:#12264F;font-size:15px;font-weight:700;background:linear-gradient(#fff,#E3ECFB 45%,#C6D7F5);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1240A2,0 2px 4px rgba(4,24,90,.45)}
 .luna .hero .subj .dot{width:13px;height:13px;border-radius:4px}
 .luna .clockbtn{margin:10px 0 14px;padding:22px 14px;border-radius:15px;background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.03) 48%,transparent 50%),linear-gradient(#0B2262,#143A90);box-shadow:inset 0 3px 8px rgba(0,5,35,.85),0 1px 0 rgba(255,255,255,.5)}
-.luna #clock{--max:112px}
+.luna #clock{--max:max(64px,112px + var(--grow,0px))}
 .luna.shadow #clock:not(.f-dots){text-shadow:0 0 14px rgba(120,180,255,.7)}
 .luna.shadow #clock.f-dots svg{filter:drop-shadow(0 0 5px rgba(120,180,255,.75))}
 .luna .bar{position:relative;height:20px;margin:0;border-radius:7px;background:#fff;box-shadow:inset 0 1px 3px rgba(0,10,50,.6),0 0 0 1px #1240A2}

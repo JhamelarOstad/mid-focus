@@ -170,14 +170,16 @@ const Cards = (() => {
   const COLS = 24, ROW = 20, wide = matchMedia('(min-width:860px)'), mouse = matchMedia('(hover:hover) and (pointer:fine)');
   const HOME = { timer: [0, 0, 9, 23], today: [0, 23, 5, 6], streak: [5, 23, 4, 6], week: [0, 29, 9, 9], calendar: [9, 0, 8, 21], reminders: [9, 21, 8, 17], todo: [17, 0, 7, 16], notes: [17, 16, 7, 12], alarm: [17, 28, 7, 10] };
   const SMALL = { timer: [250, 0], today: [140, 84], streak: [120, 84], week: [190, 150], calendar: [140, 124], reminders: [190, 150], todo: [190, 170], notes: [190, 140], alarm: [200, 140] };
-  const slot = {}, ghost = el('div', { className: 'ghost', hidden: true }), foot = el('div', { className: 'foot' }, el('span', { className: 'sub' }, 'Drag a card to move it. Pull an edge or its corner to resize it.'), el('button', { className: 'link', onclick() { const was = data.deck.l; edit(d => { d.deck = { u: Date.now(), l: {} }; }); toast('The cards are back in place.', 'Undo', () => edit(d => { d.deck = { u: Date.now(), l: was }; })); } }, 'Reset layout'));
+  const slot = {}, ghost = el('div', { className: 'ghost', hidden: true }), hint = el('span', { className: 'sub' }, 'Drag a card to move it. Pull an edge or its corner to resize it.'),
+    reset = el('button', { className: 'link', onclick() { const was = data.deck.l; keep({}); toast('The cards are back in place.', 'Undo', () => keep(was)); } }, 'Reset layout'),
+    lockRow = toggle('Lock layout', '', false, v => edit(d => { const { l } = d.deck; d.deck = Object.assign({ u: Date.now(), l }, v ? { lock: 1 } : {}); })), foot = el('div', { className: 'foot g' }, lockRow, hint, reset);
   for (const k of Core.CARDS) {
     const grip = e => el('span', { className: 'rs ' + e, 'data-e': e });
     slot[k] = el('div', { className: 'slot s-' + k, 'data-c': k }, node[k], grip('r'), grip('b'), el('button', { className: 'rs c', 'data-e': 'c', 'aria-label': `Move ${NAMES[k]} with the arrow keys, resize it with Shift and the arrow keys`, onkeydown: e => nudge(e, k) }));
   }
   P.replaceChildren(...Object.values(slot), ghost, foot); P.classList.add('board');
   let cw = 0, gap = 16, now = {}, fitted = '', minH = 0, minKey = '';
-  const free = () => wide.matches, can = () => free() && mouse.matches;
+  const free = () => wide.matches, desk = () => free() && mouse.matches, can = () => desk() && !data.deck.lock;
   /* The timer grows with its card: --grow makes the digits or the dial bigger until the card is full. */
   const tall = g => { hero.style.setProperty('--grow', g + 'px'); return hero.offsetHeight; }, LOW = -70;
   function measure(w) { const k = [w, Look.name(), fontNow(), tm.mode, innerWidth].join(); if (k === minKey) return minH; slot.timer.style.width = w + 'px'; hero.classList.add('loose'); minH = tall(LOW); hero.classList.remove('loose'); minKey = k; fitted = ''; return minH; }
@@ -196,12 +198,12 @@ const Cards = (() => {
     if (k === 'calendar') { const m = w < 235 || h < 190 ? 'tiny' : h < 320 ? 'week' : 'month'; if (m !== mode) { if (m === 'week' || mode === 'week') off = 0; mode = m; node.calendar.dataset.m = m; calendar(); } }
   }
   function layout() {
-    P.classList.toggle('free', free()); P.classList.toggle('can', can()); foot.lastChild.hidden = !Object.keys(data.deck.l).length;
+    P.classList.toggle('free', free()); P.classList.toggle('desk', desk()); P.classList.toggle('can', can()); lockRow.lastChild.checked = !!data.deck.lock; hint.hidden = !!data.deck.lock; reset.hidden = !!data.deck.lock || !Object.keys(data.deck.l).length;
     if (!free()) { for (const k in slot) slot[k].removeAttribute('style'); hero.style.removeProperty('--grow'); P.style.height = ''; fitted = minKey = ''; if (mode !== 'month') { mode = 'month'; off = 0; calendar(); } node.calendar.dataset.m = mode; return; }
     if (!P.clientWidth || held) return; gap = parseFloat(getComputedStyle(P).columnGap) || 0; cw = (P.clientWidth + gap) / COLS; now = tidy(data.deck.l); for (const k in now) place(k, now[k]); end();
   }
   const end = () => { const h = Math.max(...Object.values(now).map(r => r[1] + r[3])) * ROW; P.style.height = h + 'px'; };
-  const keep = l => edit(d => { d.deck = { u: Date.now(), l }; });
+  const keep = l => edit(d => { d.deck = Object.assign({}, d.deck, { u: Date.now(), l }); });
   new ResizeObserver(layout).observe(P); mouse.addEventListener('change', layout);
 
   /* moving and resizing with the mouse */

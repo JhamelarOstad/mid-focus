@@ -28,8 +28,8 @@ await A.evaluate(()=>sessionStorage.clear());await A.reload();await A.click('#se
 await A2.click('#settings');await A2.waitForSelector('text=Last synced');a.equal(await A2.locator('text=Last try').count(),0);await A2.close();
 // cards: a file of their own, joined item by item; the newest layout wins; deletions stay deleted; an app from before the cards can't lose them
 {const C=p=>p.evaluate(()=>Core.canon(Cards.read())),E=(p,f,v)=>p.evaluate(([f,v])=>Cards.edit(new Function('d','v',f)),[f,v]),T=`const n=Date.now();`;
-await E(A,T+`d.todo.push({id:'t1',text:'from A',c:n,u:n});d.pad.push({id:'p1',text:'one\\ntwo',c:n,u:n});d.deck={u:n,l:{todo:[0,0,8,10]}}`);await E(B,T+`d.todo.push({id:'t2',text:'from B',c:n+1,u:n+1});d.alarm.push({id:'a1',t:'07:00',days:3,on:true,name:'',c:n,u:n});d.deck={u:n+5,l:{todo:[4,0,8,10]}}`);
-await sync(A);await sync(B);await sync(A);a.equal(await C(A),await C(B));let c=JSON.parse(await C(A));a.deepEqual([c.todo.length,c.pad[0].text,c.alarm.length,c.deck.l.todo[0]],[2,'one\ntwo',1,4]);a.equal(drive.size,2);
+await E(A,T+`d.todo.push({id:'t1',text:'from A',c:n,u:n});d.pad.push({id:'p1',text:'one\\ntwo',c:n,u:n});d.deck={u:n,l:{todo:[0,0,8,10]}}`);await E(B,T+`d.todo.push({id:'t2',text:'from B',c:n+1,u:n+1});d.alarm.push({id:'a1',t:'07:00',days:3,on:true,name:'',c:n,u:n});d.deck={u:n+5,lock:1,l:{todo:[4,0,8,10]}}`);
+await sync(A);await sync(B);await sync(A);a.equal(await C(A),await C(B));let c=JSON.parse(await C(A));a.deepEqual([c.todo.length,c.pad[0].text,c.alarm.length,c.deck.l.todo[0]+c.deck.lock],[2,'one\ntwo',1,5]);a.equal(drive.size,2);
 await E(A,`d.todo=d.todo.filter(x=>x.id!='t1');d.gone.t1=Date.now()`);await E(B,`const x=d.pad[0];x.text='newer';x.u=Date.now()`);await sync(B);await sync(A);await sync(B);c=JSON.parse(await C(B));a.deepEqual([c.todo.map(x=>x.id),c.pad[0].text],[['t2'],'newer']);a.equal(await C(A),await C(B));
 const main=[...drive].find(([k])=>names.get(k)=='mid-focus.v1.json');a(!/todo|newer/.test(main[1]),'history file unchanged');a.equal((await D(A)).s.length,1);
 let w=writes;await sync(A);await sync(B);a.equal(writes,w,'quiet when nothing changed');
