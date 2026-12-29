@@ -52,4 +52,6 @@ const g=(s,m,w)=>{const i=s.indexOf('|'),q=s.replace('|',''),j=q.indexOf('|'),u=
 g('a |b| c','**','a **|b|** c');g('a **|b|** c','**','a |b| c');g('a |**b**| c','**','a |b| c');g('wo|rd','*','*|word|*');g('**|x|**','*','***|x|***');g('***|x|***','*','**|x|**');g('***|x|***','**','*|x|*');g('|1. a\n2. b|','_','1. _|a_\n2. _b|_');g('a | b','**','a **||** b');g('H|2|O','*','*|H2O|*');}
 // the order of the cards on a phone: only known cards, each once, and the newest wins on its own
 {const o=C.cleanCards({order:{u:5,l:['alarm','timer','x','alarm','todo'],lock:1}},tue);a.deepEqual(o.order,{u:5,lock:1,l:['alarm','todo']});const n=C.noCards();n.deck={u:9,l:{todo:[0,0,5,5]}};n.order={u:2,l:['notes']};const g=C.mergeCards(o,n,tue);a.deepEqual([g.order.u,g.deck.u],[5,9])}
+// note tiles: new ones first, then the dragged order; blank ones and strangers are skipped; the newest order wins
+{const n=(id,c,text)=>({id,c,u:c,text:text||id}),d=C.cleanCards({pad:[n('a',1),n('b',2),n('c',3),n('d',4),n('e',5,'  ')],tiles:{u:7,l:['b','zz','a','b','__proto__']}},tue);a.deepEqual(d.tiles.l,['b','zz','a']);a.equal(C.tiles(d).map(x=>x.id).join(''),'dcba');a.equal(C.tiles(C.mergeCards(d,C.cleanCards({tiles:{u:8,l:['a','c']}},tue),tue)).map(x=>x.id).join(''),'dbac')}
 console.log('core ok',process.env.TZ);
