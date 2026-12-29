@@ -12,5 +12,8 @@ Raise `versionName` in `app/build.gradle`, sign the APKs, and attach them to a G
 
 Zimi is an original character by Zannatun Nayeem Zeem and can't be used without Zeem's permission.
 
+## Widgets
+One for each card on the Clock tab, phone app only, also for the locked screen where a phone has room there. `Widgets.java` draws them from a copy of the cards that `native.js` (tellWidgets) hands over, so they work while the app is closed; ticks wait until the page is there (settle). `test/widgets.js` checks them in a stand-in home screen that only the debug build has.
+
 ## MarvelTubes clock
 Optional, phone app only. `TubeSync.java` keeps a MarvelTubes clock on the home Wi-Fi in step with the timer, `Tube.java` reaches it. The clock's commands come from its own control page, not from documentation. `test/tube.sh` checks the logic, `test/cdp.js` the whole way against `test/tube-clock.js`.

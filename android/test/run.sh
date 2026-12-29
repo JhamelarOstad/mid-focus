@@ -12,4 +12,5 @@ for i in $(seq 1 15); do
   if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb install -r "$A" && sleep 5 && adb shell am start -W -n io.github.jhamelarostad.midfocus/.MainActivity | grep -q 'Status: ok'; then break; fi
   sleep 10
 done
-node android/test/cdp.js shots
+R=0; node android/test/cdp.js shots || R=1
+node android/test/widgets.js shots || R=1; exit $R
