@@ -28,15 +28,22 @@
     return days;
   }
   const isStreakDay = d => !!d && d.t >= STREAK_MS - 1000;
-  function streak(days, today) {
-    let n = 0, k = isStreakDay(days[today]) ? today : addDays(today, -1);
-    while (isStreakDay(days[k])) { n++; k = addDays(k, -1); }
-    return n;
+  /* The weekly day off: [[from, weekday], ...], oldest first, -1 for none. A new choice counts from the day it was made, so the weeks before it keep the day off they had.
+     A day off without studying doesn't break a streak and doesn't add to it. With studying it counts like any other day. */
+  const isRest = (rest, k) => { let w = -1; for (const [from, d] of rest || []) if (from <= k) w = d; return w >= 0 && keyDate(k).getDay() === w; };
+  function setRest(rest, w, today) {
+    const out = rest.filter(x => x[0] < today); if (out[out.length - 1][1] !== w) out.push([today, w]);
+    if (out.length > 60) out.splice(0, 2, ['', out[1][1]]); return out;
   }
-  function bestStreak(days) {
+  function streak(days, today, rest) {
+    let n = 0, k = isStreakDay(days[today]) ? today : addDays(today, -1);
+    for (; ; k = addDays(k, -1)) if (isStreakDay(days[k])) n++; else if (!isRest(rest, k)) return n;
+  }
+  function bestStreak(days, rest) {
     let best = 0, run = 0, prev = null;
     for (const k of Object.keys(days).filter(k => isStreakDay(days[k])).sort()) {
-      run = prev && addDays(prev, 1) === k ? run + 1 : 1; prev = k; if (run > best) best = run;
+      let x = prev && addDays(prev, 1); while (x && x < k && isRest(rest, x)) x = addDays(x, 1);
+      run = x === k ? run + 1 : 1; prev = k; if (run > best) best = run;
     }
     return best;
   }
@@ -131,10 +138,11 @@
     return { sessions: join(have.sessions, ses).sort((a, b) => a.s - b.s), subjects, exams: join(have.exams, add.exams), notes: Object.assign({}, add.notes, have.notes) };
   }
   /* ---- the cards on the Clock tab: to-dos, reminders, note pages, alarms, and where the cards stand on a computer ----
-     at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was changed, lock: nothing can be moved. */
+     at: when a reminder is due. days: one bit for each weekday, 0 rings once. deck: card -> [x, y, w, h] in grid cells, u: when it was changed, lock: nothing can be moved.
+     nick: what the person calls a friend; its id comes from the server. rest: the weekly day off (see isRest). These two are here because Meh Focus writes the history file back without what it doesn't know. */
   const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
-  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], LISTS = ['todo', 'rem', 'pad', 'alarm'];
-  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], gone: {}, deck: { u: 0, l: {} } });
+  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
+  const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, rest: { u: 0, v: [['', 5]] } });
   function cleanCards(o, now) {
     const out = noCards(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;
     const each = (k, fn) => { const ids = new Set(); for (const x of Array.isArray(o[k]) ? o[k] : []) { if (!x || !isId(x.id) || ids.has(x.id)) continue; const v = fn(x); if (v) { ids.add(x.id); out[k].push(Object.assign({ id: x.id }, v, { c: at(x.c) ? x.c : 1, u: at(x.u) ? x.u : 1 })); } } };
@@ -142,6 +150,8 @@
     each('rem', x => str(x.text, 200) && Number.isFinite(x.at) && x.at > 9e11 && x.at < 1e13 && Object.assign({ text: str(x.text, 200), at: x.at }, ['day', 'week'].includes(x.rep) ? { rep: x.rep } : {}));
     each('pad', x => typeof x.text === 'string' && { text: longStr(x.text, 20000) });
     each('alarm', x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x.t) && { t: x.t, days: Number.isInteger(x.days) ? x.days & 127 : 0, on: !!x.on, name: str(x.name, 60) });
+    each('nick', x => str(x.text, 30) && { text: str(x.text, 30) });
+    { const r = o.rest, v = r && at(r.u) && Array.isArray(r.v) ? r.v : []; if (v.length && v.length <= 60 && v.every((x, i) => Array.isArray(x) && x.length === 2 && (i ? isDay(x[0]) && x[0] > v[i - 1][0] : x[0] === '') && Number.isInteger(x[1]) && x[1] >= -1 && x[1] <= 6)) out.rest = { u: r.u, v: v.map(x => x.slice()) }; }
     if (o.gone && typeof o.gone === 'object') for (const k of Object.keys(o.gone)) if (isId(k) && at(o.gone[k])) out.gone[k] = o.gone[k];
     const d = o.deck; if (d && at(d.u) && d.l && typeof d.l === 'object') { out.deck.u = d.u; if (d.lock) out.deck.lock = 1; for (const k of CARDS) { const r = d.l[k]; if (Array.isArray(r) && r.length === 4 && r.every(Number.isInteger) && r[0] >= 0 && r[1] >= 0 && r[1] < 2000 && r[2] > 0 && r[0] + r[2] <= 24 && r[3] > 0 && r[3] < 200) out.deck.l[k] = r.slice(); } }
     return out;
@@ -150,7 +160,7 @@
     const out = noCards(), old = now - 400 * 864e5;
     for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) out.gone[k] = Math.max(out.gone[k] || 0, o.gone[k]);
     for (const k of LISTS) out[k] = newest(a[k], b[k], out.gone).sort((x, y) => x.c - y.c || (x.id < y.id ? -1 : 1));
-    out.deck = a.deck.u > b.deck.u || a.deck.u === b.deck.u && canon(a.deck) >= canon(b.deck) ? a.deck : b.deck; return out;
+    for (const k of ['deck', 'rest']) out[k] = a[k].u > b[k].u || a[k].u === b[k].u && canon(a[k]) >= canon(b[k]) ? a[k] : b[k]; return out;
   }
   /* The first time an alarm or a reminder rings after a moment. Infinity: never. */
   function alarmAfter(a, ms) {
@@ -211,6 +221,6 @@
     }
     return out;
   }
-  root.Core = { hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
+  root.Core = { hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, isRest, setRest, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -7,8 +7,10 @@ const Look = (() => {
   const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna', classic: 'Classic', skeuo: 'Skeuomorphism', material: 'Material You', flat: 'Flat', bw: 'System 1', brick: '3310', terminal: 'Terminal' };
   const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#D9F1FC', 'aero-dark': '#072B5C', metro: '#FFFFFF', 'metro-dark': '#000000', luna: '#1450B4', classic: '#008080', skeuo: '#5A2D14', flat: '#F2F2F7', 'flat-dark': '#000000', bw: '#FFFFFF', 'bw-dark': '#000000', brick: '#B7C78B', terminal: '#000000' };
   const SEED = '#7C3AED';
-  let v = { ui: 'glass', dark: 'off', seed: SEED };
-  const tidy = o => ({ ui: o && NAMES[o.ui] ? o.ui : 'glass', dark: o && ['on', 'auto'].includes(o.dark) ? o.dark : 'off', seed: o && /^#[0-9a-f]{6}$/i.test(o.seed) ? o.seed.toUpperCase() : SEED });
+  let v;
+  /* dv is the version of the defaults. Before 2 dark mode was off until changed, so an "off" saved back then was only the old default. */
+  const tidy = o => ({ ui: o && NAMES[o.ui] ? o.ui : 'glass', dv: 2, dark: o && (o.dark === 'on' || o.dark === 'off' && o.dv >= 2) ? o.dark : 'auto', seed: o && /^#[0-9a-f]{6}$/i.test(o.seed) ? o.seed.toUpperCase() : SEED });
+  v = tidy(null);
   const read = () => { try { v = tidy(JSON.parse(localStorage.getItem(KEY))); } catch (e) {} };
 
   /* ---- downloaded looks: the style sheet, with its fonts inside, is kept as text in localStorage because that can be read before the first paint ---- */

@@ -128,12 +128,13 @@ const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Mat
 const num = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi ? v : (() => { throw new Bad(400, 'Bad numbers.'); })();
 async function mine(db, u, day) {
   if (!isDay(day)) throw new Bad(400, 'Check your device’s date.');
-  const yest = new Date(Date.parse(day) - DAY).toISOString().slice(0, 10);
-  const { results } = await db.prepare(`SELECT l.a, l.s, o.name, o.day, o.today, o.streak, o.month FROM link l JOIN user o ON o.id = CASE WHEN l.a = ?1 THEN l.b ELSE l.a END
+  /* A streak stands until a whole day is missed, and one more day for the weekly day off, which the server doesn't know about. */
+  const since = new Date(Date.parse(day) - 2 * DAY).toISOString().slice(0, 10);
+  const { results } = await db.prepare(`SELECT l.a, l.s, o.gid, o.name, o.day, o.today, o.streak, o.month FROM link l JOIN user o ON o.id = CASE WHEN l.a = ?1 THEN l.b ELSE l.a END
     WHERE (l.a = ?1 OR (l.b = ?1 AND l.s = 'ask' AND NOT EXISTS (SELECT 1 FROM link x WHERE x.a = ?1 AND x.b = l.a AND x.s = 'no'))) AND o.name IS NOT NULL`).bind(u.id).all();
   const out = { name: u.name, change: u.named ? Math.max(0, Math.ceil((u.named + 30 * DAY - Date.now()) / DAY)) : 0, friends: [], asks: [], sent: [], blocked: [] };
   for (const r of results) {
-    if (r.s === 'ok') out.friends.push({ name: r.name, today: r.day >= day ? r.today : 0, streak: r.day >= yest ? r.streak : 0, month: r.day && r.day.slice(0, 7) >= day.slice(0, 7) ? r.month : 0 });
+    if (r.s === 'ok') out.friends.push({ /* the same for this viewer whatever username the friend takes, and useless to anyone else: nicknames hang on it */ id: (await sha('friend:' + u.gid + ':' + r.gid)).slice(0, 22), name: r.name, today: r.day >= day ? r.today : 0, streak: r.day >= since ? r.streak : 0, month: r.day && r.day.slice(0, 7) >= day.slice(0, 7) ? r.month : 0 });
     else if (r.s === 'no') out.blocked.push(r.name);
     else (r.a === u.id ? out.sent : out.asks).push(r.name);
   }
@@ -194,7 +195,7 @@ async function route(req, env, path) {
     return { token, name: u.name };
   }
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); if (!t || t.length > 100) throw new Bad(401, 'Sign in again.');
-  const hash = await sha(t), today = Math.floor(Date.now() / DAY), u = await db.prepare('SELECT u.id, u.name, u.named, l.seen FROM login l JOIN user u ON u.id=l.uid WHERE l.hash=?').bind(hash).first();
+  const hash = await sha(t), today = Math.floor(Date.now() / DAY), u = await db.prepare('SELECT u.id, u.gid, u.name, u.named, l.seen FROM login l JOIN user u ON u.id=l.uid WHERE l.hash=?').bind(hash).first();
   if (!u || today - u.seen > 180) throw new Bad(401, 'Sign in again.');
   await limit('u' + u.id);
   if (today - u.seen > 6) await db.prepare('UPDATE login SET seen=? WHERE hash=?').bind(today, hash).run();

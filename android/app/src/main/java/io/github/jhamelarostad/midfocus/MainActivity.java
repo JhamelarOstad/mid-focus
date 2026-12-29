@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
     private static int page;
     private static void recall() {
         if (!look.isEmpty()) return;
+        /* The very first start: the page follows the phone until the person picks something. */
+        if (night && !App.prefs().contains("look")) { look = "dark"; page = Color.parseColor("#0D1130"); return; }
         look = App.prefs().getString("look", "glass");
         page = App.prefs().getInt("page", App.it.getColor(R.color.page));
     }
@@ -86,8 +88,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onCreate(Bundle b) {
-        setTheme(style());
         nightIs(getResources().getConfiguration());
+        setTheme(style());
         super.onCreate(b);
         current = this;
         Window w = getWindow();
