@@ -1,0 +1,84 @@
+
+Exception occurred while executing 'disable-user':
+java.lang.IllegalArgumentException: Unknown package: org.chromium.webview_shell
+	at com.android.server.pm.PackageManagerService.setEnabledSetting(PackageManagerService.java:20966)
+	at com.android.server.pm.PackageManagerService.setApplicationEnabledSetting(PackageManagerService.java:20830)
+	at com.android.server.pm.PackageManagerShellCommand.runSetEnabledSetting(PackageManagerShellCommand.java:2151)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:233)
+	at android.os.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:98)
+	at android.os.ShellCommand.exec(ShellCommand.java:44)
+	at com.android.server.pm.PackageManagerService.onShellCommand(PackageManagerService.java:21646)
+	at android.os.Binder.shellCommand(Binder.java:929)
+	at android.os.Binder.onTransact(Binder.java:813)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4603)
+	at com.android.server.pm.PackageManagerService.onTransact(PackageManagerService.java:4305)
+	at android.os.Binder.execTransactInternal(Binder.java:1159)
+	at android.os.Binder.execTransact(Binder.java:1123)
+cold start ms 1564
+ok   first screen
+ok   seeded
+ok   stats list
+ok   a switch turns off {"t":"","d":"Start breaks by itself","c":"android.widget.Switch","on":true,"x":619,"y":602,"h":56}
+ok   ring preview plays q2q did state run=false phase=focus n=60 idle=true ring=true left=1500000
+ok   ring chosen
+ok   subject picked
+ok   timer notification [{"title":"Focus","text":"Ends at 10:42 AM, Chemistry"},{"title":"Serial console enabled","text":"Performance is impacted. To disable, check bootloader."}]
+ok   alarm set
+timer on screen: CPU 0.60% of one core
+TOTAL    42272    32884     2292       24    42272    41118    26075     5312
+ok   short round
+ok   time’s up shown [{"title":"Focus done.","text":"Break until 10:23 AM"},{"title":"Break","text":"Ends at 10:23 AM"}]
+ok   break started by itself
+ok   session saved q7q did state run=true phase=short n=61 idle=false ring=true left=295342
+ok   rings in deep sleep [{"title":"Break’s over. Focus started.","text":"Focus until 10:43 AM"},{"title":"Focus","text":"Ends at 10:43 AM, Chemistry"}]
+ok   timer goes on after force stop q9q did state run=true phase=focus n=61 idle=false ring=false left=1486556
+ok   paused
+ok   focus done dialog
+ok   number shown
+ok   waits
+ok   signed in with another phone
+ok   disconnected
+Warning: Activity not started, its current task has been brought to the front
+ok   synced
+ok   both histories in Drive 63
+ok   newer subject name kept
+ok   the main app’s own settings untouched {"autoBreak":true,"autoFocus":true,"black":0,"color":"#FF5A52","cycles":4,"dv":2,"focus":30,"font":"led","fx":"stars","goal":90,"long":15,"ring":"tide","short":6,"week":6}
+ok   text is what the web app would write
+ok   nothing new, nothing written 0
+ok   exam from Drive
+ok   friends asks to sign in
+ok   sync sign-in is enough
+ok   name set
+ok   keyboard goes away
+ok   only the totals are sent {"day":"2026-12-29","today":31,"streak":21,"month":1637}
+ok   friends listed
+ok   accepted ["accept tahira"]
+ok   request sent ["accept tahira","add some.one"]
+ok   turned off
+ok   friends-only sign-in pf.t_gDUUUNdvujLu-meucDFjcduQYQEjYHtZjCKi7E-i8
+Warning: Activity not started, its current task has been brought to the front
+ok   signed in by browser
+ok   signed out
+ok   only home addresses
+ok   connects
+ok   leaves the clock alone until a start {"state":"ready","stage":0,"left":1500,"mode":"time","plan":"25,5,25,5,25,5,25,15","log":""}
+ok   clock starts with the same lengths {"state":"running","stage":0,"left":1794,"mode":"pomodoro","plan":"30,6,30,6,30,6,30,15","log":"plan,start,show"}
+ok   same time [1792683,{"state":"running","stage":0,"left":1794,"mode":"pomodoro","plan":"30,6,30,6,30,6,30,15","log":"plan,start,show"}]
+ok   says so
+ok   clock pauses {"state":"paused","stage":0,"left":1783,"mode":"pomodoro","plan":"30,6,30,6,30,6,30,15","log":"plan,start,show,pause"}
+ok   clock resumes {"state":"running","stage":0,"left":1780,"mode":"pomodoro","plan":"30,6,30,6,30,6,30,15","log":"plan,start,show,pause,resume"}
+ok   break on both, without a skip {"state":"running","stage":1,"left":354,"mode":"pomodoro","plan":"30,6,30,6,30,6,30,15","log":""}
+ok   skip goes to the next focus {"state":"paused","stage":2,"left":1799,"mode":"pomodoro","plan":"30,6,30,6,30,6,30,15","log":"skip,pause"}
+ok   and on {"state":"paused","stage":3,"left":359,"mode":"pomodoro","plan":"30,6,30,6,30,6,30,15","log":"skip,pause,skip,pause"}
+ok   timer runs without the clock
+ok   says the clock is away
+ok   disconnected
+https://api.github.com/ app=403 phone=403
+https://jhamelarostad.github.io/mid-focus/signin.html app=200 phone=200
+https://github.com/ app=200 phone=200
+https://www.googleapis.com/discovery/v1/apis app=200 phone=200
+https://mid-focus.jhost.workers.dev/key app=200 phone=200
+ok   all sites reachable
+ok   no crash 
+12-29 10:22:50.939  6886  9879 W MehFocus: no clock at 8.8.8.8
+all passed
