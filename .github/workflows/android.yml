@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { include: [{ api: '31' }, { api: '35', only: 'do not disturb' }] } # Android 15 changed Do Not Disturb, so that runs there too. Newer Androids are tried by hand on a real phone: their emulators keep crashing
+      matrix: { include: [{ api: '31' }, { api: '35', only: 'notes,do not disturb' }] } # Android 15 changed Do Not Disturb and has a newer browser engine, so these two run there too. Newer Androids are tried by hand on a real phone: their emulators keep crashing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
