@@ -21,39 +21,39 @@
             </intent-filter>
         </activity>
         <!-- One widget for each card on the Clock tab. -->
-        <receiver android:name=".Widgets$Timer" android:exported="true" android:label="@string/w_timer">
+        <receiver android:name=".WidgetsTimer" android:exported="true" android:label="@string/w_timer">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_timer" />
         </receiver>
-        <receiver android:name=".Widgets$Today" android:exported="true" android:label="@string/w_today">
+        <receiver android:name=".WidgetsToday" android:exported="true" android:label="@string/w_today">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_today" />
         </receiver>
-        <receiver android:name=".Widgets$Streak" android:exported="true" android:label="@string/w_streak">
+        <receiver android:name=".WidgetsStreak" android:exported="true" android:label="@string/w_streak">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_streak" />
         </receiver>
-        <receiver android:name=".Widgets$Week" android:exported="true" android:label="@string/w_week">
+        <receiver android:name=".WidgetsWeek" android:exported="true" android:label="@string/w_week">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_week" />
         </receiver>
-        <receiver android:name=".Widgets$Calendar" android:exported="true" android:label="@string/w_calendar">
+        <receiver android:name=".WidgetsCalendar" android:exported="true" android:label="@string/w_calendar">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_calendar" />
         </receiver>
-        <receiver android:name=".Widgets$Reminders" android:exported="true" android:label="@string/w_reminders">
+        <receiver android:name=".WidgetsReminders" android:exported="true" android:label="@string/w_reminders">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_reminders" />
         </receiver>
-        <receiver android:name=".Widgets$Todo" android:exported="true" android:label="@string/w_todo">
+        <receiver android:name=".WidgetsTodo" android:exported="true" android:label="@string/w_todo">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_todo" />
         </receiver>
-        <receiver android:name=".Widgets$Notes" android:exported="true" android:label="@string/w_notes">
+        <receiver android:name=".WidgetsNotes" android:exported="true" android:label="@string/w_notes">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_notes" />
         </receiver>
-        <receiver android:name=".Widgets$Alarm" android:exported="true" android:label="@string/w_alarm">
+        <receiver android:name=".WidgetsAlarm" android:exported="true" android:label="@string/w_alarm">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_alarm" />
         </receiver>
