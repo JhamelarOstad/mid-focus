@@ -49,8 +49,9 @@ const Cards = (() => {
   }
   /* Two open tabs wake at the same moment, before either can read what the other has just saved. Only the one that gets the lock rings. */
   function claim(due) {
-    if (!navigator.locks) return api.ringer(due);
-    navigator.locks.request('midfocus-ring-' + due.map(x => x.kind + x.at).join(), { ifAvailable: true }, l => { if (!l) return; api.ringer(due); return new Promise(r => setTimeout(r, 5000)); }).catch(() => {});
+    let rang = false; const go = () => { if (!rang) { rang = true; api.ringer(due); } };
+    /* where the browser has no locks, or refuses them, ringing twice is better than not at all */
+    try { navigator.locks.request('midfocus-ring-' + due.map(x => x.kind + x.at).join(), { ifAvailable: true }, l => { if (!l) return; go(); return new Promise(r => setTimeout(r, 5000)); }).catch(go); } catch (e) { go(); }
   }
   /* The web's own way to ring. The Android app may put its own in Cards.ringer. */
   function ringer(due) {
