@@ -1,0 +1,33 @@
+ok   the app told the widgets "{\"week\":0,\"goal\":7200000,\"days\":{\"2026-12-18\":7020000,\"2026-12-19\":4800000,\"2026-12-20\":2580000,\"2026-12-21\":6960000,\"2026-12-22\":4740000,\"2026-12-23\":2520000,\"2026-12-24\":6900000,\"2026-12-25\":4680000,\"2026-12-26\":2460000,\"2026-12-27\":6840000,\"2026-12-28\":4620000,\"2026-12-29\":5100000},\"streaks\":{\"2026-12-29\":12,\"2026-12-30\":12,\"2026-12-31\":0,\"2027-01-01\":0,\"2027-01-02\":0,\"2027-01-03\":0,\"2027-01-04\":0,\"2027-01-05\":0},\"best\":12,\"exams\":[{\"name\":\"Physics first paper\",\"day\":\"2027-01-03\"}],\"todo\":[{\"id\":\"todo0\",\"text\":\"Vectors, e
+ok   every widget is there
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   nothing went wrong while drawing ""
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   a tick reaches the app
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   Start starts the timer
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   Skip skips
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   ticks show without the app {"week":0,"goal":7200000,"days":{"2026-12-18":7020000,"2026-12-19":4800000,"2026-12-20":2580000,"2026-12-21":6960000,"2026-12-22":4740000,"2026-12-23":2520000,"2026-12-24":6900000,"2026-12-25":4680000,"2026-12-26":2460000,"2026-12-27":6840000,"2026-12-28":4620000,"2026-12-29":5100000},"streaks":{"2026-12-29":12,"2026-12-30":12,"2026-12-31":0,"2027-01-01":0,"2027-01-02":0,"2027-01-03":0,"2027-01-04":0,"2027-01-05":0},"best":12,"exams":[{"name":"Physics first paper","day":"2027-01-03"}],"todo":[{"id":"todo1","text":"Read Raincoat again","done":true},{"id":"todo2","text":"Print the chemistry shee
+ok   the alarm is set, the reminder is not [{"kind":"alarm","id":"alarm2","at":1798580700000,"text":"","t":"21:45","days":0},{"kind":"alarm","id":"alarm0","at":1798612200000,"text":"School","t":"06:30","days":31},{"kind":"rem","id":"rem1","at":1798650000000,"text":"Biology group study"},{"kind":"rem","id":"rem2","at":1798700400000,"text":"Revise formulas","rep":"day"},{"kind":"alarm","id":"alarm1","at":1798790400000,"text":"Weekend","t":"08:00","days":96}]
+ok   and the page never started
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   Start works with the app closed {"run":true,"paused":false,"watch":false,"focus":true,"at":1798560232043,"name":"Focus","tube":{"run":true,"at":1798560232043,"left":0,"len":1500000,"stage":0,"plan":[25,5,25,5,25,5,25,15]},"sub":"","color":"","len":1500000,"left":0,"cycle":"Cycle 1 of 4","ring":"hassium","vol":80,"vibrate":true}
+ok   its notification is there
+ok   the app catches up
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   + on reminders opens it "New reminderRepeatNeverEvery dayEvery weekSave"
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok   + on alarm opens it "New alarmSMTWTFSPick days to repeat it, or none to ring once.Save"
+ok   Settings offers the widgets
+all widget checks passed

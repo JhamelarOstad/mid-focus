@@ -1,0 +1,12 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: io.github.jhamelarostad.midfocus
+    Historical Process Exit for uid=10192
+        ApplicationExitInfo #0:
+          timestamp=2026-12-29 15:38:47.265 pid=4856 realUid=99000 packageUid=10192 definingUid=10134 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=300 pss=63MB rss=179MB description=isolated not needed state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-29 15:38:47.263 pid=4812 realUid=10192 packageUid=10192 definingUid=10192 user=0
+          process=io.github.jhamelarostad.midfocus reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=71MB rss=220MB description=stop io.github.jhamelarostad.midfocus due to from pid 6465 state=empty trace=null
