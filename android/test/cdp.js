@@ -57,14 +57,20 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
   await test('notes', async () => {
     await js(`closeSheet(); go('timer'); Cards.open('notes')`); await nap(1500);
     const mid = q => js(`(() => { const r = document.querySelector('${q}').getBoundingClientRect(), d = devicePixelRatio; return [(r.left + Math.min(60, r.width / 2)) * d, (r.top + Math.min(12, r.height / 2)) * d]; })()`);
+    /* holds a moment, then moves by so many page pixels */
+    const carry = async (x, y, dx, dy) => { const d = await js('devicePixelRatio'), f = (what, k) => sh(`input motionevent ${what} ${x + dx * d * k} ${y + dy * d * k}`); f('DOWN', 0); await nap(1200); for (let i = 1; i <= 8; i++) { f('MOVE', i / 8); await nap(60); } await nap(400); f('UP', 1); };
     const [x, y] = await mid('.ned'); sh(`input tap ${x} ${y}`); await nap(1500); is('the keyboard opens', /mInputShown=true/.test(sh('dumpsys input_method')));
     sh(`input text '*%sone'`); sh('input keyevent ENTER'); sh(`input text '**two**%smore'`); await nap(800); shot('3b-note-keyboard'); is('a list goes on', (await js(`document.querySelector('.ned').textContent`)) === '• one\n• **two** more', await js(`document.querySelector('.ned').textContent`));
+    is('the keyboard leaves the buttons free', await js(`[...dlg.querySelectorAll('.btns button')].every(b => { const r = b.getBoundingClientRect(); return r.height > 20 && r.bottom <= visualViewport.height + 1; })`));
     sh('input keyevent BACK'); await nap(900); if (await js('dlg.open')) { sh('input keyevent BACK'); await nap(900); } is('back closes and keeps the note', !(await js('dlg.open')) && (await js('Cards.read().pad.map(x => x.text).join()')) === '• one\n• **two** more', await js('Cards.read().pad'));
+    await js(`Cards.edit(d => { const n = Date.now(); d.pad = ['aa', 'bb', 'cc'].map((t, i) => ({ id: Core.newId(), text: t, c: n - i * 1000, u: n })); }); document.querySelector('.s-notes').scrollIntoView({ block: 'center' })`); await nap(900);
+    const tiles = () => js(`Core.tiles(Cards.read()).map(x => x.text).join()`), t0 = await mid('.tile'), first = await tiles(), w = await js(`document.querySelector('.tile').offsetWidth`);
+    await carry(...t0, w + 10, 0); await nap(1000); shot('3d-note-moved'); is('a held note moves', (await tiles()) !== first, [first, await tiles()]); is('and doesn’t open', !(await js('dlg.open')));
+    const y0 = await js('scrollY'), t1 = await mid('.tile'); sh(`input swipe ${t1[0]} ${t1[1]} ${t1[0]} ${t1[1] + 500} 200`); await nap(1200); is('a swipe over a note scrolls', Math.abs((await js('scrollY')) - y0) > 50 && !(await js('dlg.open')), [y0, await js('scrollY')]);
     const order = () => js(`[...document.querySelectorAll('.slot')].map(x => x.dataset.c).join()`), was = await order();
     await js(`document.querySelector('.s-todo').scrollIntoView({ block: 'center' })`); await nap(600); const [a, b] = await mid('.s-todo h3');
-    const far = 250 * await js('devicePixelRatio'), finger = (what, d) => sh(`input motionevent ${what} ${a} ${b - d}`);
-    finger('DOWN', 0); await nap(1200); for (let i = 1; i <= 8; i++) { finger('MOVE', far * i / 8); await nap(60); } await nap(400); finger('UP', far); await nap(1200); shot('3c-cards-moved'); is('a card moves with a long press', (await order()) !== was, { was, now: await order() });
-    is('and selects no text', !(await js('String(getSelection())')), await js('String(getSelection())')); await js(`Cards.edit(d => { d.pad = []; d.order = { u: Date.now(), l: [] }; }); scrollTo(0, 0)`);
+    await carry(a, b, 0, -250); await nap(1200); shot('3c-cards-moved'); is('a card moves with a long press', (await order()) !== was, { was, now: await order() });
+    is('and selects no text', !(await js('String(getSelection())')), await js('String(getSelection())')); await js(`Cards.edit(d => { d.pad = []; d.tiles = { u: Date.now(), l: [] }; d.order = { u: Date.now(), l: [] }; }); scrollTo(0, 0)`);
   });
   await test('reminders', async () => {
     const quiet = muted();
