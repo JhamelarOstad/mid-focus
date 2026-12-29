@@ -69,7 +69,7 @@
 .flat dialog[aria-label=Settings] h2{font-size:23px}
 .flat #toast{bottom:calc(var(--nav) + 14px + var(--bot));border-radius:14px}
 @media(min-width:860px){.flat #app{max-width:900px}.flat .side{margin:0}}
-.flat .list>*:first-child{border-top:0}
+.flat.flat .list>*:first-child{border-top:0}
 .flat{--ink:#000;--mute:#6A6A6F;--page:#F2F2F7;--cell:#fff;--line:#D1D1D6;--p:#007AFF;--p2:#0066D6;--go2:#1E7F37;--gobg:#D3F0DB;--fade:#E5E5EA;--track:#DDDDE2;--key:#fff;--bad:#D70015;--glassy:rgba(249,249,251,.86);--focus:#007AFF;--r:11px;--edge:#C7C7CC;--off:none;--on:var(--p);--tick:#fff;--fill:#007AFF;--knob:#fff;--knobline:0 0 0 .5px rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.18);--thin:.5px;color-scheme:light}
 .flat.night{--ink:#fff;--mute:#9C9CA4;--page:#000;--cell:#1C1C1E;--line:#38383A;--p:#0A84FF;--p2:#4DA3FF;--go2:#30D158;--gobg:#0E3319;--fade:#2C2C2E;--track:#333336;--key:#636366;--bad:#FF6961;--glassy:rgba(24,24,26,.86);--focus:#0A84FF;--edge:#545458;--fill:#0A84FF;--hs:#33B5E5;color-scheme:dark}
 .flat.night .l-dark{display:block}.flat.night .logo:not(.l-dark){display:none}

@@ -80,4 +80,4 @@
 :win dialog[aria-label=Settings] h2{font-size:23px}
 :win #toast{bottom:calc(var(--nav) + 14px + var(--bot));border-radius:14px}
 @media(min-width:860px){:win #app{max-width:900px}:win .side{margin:0}}
-:win .list>*:first-child{border-top:0}
+:win:win .list>*:first-child{border-top:0}

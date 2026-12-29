@@ -3,7 +3,7 @@
 const Look = (() => {
   'use strict';
   /* theme: [version, bytes]. Filled in by tools/build.sh. */
-  const FILES = { aero: ['89a6ea6b', 35640], brick: ['2579e246', 22887], bw: ['4926b1ea', 31536], classic: ['b9fcf84d', 26070], flat: ['95c001bb', 15443], luna: ['d57e47ab', 37076], material: ['d82059fa', 50406], metro: ['2455f125', 36001], skeuo: ['24e30818', 90810], terminal: ['c8f1dc3d', 14865] };
+  const FILES = { aero: ['388f9962', 35645], brick: ['c3c623a9', 22893], bw: ['bb4a9b28', 31539], classic: ['f891bd29', 26078], flat: ['cb61ff02', 15448], luna: ['badba362', 37081], material: ['64416edb', 50415], metro: ['2455f125', 36001], skeuo: ['85cf34fb', 90816], terminal: ['0090ce85', 14874] };
   const NAMES = { glass: 'Glass', holo: 'Holo', aero: 'Aero', metro: 'Metro', luna: 'Luna', classic: 'Classic', skeuo: 'Skeuomorphism', material: 'Material You', flat: 'Flat', bw: 'System 1', brick: '3310', terminal: 'Terminal' };
   const KEY = 'midfocus.look', BOX = 'midfocus.theme.', sys = matchMedia('(prefers-color-scheme:dark)'), BAR = { glass: '#E5DED4', dark: '#0D1130', holo: '#000000', aero: '#D9F1FC', 'aero-dark': '#072B5C', metro: '#FFFFFF', 'metro-dark': '#000000', luna: '#1450B4', classic: '#008080', skeuo: '#5A2D14', flat: '#F2F2F7', 'flat-dark': '#000000', bw: '#FFFFFF', 'bw-dark': '#000000', brick: '#B7C78B', terminal: '#000000' };
   const SEED = '#7C3AED';
