@@ -232,23 +232,28 @@ dialog[open]{transform:none;transition:transform .52s var(--glide),overlay .52s 
 .f-flip .dg::before,.f-flip .cd{content:"";position:absolute;inset:0 .035em;border-radius:.085em;background:var(--card)}
 .f-flip .dg::before{box-shadow:var(--edge-c)}.f-flip .dg>b{position:relative}
 .f-flip .dg::after{content:"";position:absolute;z-index:3;inset:calc(50% - .07em) .008em;height:.14em;background:linear-gradient(#000,#000) 50%/100% .024em no-repeat,linear-gradient(90deg,var(--pin) 0 .05em,transparent 0 calc(100% - .05em),var(--pin) 0);border-radius:.015em}
-.f-flip .cd{display:grid;place-items:center;z-index:1}
-.f-flip .lo{clip-path:inset(50% 0 0 0 round 0 0 .085em .085em)}.f-flip .up{z-index:2;clip-path:inset(0 0 50% 0 round .085em .085em 0 0);animation:fall .17s ease-in both}.f-flip .dn{z-index:2;clip-path:inset(50% 0 0 0 round 0 0 .085em .085em);animation:land .19s .17s ease-out both}
-@keyframes fall{to{transform:perspective(4em) rotateX(-90deg)}}@keyframes land{0%{transform:perspective(4em) rotateX(90deg)}}
-.clk.f-wheel{height:1.9em;-webkit-mask:linear-gradient(transparent 2%,#000 30% 70%,transparent 98%);mask:linear-gradient(transparent 2%,#000 30% 70%,transparent 98%)}
+.f-flip .cd{display:grid;place-items:center;z-index:1}.f-flip .leaf{position:absolute;inset:0;z-index:2;transform-style:preserve-3d;will-change:transform;animation:leaf .6s var(--wait,0s) both}
+.f-flip :is(.up,.dn){backface-visibility:hidden;-webkit-backface-visibility:hidden}.f-flip :is(.hi,.up){clip-path:inset(0 0 50% 0 round .085em .085em 0 0)}.f-flip :is(.lo,.dn){clip-path:inset(50% 0 0 0 round 0 0 .085em .085em)}.f-flip .dn{transform:rotateX(180deg)}
+/* light: the leaf darkens as it tips over, its back comes out of the shade, the half behind it lights up, and its shadow falls on the half below */
+.f-flip .cd::after{content:"";position:absolute;inset:0;opacity:0;background:#000;animation:.6s var(--wait,0s) both}
+.f-flip .up::after{animation-name:tip}.f-flip .dn::after{background:linear-gradient(#000 50%,rgba(0,0,0,.35));animation-name:come}.f-flip .hi::after{background:linear-gradient(rgba(0,0,0,.35),#000 50%);animation-name:lift}.f-flip .lo::after{background:linear-gradient(#000 50%,rgba(0,0,0,.2));animation-name:cast}
+/* it falls faster and faster, hits the stop and springs up a little, twice */
+@keyframes leaf{0%{transform:perspective(3.4em) rotateX(0);animation-timing-function:cubic-bezier(.45,.08,.85,.5)}62%{transform:perspective(3.4em) rotateX(-180deg);animation-timing-function:cubic-bezier(.2,.7,.5,1)}73%{transform:perspective(3.4em) rotateX(-161deg);animation-timing-function:cubic-bezier(.5,0,.8,.4)}84%{transform:perspective(3.4em) rotateX(-180deg);animation-timing-function:ease-out}91%{transform:perspective(3.4em) rotateX(-175deg);animation-timing-function:ease-in}to{transform:perspective(3.4em) rotateX(-180deg)}}
+@keyframes tip{0%,14%{opacity:0}42%,to{opacity:.55}}@keyframes come{0%,42%{opacity:.75}62%{opacity:0}73%{opacity:.2}84%,to{opacity:0}}@keyframes lift{0%{opacity:.75}45%,to{opacity:0}}@keyframes cast{0%,26%{opacity:0}48%{opacity:.5}62%,to{opacity:.75}}
+.clk.f-wheel{height:2.04em;-webkit-mask:linear-gradient(transparent 1%,rgba(0,0,0,.42) 24%,rgba(0,0,0,.5) 28%,#000 30.5% 69.5%,rgba(0,0,0,.5) 72%,rgba(0,0,0,.42) 76%,transparent 99%);mask:linear-gradient(transparent 1%,rgba(0,0,0,.42) 24%,rgba(0,0,0,.5) 28%,#000 30.5% 69.5%,rgba(0,0,0,.5) 72%,rgba(0,0,0,.42) 76%,transparent 99%)}
 #shift .f-wheel{--max:min(230px,40vh)}.clk.clk.f-wheel.own{--max:19px;height:30px}
 .clk.clk.f-wheel :is(b,i){font-family:Inter;font-weight:300!important}
-.f-wheel .tr{display:grid;justify-items:center;grid-template-rows:.44em .98em .44em}.f-wheel .tr b{line-height:.98em}
-.f-wheel .tr i{font-size:.56em;line-height:.78em;transform:scaleY(.72);opacity:.5}.f-wheel.blk .tr i{opacity:.36}
+.f-wheel .dg{perspective:4.2em}.f-wheel .tr{position:relative;display:block;width:100%;height:1em;transform-style:preserve-3d;transform:translateZ(-1.02em) rotateX(0)}
+.f-wheel .tr :is(b,i){position:absolute;inset:0;display:grid;place-items:center;line-height:1;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateX(calc(var(--k)*47deg)) translateZ(1.02em)}
 .f-wheel .cl b{transform:translateY(-.07em)}
-.f-wheel .tr.chg{animation:roll .24s cubic-bezier(.2,.8,.3,1)}.f-wheel .tr.back.chg{animation-name:rollup}
-@keyframes roll{0%{transform:translateY(.7em)}}@keyframes rollup{0%{transform:translateY(-.7em)}}
+.f-wheel .tr.roll{animation:roll var(--ms,.5s) var(--wait,0s) cubic-bezier(.3,.05,.25,1) both}
+/* turns, runs a touch too far and drops back into its notch */
+@keyframes roll{0%{transform:translateZ(-1.02em) rotateX(calc(var(--by)*-47deg))}74%{transform:translateZ(-1.02em) rotateX(calc(var(--by)/max(1,var(--by),var(--by)*-1)*4.5deg))}to{transform:translateZ(-1.02em) rotateX(0)}}
 .f-outline svg{height:.98em;shape-rendering:crispEdges}.f-outline svg path:last-child{fill:#000}.f-outline.lit svg path:last-child{fill:#fff}
 .f-brick svg{height:.98em}.f-brick svg path:first-child{opacity:.08}.f-brick.blk{color:#B7C78B}
 .f-ascii{color:#4DF08A}.f-ascii.lit{color:#0B7A3B}
 .clk.clk.f-ascii b{font-family:MType;font-weight:400!important;font-size:.2em;line-height:1;letter-spacing:.1em;margin-right:-.1em;white-space:pre}
 .shadow .f-ascii:not(.lit,.blk,.own) b{filter:drop-shadow(0 0 .2em rgba(77,240,138,.45))}
-.f-ascii b.chg{animation:typed .2s steps(5)}@keyframes typed{0%{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 @supports(width:round(down,1px,1px)){.f-outline{font-size:round(down,min(calc(100cqw / var(--w,2.9)),var(--max,130px)),calc(var(--px)*4))}}
 .tint .clk:is(.f-counter,.f-flip):not(.own){--own:var(--tb)}.tint .f-brick.blk{color:var(--tb)}.tint .f-ascii:not(.own){color:var(--tc)}
 /* the looks with a single colour keep it in every clock */
