@@ -42,6 +42,8 @@ final class Setup {
             case "alarm" -> { if (Build.VERSION.SDK_INT >= 31) go(a, new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me)); }
             case "full" -> { if (Build.VERSION.SDK_INT >= 34) go(a, new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me)); }
             case "dnd" -> go(a, new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+            case "tune" -> go(a, Build.VERSION.SDK_INT >= 30 ? new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, Tune.access().flattenToString()) : new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            case "info" -> go(a, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
             case "battery" -> go(a, new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me));
             case "install" -> go(a, new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, me));
             default -> { }

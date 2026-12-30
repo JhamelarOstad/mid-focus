@@ -9,7 +9,7 @@ android {
         applicationId 'io.github.jhamelarostad.midfocus'
         targetSdk 36
         /* 1.2.3 becomes 10203, and 3.0.0-beta.4 becomes 29904: over every 2.x, under the real 3.0.0. -PappVersion=0.9.9 makes an old one, for testing updates. */
-        versionName findProperty('appVersion') ?: '3.0.0-beta.1'
+        versionName findProperty('appVersion') ?: '3.0.0-beta.2'
         def parts = versionName.split('-beta\\.')
         versionCode parts[0].split('\\.').inject(0) { a, n -> a * 100 + (n as int) } + (parts.length > 1 ? (parts[1] as int) - 100 : 0)
     }

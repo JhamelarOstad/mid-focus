@@ -47,6 +47,7 @@ public class TimerService extends Service {
         refresh();
         Widgets.refresh();
         Tube.plan(plan);
+        Tune.rest();
     }
 
     /** A button on a widget. The page may have to start first. Android lets a tap start the service only right away, so it waits for the page here. */

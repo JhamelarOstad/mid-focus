@@ -1,7 +1,7 @@
 /* The Clock tab on a phone: holding a card's name and moving it, scrolling, the lock, and a phone keyboard in a note. Needs the site at :8123/mid/. */
 const {chromium}=require('/opt/node22/lib/node_modules/playwright'),a=require('assert');
 (async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.stack));p.setDefaultTimeout(4000);
-await p.addInitScript(()=>{localStorage['midfocus.news']='"3.0.0 beta 1"'});await p.goto('http://localhost:8123/mid/');await p.waitForTimeout(500);const s=await c.newCDPSession(p);
+await p.addInitScript(()=>{localStorage['midfocus.news']='"3.0.0 beta 2"'});await p.goto('http://localhost:8123/mid/');await p.waitForTimeout(500);const s=await c.newCDPSession(p);
 const O=()=>p.evaluate(()=>[...document.querySelectorAll('.slot:not([hidden])')].map(x=>x.dataset.c).join()),TOP='timer,today,streak,week,',t=(type,x,y)=>s.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
 const move=async(k,dy,wait,shot)=>{await p.evaluate(k=>document.querySelector('.s-'+k).scrollIntoView({block:'center'}),k);await p.waitForTimeout(250);const q=await p.locator('.s-'+k+' h3').boundingBox();let y=q.y+8;await t('touchStart',q.x+10,y);await p.waitForTimeout(wait);for(let i=0;i<16;i++){y+=dy/16;await t('touchMove',q.x+10,y);await p.waitForTimeout(25)}await p.waitForTimeout(100);if(shot)await p.screenshot({path:shot});await t('touchEnd');await p.waitForTimeout(450)};
 a.equal(await O(),TOP+'calendar,reminders,todo,notes,alarm,syllabus');

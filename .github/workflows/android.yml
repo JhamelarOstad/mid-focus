@@ -25,13 +25,19 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { include: [{ api: '31' }, { api: '35', only: 'notes,do not disturb,planner' }] } # Android 15 changed Do Not Disturb and has a newer browser engine, so these two run there too. Newer Androids are tried by hand on a real phone: their emulators keep crashing
+      matrix: { include: [{ api: '31' }, { api: '35', only: 'notes,do not disturb,planner,ArchiveTune' }] } # Android 15 changed Do Not Disturb and has a newer browser engine, so these two run there too. Newer Androids are tried by hand on a real phone: their emulators keep crashing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { name: apks, path: apks }
+      # The real ArchiveTune from its own release page, only for the emulator, to try the bridge. Nothing of it goes into our APK.
+      - run: |
+          curl -fsSL -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/rukamori/ArchiveTune/releases/latest | jq -r '.tag_name, (.assets[] | "\(.name) \(.size)")'
+          U=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/rukamori/ArchiveTune/releases/latest | jq -r '[.assets[] | select(.name | endswith(".apk")) | select(.name | test("tv") | not)] | (map(select(.name | test("x86_64"))) + map(select(.name | test("universal"))) + .)[0].browser_download_url')
+          echo "$U"; curl -fsSL -o tune.apk "$U"; ls -l tune.apk
+        continue-on-error: true
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

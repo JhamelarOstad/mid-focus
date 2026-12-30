@@ -110,6 +110,6 @@ textarea.field{resize:vertical;font:inherit;font-size:16px;line-height:1.4;color
 .sent{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow-y:auto;margin:0}
 .cutb{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tool .set{flex:none}.tool .set input[type=range]{width:55%}
-.tune{display:grid;gap:8px;border-top:1px solid color-mix(in srgb,currentColor 13%,transparent);padding-top:10px}.tune .row>.txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tune .txt .sub{overflow:hidden;text-overflow:ellipsis}
+.tune{display:grid;gap:10px}.tune .txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tune .txt .sub{display:block;overflow:hidden;text-overflow:ellipsis}.keys{display:flex;justify-content:center;align-items:center;gap:18px}.keys .mini{width:46px;height:46px}.keys .mini svg{width:23px}.keys .mid{width:56px;height:56px;background:color-mix(in srgb,currentColor 10%,transparent)}.keys .mid svg{width:26px}
 .metro .syl .line i{background:#fff!important}.metro .syl .dot{box-shadow:0 0 0 2px #fff}
 :is(.metro,.holo,.terminal,.bw,.brick,.classic) .syl .line,:is(.metro,.holo,.terminal,.bw,.brick,.classic) .syl .line i{border-radius:0}

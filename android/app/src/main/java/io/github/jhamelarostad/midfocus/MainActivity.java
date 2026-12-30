@@ -175,12 +175,14 @@ public class MainActivity extends Activity {
         visible = true;
         TimerService.clearAlert();
         AlarmService.show(); /* an alarm is ringing: that comes first */
+        Tune.wake();
         Web.js("Native.shown()");
         TimerService.refresh();
     }
 
     @Override protected void onStop() {
         visible = false;
+        Tune.rest();
         TimerService.refresh();
         super.onStop();
     }

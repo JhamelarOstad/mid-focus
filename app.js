@@ -551,7 +551,7 @@ function settingsSheet() {
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '3.0.0 beta 1', seen: '3.0.0 beta 1', list: [
+const NEWS = { id: '3.0.0 beta 2', seen: '3.0.0 beta 2', list: [
   ['Syllabus', 'A new card for your subjects and chapters. Tick chapters off, see how long each one took, and share the list with a classmate. Tap your subject on the timer to pick a chapter.'],
   ['AI day planner', 'Off unless you turn it on in Settings, under Planner. You bring your own AI and key, and it suggests to-dos and reminders for the day. You add only the ones you like.'],
   ['Colours in Metro', 'Every card is a coloured tile now, on every tab.']

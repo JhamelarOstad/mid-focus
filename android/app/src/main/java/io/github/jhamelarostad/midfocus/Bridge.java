@@ -95,6 +95,12 @@ final class Bridge {
     @JavascriptInterface public void planAt(double at) { ui(() -> PlanService.at((long) at)); }
     @JavascriptInterface public void planDone(boolean made) { ui(() -> PlanService.done(made)); }
 
+    /** The optional ArchiveTune bridge. */
+    @JavascriptInterface public String tune() { return Tune.state(); }
+    @JavascriptInterface public void tuneSwitched() { ui(Tune::switched); }
+    @JavascriptInterface public void tuneDo(String what, String arg) { ui(() -> Tune.press(what, arg)); }
+    @JavascriptInterface public void tuneList(int id, String parent) { ui(() -> Tune.list(id, parent)); }
+
     interface Job { Object run() throws Exception; }
     static void work(int id, Job j) {
         new Thread(() -> {
