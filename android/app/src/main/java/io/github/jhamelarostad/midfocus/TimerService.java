@@ -44,6 +44,7 @@ public class TimerService extends Service {
         if (plan.optBoolean("run")) waking = false;
         alarm();
         Dnd.sync();
+        Discord.sync();
         refresh();
         Widgets.refresh();
         Tube.plan(plan);
@@ -95,6 +96,7 @@ public class TimerService extends Service {
         Web.js("tick()");
         Web.MAIN.postDelayed(() -> {
             if (Ringer.last >= at - 1000 || plan().optLong("at") != at || !plan().optBoolean("run")) return;
+            Discord.off();
             Dnd.off(); /* the round is over, whatever became of the page */
             Ringer.play(p.optString("ring", "hassium"), p.optInt("vol", 80), p.optBoolean("vibrate", true));
             alert(p.optBoolean("focus") ? "Focus done." : "Break’s over.", "Open the app to go on.");

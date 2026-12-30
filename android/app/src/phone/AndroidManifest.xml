@@ -4,6 +4,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Do Not Disturb while focusing. The person allows it in the phone's settings (Dnd.java). -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- The optional Discord status (Discord.java): only to see whether the Discord app is there, and to reach it. -->
+    <queries>
+        <package android:name="com.discord" />
+        <intent><action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" /></intent>
+    </queries>
     <application android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

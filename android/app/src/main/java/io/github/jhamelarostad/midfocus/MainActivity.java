@@ -180,6 +180,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
+        Discord.sync();
         current = this;
         visible = true;
         TimerService.clearAlert();

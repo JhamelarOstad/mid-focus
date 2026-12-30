@@ -18,5 +18,8 @@ One for each card on the Clock tab, phone app only, also for the locked screen w
 ## MarvelTubes clock
 Optional, phone app only. `TubeSync.java` keeps a MarvelTubes clock on the home Wi-Fi in step with the timer, `Tube.java` reaches it. The clock's commands come from its own control page, not from documentation. `test/tube.sh` checks the logic, `test/cdp.js` the whole way against `test/tube-clock.js`.
 
+## Discord status
+Optional, phone app only, off by default. `Discord.java` shows “Watching Zimi study” through the Discord app on the phone. It needs Discord's Social SDK, which may not be published, so it lives in a private repository: build with `-Pdiscord=/path/to/mid-focus-discord`. Without that, `src/nodiscord` stands in and the switch doesn't appear.
+
 ## Do Not Disturb
 Optional, phone app only, off until the person allows it. `Dnd.java` turns a Do Not Disturb rule of its own on while a focus round or the stopwatch runs. It never touches the phone's own switch, so a Do Not Disturb the person turned on stays. Calls, alarms and media come through. The end ring is an alarm, and the app's own notifications may pass.

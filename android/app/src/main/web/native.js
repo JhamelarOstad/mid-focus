@@ -63,6 +63,7 @@ const Native = (() => {
   }
   function tellPlan() {
     if (hold) return;
+    if (load('discord') === '1') dcPal();
     const watch = tm.mode === 'watch', now = Date.now();
     const p = JSON.stringify({ run: tm.run, paused: !tm.run && !idle(), watch, focus: tm.phase === 'focus', at: !tm.run ? 0 : watch ? now - T.elapsed(tm, now) : T.endAt(tm),
       name: watch ? 'Stopwatch' : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase], tube: tubePlan(now), sub: tm.sub && (watch || tm.phase === 'focus') ? subName(tm.sub) : '', color: tm.sub && tm.phase === 'focus' ? subColor(tm.sub) : '',
@@ -217,11 +218,19 @@ const Native = (() => {
     save('dnd', '0'); save('dndSeen', '0'); if (dndBox && dndBox.isConnected) dndBox.querySelector('input').checked = false;
   }
 
+  /* ---------- the Discord status ----------
+     Java follows the timer. The page says whether it is wanted and who studies along. */
+  const dcState = () => N.discordState ? N.discordState() : '';
+  function dcPal() { const n = !st.pal || st.pal === 'none' ? '' : Pals.NAMES[st.pal] || 'Zimi'; if (n !== (load('pal') ?? 'Zimi')) { save('pal', n); N.discord(); } }
+  const dcRow = () => ['ok', 'get'].includes(dcState()) && toggle('Discord status while you focus', 'Friends see “Watching Zimi study”, with your companion’s name, and the time. Never your subject.', load('discord') === '1', v => {
+    save('discord', v ? '1' : '0'); dcPal(); N.discord(); if (v && dcState() === 'get') toast('It shows once the Discord app is installed and signed in.');
+  });
+
   /* ---------- small changes to the app's own screens ---------- */
   function settingsExtras() {
     const ps = [...dlg.querySelectorAll('p')], find = t => ps.find(p => p.textContent.startsWith(t)), H = t => el('h3', { style: 'margin-top:8px' }, t);
     const on = k => load(k) !== '0', flip = k => v => save(k, v ? '1' : '0');
-    const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm')), !N.tv() && dndRow()));
+    const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm')), !N.tv() && dndRow(), !N.tv() && dcRow()));
     const kept = find('Your history is kept'); if (kept) put(kept, 'Your history is kept on this device. Removing the app erases it, so sync or export a backup now and then.');
     const about = [...dlg.querySelectorAll('h3')].find(h => h.textContent === 'About');
     if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, N.canPin() && el('button', { className: 'set', onclick: widgetSheet }, 'Home screen widgets', el('b', {}, 'Add')), toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), !N.tv() && el('button', { className: 'set', onclick: tubeSheet }, 'MarvelTubes clock', el('b', {}, tube().addr ? 'On' : 'Off')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
@@ -277,7 +286,7 @@ const Native = (() => {
     init, answer, rooms, cards, settle, open, remind, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); save('edges', top + ',' + bottom); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); dndShown(); renew(); check(); },
-    skip, web, planWake, planAt: at => N.planAt(at),
+    discord: ['ok', 'get'].includes(dcState()), skip, web, planWake, planAt: at => N.planAt(at),
     back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
     installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }

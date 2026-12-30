@@ -39,6 +39,10 @@ final class Bridge {
     /** The Do Not Disturb switch was changed. */
     @JavascriptInterface public void dnd() { ui(Dnd::switched); }
 
+    /** The Discord status: its switch or the companion was changed, and what this phone can do. */
+    @JavascriptInterface public void discord() { ui(Discord::sync); }
+    @JavascriptInterface public String discordState() { return Discord.state(); }
+
     /** What rings next, after every change on the cards. */
     @JavascriptInterface public void cards(String json) { ui(() -> Cards.set(json)); }
     /** The page thinks something is due. */

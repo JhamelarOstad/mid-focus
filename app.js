@@ -567,6 +567,7 @@ const NEWS = { id: '3.0.0 beta 3', seen: '3.0.0 beta 3', list: [
   ['Your own Terminal', 'Pick any two colours for the Terminal look, in Settings.'],
   ['Swipe between tabs', 'Swipe left or right to change tabs.'],
   ['Break lengths', 'Breaks go up to 15 minutes and long breaks up to 60.'],
+  ...(typeof Native !== 'undefined' && Native.discord ? [['Discord status', 'Off unless you turn it on in Settings. While you focus, Discord shows “Watching Zimi study”.']] : []),
   ['Syllabus', 'A new card for your subjects and chapters. Tick chapters off, see how long each one took, and share the list with a classmate. Tap your subject on the timer to pick a chapter.'],
   ['AI day planner', 'Off unless you turn it on in Settings, under Planner. You bring your own AI and key, and it suggests to-dos and reminders for the day. You add only the ones you like.'],
   ['Colours in Metro', 'Every card is a coloured tile now, on every tab.']
