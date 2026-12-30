@@ -39,6 +39,10 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Fetches the day plan at the time the person has chosen" />
         </service>
         <service android:name=".CallService" android:exported="false" android:foregroundServiceType="microphone" />
+        <!-- Google's push service, for invites, friend requests and room messages (Push.java). It starts only once somebody uses Friends. -->
+        <service android:name=".Push" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
         <activity
             android:name=".AlarmActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
