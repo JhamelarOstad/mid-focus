@@ -13,17 +13,21 @@ android {
         def parts = versionName.split('-beta\\.')
         versionCode parts[0].split('\\.').inject(0) { a, n -> a * 100 + (n as int) } + (parts.length > 1 ? (parts[1] as int) - 100 : 0)
     }
+    /* The Firebase project's public values, from google-services.json. They only name the project; what may send is on the server. Empty: no push. */
+    defaultConfig { ['FCM_APP': '', 'FCM_API': '', 'FCM_PROJECT': '', 'FCM_SENDER': ''].each { k, v -> buildConfigField 'String', k, '"' + v + '"' } }
     flavorDimensions = ['device']
     productFlavors {
         phone { dimension 'device'; minSdk 31 }
         tv { dimension 'device'; minSdk 26; applicationIdSuffix '.tv' }
     }
     /* Release APKs leave here unsigned. They are signed by hand, so the key never touches GitHub. */
-    buildTypes { release { minifyEnabled false } } /* no libraries inside, so there is nothing worth shrinking */
+    buildTypes { release { minifyEnabled false } } 
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig = true }
     lint { abortOnError = true; checkReleaseBuilds = false }
 }
+
+dependencies { phoneImplementation 'com.google.firebase:firebase-messaging:25.0.1' }
 
 /* Copies the web app into the APK, with native.js in front and a call to it just before the app starts.
    If the web app changes in a way that breaks one of these edits, the build stops instead of shipping a broken app. */

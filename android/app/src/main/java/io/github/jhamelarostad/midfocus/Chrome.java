@@ -2,7 +2,10 @@ package io.github.jhamelarostad.midfocus;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.webkit.PermissionRequest;
 import android.webkit.JsResult;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -24,10 +27,26 @@ class Chrome extends WebChromeClient {
         return true;
     }
 
+    /** Voice notes and calls: only the microphone, and only after Android itself has asked. */
+    static PermissionRequest wanting;
+    @Override public void onPermissionRequest(PermissionRequest r) {
+        if (!java.util.Arrays.equals(r.getResources(), new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE }) || !Web.HOME.startsWith(r.getOrigin().toString())) { r.deny(); return; }
+        if (App.it.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; }
+        if (MainActivity.current == null) { r.deny(); return; }
+        if (wanting != null) wanting.deny();
+        wanting = r;
+        MainActivity.current.requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, MainActivity.MIC);
+    }
+    static void heard(boolean ok) {
+        PermissionRequest r = wanting;
+        wanting = null;
+        if (r != null) { if (ok) r.grant(r.getResources()); else r.deny(); }
+    }
+
     @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (picking != null) picking.onReceiveValue(null);
         picking = cb;
-        if (MainActivity.current == null || !MainActivity.current.pickFile()) { picking = null; return false; }
+        if (MainActivity.current == null || !MainActivity.current.pickFile(p.getAcceptTypes().length == 1 && "image/*".equals(p.getAcceptTypes()[0]) ? "image/*" : "*/*")) { picking = null; return false; }
         return true;
     }
 

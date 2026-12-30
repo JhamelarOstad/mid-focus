@@ -74,20 +74,24 @@ const streakOf = (d, k) => Core.streak(d, k, offDays());
 /* ---------- timer actions ---------- */
 const saveSeg = seg => seg && editDb(d => { if (!d.sessions.some(x => x.id === seg.id)) d.sessions.push(seg); });
 const sidMs = sid => db.sessions.reduce((a, x) => a + (x.sid === sid ? x.e - x.s : 0), 0);
+/* In a study room its clock counts: buttons ask the room, and the lengths are the room's. */
+const inRoom = () => { const r = store.get('room'); return r && !r.wait ? r : null; }, roomTakes = what => !!inRoom() && typeof Rooms !== 'undefined' && Rooms.takes(what);
+const lenSt = () => { const r = inRoom(); return r && r.cfg ? Object.assign({}, st, { focus: r.cfg.focus, short: r.cfg.short, long: r.cfg.long, cycles: r.cfg.every, autoBreak: true, autoFocus: true }) : st; };
 function start() {
-  if (tm.run) return;
+  if (tm.run || roomTakes('start')) return;
   unlockAudio(); askPersist();
   if (idle() && tm.mode === 'pomo') tm.len = st[tm.phase] * MIN;
   tm = T.start(tm, Date.now()); saveTm(); lastInput = Date.now();
   sync();
 }
 function pause() {
-  if (!tm.run) return;
+  if (!tm.run || roomTakes('pause')) return;
   const r = T.pause(tm, Date.now()); tm = r.t; saveTm(); saveSeg(r.seg); leaveBlack(); leaveFull(); sync();
 }
-function setPhase(phase, cyc) { tm = T.fresh(st, tm.mode, phase, cyc); tm.sub = lastSub; saveTm(); }
+function setPhase(phase, cyc) { tm = T.fresh(lenSt(), tm.mode, phase, cyc); tm.sub = lastSub; saveTm(); }
 /* Stop early. Time already studied is kept, with a way to throw it away. */
 function stopEarly(next) {
+  if (roomTakes(next ? 'skip' : 'reset')) return;
   const wasFocus = tm.phase === 'focus';
   if (tm.run) { const r = T.pause(tm, Date.now()); tm = r.t; saveSeg(r.seg); }
   const sid = tm.sid, ms = wasFocus ? sidMs(sid) : 0;
@@ -111,22 +115,23 @@ function complete() {
   const before = streakOf(days, Core.dayKey(end));
   saveSeg(r.seg); tm = r.t;
   const ms = was === 'focus' ? sidMs(sid) : 0, today = Core.dayKey(Date.now()), grew = was === 'focus' && streakOf(days, today) > before;
-  const [ph, cyc] = T.next(tm, st);
+  const [ph, cyc] = T.next(tm, lenSt()), room = inRoom();
+  if (room) store.set('room', Object.assign(room, { n: room.n + 1, moved: Date.now() }));
   setPhase(ph, cyc);
   const away = late > 90000;
   /* Never start a focus on its own while nobody is there: that would count time nobody studied. */
   /* The long break ends the set: the next one waits for a tap, so a forgotten phone can't count all night. */
-  const auto = ph === 'focus' ? st.autoFocus && !away && was !== 'long' : st.autoBreak;
+  const auto = room ? !away && was !== 'long' : ph === 'focus' ? st.autoFocus && !away && was !== 'long' : st.autoBreak;
   if (!away) ring();
   if (auto) {
     tm = T.start(tm, end); saveTm();
     if (Date.now() >= T.endAt(tm)) return complete();
     if (was === 'focus') { if (black) noteFor = sid; else askNote(sid); } else if (!black) toast('Break’s over. Focus started.');
-  } else { leaveBlack(); leaveFull(); if (was === 'focus') finishSheet({ sid, ms, away, grew }); else if (!sheetOpen()) breakOver(away); else toast('Break’s over.'); }
+  } else if (room) { leaveBlack(); leaveFull(); toast(was === 'focus' ? 'Focus done.' : 'Break’s over.'); } else { leaveBlack(); leaveFull(); if (was === 'focus') finishSheet({ sid, ms, away, grew }); else if (!sheetOpen()) breakOver(away); else toast('Break’s over.'); }
   sync();
 }
 function setMode(m) {
-  if (m === tm.mode) return;
+  if (m === tm.mode || roomTakes('mode')) return;
   const go = () => { tm = T.fresh(st, m); tm.sub = lastSub; saveTm(); sync(); };
   if (idle()) return go();
   stopEarly(false); go();
@@ -289,7 +294,7 @@ function sync() {
   $('#reset').classList.toggle('off', idle() && (watch || !tm.cyc && tm.phase === 'focus')); $('#skip').classList.toggle('off', watch && idle());
   $('#reset').style.opacity = $('#skip').style.opacity = watch && idle() ? .45 : 1;
   put($('#phase'), watch ? (st.goal ? 'Daily goal' : 'Stopwatch') : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase]);
-  put($('#cycle'), watch ? (st.goal ? Core.dur(st.goal * MIN) : '') : `Cycle ${Math.min(st.cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${st.cycles}`);
+  put($('#cycle'), watch ? (st.goal ? Core.dur(st.goal * MIN) : '') : `Cycle ${Math.min(lenSt().cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${lenSt().cycles}`);
   $('#bar').style.visibility = watch && !st.goal ? 'hidden' : '';
   examLine(); sideKey = ''; draw(); if (page === 'stats') statsPage(); keepAwake(); schedule(); dispatchEvent(new Event('midfocus-sync'));
 }
@@ -545,7 +550,7 @@ function settingsSheet() {
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
     el('div', { className: 'box' }, setRow('Volume', '', slider({ type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', 'With the ring', st.vibrate, v => put1('vibrate', v)) : null),
     canBuzz() && el('div', { className: 'box' }, hapticSwitch()),
-    Bell.row(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
+    Bell.row(), Rooms.pushRow(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
     H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen when black', 'Hides the status bar, where the browser allows it', st.full, v => put1('full', v)) : null),
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')),
       setRow('Day off', 'Skip it, keep your streak', choice({ ...DN, '-1': 'None' }, String(offDays().slice(-1)[0][1]), v => Cards.setRest(+v), 'Day off')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add')), !onTv && el('button', { className: 'set', onclick: () => Study.form() }, 'Add syllabus', el('b', {}, Study.subs().length || 'Add'))),
@@ -557,7 +562,11 @@ function settingsSheet() {
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '3.0.0 beta 2', seen: '3.0.0 beta 2', list: [
+const NEWS = { id: '3.0.0 beta 3', seen: '3.0.0 beta 3', list: [
+  ['Study together', 'Share one timer with friends, from the Friends tab. Chat a little while you focus and freely in breaks, send photos, voice notes and files, and call in rooms of up to 3. Messages are encrypted, and the server keeps none of them.'],
+  ['Your own Terminal', 'Pick any two colours for the Terminal look, in Settings.'],
+  ['Swipe between tabs', 'Swipe left or right to change tabs.'],
+  ['Break lengths', 'Breaks go up to 15 minutes and long breaks up to 60.'],
   ['Syllabus', 'A new card for your subjects and chapters. Tick chapters off, see how long each one took, and share the list with a classmate. Tap your subject on the timer to pick a chapter.'],
   ['AI day planner', 'Off unless you turn it on in Settings, under Planner. You bring your own AI and key, and it suggests to-dos and reminders for the day. You add only the ones you like.'],
   ['Colours in Metro', 'Every card is a coloured tile now, on every tab.']
@@ -573,21 +582,22 @@ function newsSheet() {
   newsDue = false; store.set('news', NEWS.seen);
   sheet('What’s new', [el('p', { className: 'sub' }, `Version ${NEWS.id}. Themes and dark mode are in Settings, under Look.`), el('div', { className: 'box list' }, NEWS.list.map(([t, d]) => el('div', {}, el('b', {}, t), el('div', { className: 'sub' }, d)))), el('div', { className: 'btns' }, btn('Open Settings', () => settingsSheet()), btn('Got it', closeSheet, 'pri'))]);
 }
-function exportData() {
+async function exportData() {
   const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st, cards: Cards.read(), study: Study.read() };
+  try { o.chats = await Rooms.backup(); } catch (e) {}
   download(new File([JSON.stringify(o)], `mid-focus-${Core.dayKey(Date.now())}.json`, { type: 'application/json' })); toast('Backup saved to your downloads.');
 }
 async function importData(f) {
   try {
-    if (f.size > 3e7) throw 0;
+    if (f.size > 9e7) throw 0;
     const o = JSON.parse(await f.text()), c = Core.clean(o, Date.now()), before = db.sessions.length, empty = !before && !db.subjects.length;
     editDb(d => { const had = d.notes; Object.assign(d, Core.merge(d, c)); for (const x of [...d.sessions, ...d.exams, ...d.subjects]) if (d.gone[x.id]) unbury(d, x); for (const k in d.notes) if (!had[k]) d.nu[k] = Date.now(); });
     if (empty && c.settings) { st = readSet(c.settings); saveSt(); if (idle()) setPhase('focus', 0); }
-    const more = [Cards.add(o.cards), Study.add(o.study, c.subjects)].some(Boolean), n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n || more ? 'Backup added.' : 'Nothing new in that backup.');
+    const more = [Cards.add(o.cards), Study.add(o.study, c.subjects), await Rooms.restore(o.chats).catch(() => 0)].some(Boolean), n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n || more ? 'Backup added.' : 'Nothing new in that backup.');
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, syllabus, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); Planner.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'auto' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'study', 'chapter', 'chpend', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); Study.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, syllabus, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Rooms.wipe(); Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); Planner.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'auto' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'study', 'chapter', 'chpend', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); Study.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
@@ -656,7 +666,7 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button');
 }
 $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
 $('#play').onclick = () => tm.run ? pause() : start();
-$('#reset').onclick = () => { if (!idle()) stopEarly(false); else if (tm.mode === 'pomo' && (tm.cyc || tm.phase !== 'focus')) { setPhase('focus', 0); sync(); } };
+$('#reset').onclick = () => { if (!idle()) stopEarly(false); else if (tm.mode === 'pomo' && (tm.cyc || tm.phase !== 'focus')) { if (roomTakes('reset')) return; setPhase('focus', 0); sync(); } };
 $('#skip').onclick = () => { if (tm.mode === 'watch' && idle()) return; stopEarly(true); };
 $('#subject').onclick = () => {
   if (!Look.retro() || onTv) return subjectSheet();

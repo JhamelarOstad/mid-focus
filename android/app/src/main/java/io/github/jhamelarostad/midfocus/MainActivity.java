@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
 
     /* What the page last asked for. Kept here so a new screen starts the same way. */
     static boolean awake, black, dim;
+    static final int MIC = 7;
     private String sentInsets = "";
 
     protected FrameLayout box;
@@ -112,6 +113,8 @@ public class MainActivity extends Activity {
     /** A tap on a widget. */
     private static void asked(Intent i) {
         String card = i == null ? null : i.getStringExtra("card"), id = card == null ? null : i.getStringExtra("id");
+        String room = i == null ? null : i.getStringExtra("room");
+        if (room != null) { i.removeExtra("room"); Web.js("Rooms.opened(" + JSONObject.quote(room) + ")"); }
         if (card != null) Web.js("Native.open(" + JSONObject.quote(card) + "," + JSONObject.quote(id == null ? "" : id) + "," + i.getBooleanExtra("add", false) + ")");
     }
 
@@ -202,8 +205,8 @@ public class MainActivity extends Activity {
         Web.get().evaluateJavascript("Native.back()", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
     }
 
-    boolean pickFile() {
-        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK); return true; }
+    boolean pickFile(String type) {
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type), PICK); return true; }
         catch (ActivityNotFoundException e) { return false; }
     }
 
@@ -214,6 +217,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] got) {
         super.onRequestPermissionsResult(code, names, got);
+        if (code == MIC) Chrome.heard(got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED);
         if (code != NOTIFY) return;
         boolean ok = got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED;
         /* Refused for good: Android shows no question any more, so open the settings page instead. */

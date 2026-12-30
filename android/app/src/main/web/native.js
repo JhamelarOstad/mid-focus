@@ -57,7 +57,7 @@ const Native = (() => {
      Null means the clock is free: nothing has started, or the stopwatch is on. */
   function tubePlan(now) {
     if (tm.mode !== 'pomo' || idle() && tm.phase === 'focus' && !tm.cyc) return null;
-    const plan = []; for (let i = 1; i <= st.cycles; i++) plan.push(st.focus, i < st.cycles ? st.short : st.long);
+    const s = lenSt(), plan = []; for (let i = 1; i <= s.cycles; i++) plan.push(s.focus, i < s.cycles ? s.short : s.long);
     const stage = tm.phase === 'long' ? plan.length - 1 : tm.phase === 'short' ? 2 * tm.cyc - 1 : 2 * tm.cyc;
     return { run: tm.run, at: tm.run ? T.endAt(tm) : 0, left: tm.run ? 0 : T.left(tm, now), len: tm.len, stage: Math.max(0, Math.min(plan.length - 1, stage)), plan };
   }
@@ -66,14 +66,14 @@ const Native = (() => {
     const watch = tm.mode === 'watch', now = Date.now();
     const p = JSON.stringify({ run: tm.run, paused: !tm.run && !idle(), watch, focus: tm.phase === 'focus', at: !tm.run ? 0 : watch ? now - T.elapsed(tm, now) : T.endAt(tm),
       name: watch ? 'Stopwatch' : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase], tube: tubePlan(now), sub: tm.sub && (watch || tm.phase === 'focus') ? subName(tm.sub) : '', color: tm.sub && tm.phase === 'focus' ? subColor(tm.sub) : '',
-      len: watch ? 0 : tm.len, left: tm.run ? 0 : watch ? T.elapsed(tm, now) : T.left(tm, now), cycle: watch ? '' : `Cycle ${Math.min(st.cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${st.cycles}`, ring: st.ring, vol: st.vol, vibrate: st.vibrate });
+      len: watch ? 0 : tm.len, left: tm.run ? 0 : watch ? T.elapsed(tm, now) : T.left(tm, now), cycle: watch ? '' : `Cycle ${Math.min(lenSt().cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${lenSt().cycles}`, ring: st.ring, vol: st.vol, vibrate: st.vibrate });
     if (p !== sent) { sent = p; N.plan(p); }
   }
 
   /* Skip in the notification: the next round starts right away, because the app isn't there to start it in. Java hears of it once,
      in the end, so its service never stops in between. A stopwatch just ends. */
   function skip() {
-    if (idle()) return; const watch = tm.mode === 'watch';
+    if (idle() || roomTakes('skip')) return; const watch = tm.mode === 'watch';
     hold = true; try { stopEarly(true); if (!watch) start(); } finally { hold = false; } tellPlan();
   }
 
@@ -231,6 +231,22 @@ const Native = (() => {
     p.replaceWith(toggle('Dim the screen too', 'Only while it’s black. It saves the most battery.', load('dim') === '1', v => save('dim', v ? '1' : '0')));
   }
 
+  /* ---------- study rooms ----------
+     rooms.js asks these when it runs in the app. */
+  const rooms = {
+    note: (title, text, kind) => N.roomNote(title, String(text).slice(0, 300), kind), clear: () => N.roomClear(), quiet: () => N.quiet(), call: on => N.mic(on), copy: t => N.copy(t),
+    openFile: async f => ask('openFile', f.name, f.type, await b64(f)),
+    /* With an address at the server, the app needs no line of its own while it is out of sight. */
+    pushed: () => !!load('pushTo') && load('pushFor') === ((store.get('friends') || {}).name || ''),
+    async ready() {
+      const f = store.get('friends') || {}; if (!f.token || !f.name) return;
+      if (load('roomAsked') !== '1' && !document.hidden) { save('roomAsked', '1'); if (!setupState().notify) N.ask('notify'); }
+      const to = await ask('pushToken').catch(() => ''); if (!to || to === load('pushTo') && rooms.pushed()) return;
+      try { await Rooms.post('/push', { kind: 'fcm', to }); save('pushTo', to); save('pushFor', f.name); } catch (e) {}
+    },
+    out() { save('pushTo', ''); N.pushForget(); }
+  };
+
   function init() {
     /* The page scrolls behind the status bar. This keeps the clock and icons there readable. */
     document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(var(--page) 62%,transparent)}.isblack::before{visibility:hidden}'
@@ -258,7 +274,7 @@ const Native = (() => {
     setInterval(renew, 240000);
   }
   return {
-    init, answer, cards, settle, open, remind, check, setup,
+    init, answer, rooms, cards, settle, open, remind, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); save('edges', top + ',' + bottom); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); dndShown(); renew(); check(); },
     skip, web, planWake, planAt: at => N.planAt(at),
