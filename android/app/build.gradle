@@ -14,7 +14,7 @@ android {
         versionCode parts[0].split('\\.').inject(0) { a, n -> a * 100 + (n as int) } + (parts.length > 1 ? (parts[1] as int) - 100 : 0)
     }
     /* The Firebase project's public values, from google-services.json. They only name the project; what may send is on the server. Empty: no push. */
-    defaultConfig { ['FCM_APP': '', 'FCM_API': '', 'FCM_PROJECT': '', 'FCM_SENDER': ''].each { k, v -> buildConfigField 'String', k, '"' + v + '"' } }
+    defaultConfig { ['FCM_APP': '1:379541008092:android:6a438f92effb46f241ce19', 'FCM_API': 'AIzaSyCbCnPyEOSmnldPJyvyt3Tey1OcAFg4k4s', 'FCM_PROJECT': 'mid-focus', 'FCM_SENDER': '379541008092'].each { k, v -> buildConfigField 'String', k, '"' + v + '"' } }
     flavorDimensions = ['device']
     productFlavors {
         phone { dimension 'device'; minSdk 31 }
