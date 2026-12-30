@@ -1,5 +1,6 @@
 package io.github.jhamelarostad.midfocus;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -130,10 +131,15 @@ public class MainActivity extends Activity {
         boolean typing = ime.bottom > bars.bottom;
         box.setPadding(black ? 0 : bars.left, 0, black ? 0 : bars.right, typing ? ime.bottom : 0);
         float d = getResources().getDisplayMetrics().density;
-        String s = Math.round(bars.top / d) + "," + (typing ? 0 : Math.round(bars.bottom / d));
+        /* Some systems say there is no status bar right after the black screen gave it back. The phone's own measure for it never changes, so the page never slides under it. */
+        int top = Math.max(bars.top, isInMultiWindowMode() || BuildConfig.FLAVOR.equals("tv") ? 0 : statusBar());
+        String s = Math.round(top / d) + "," + (typing ? 0 : Math.round(bars.bottom / d));
         /* Android calls this for every step of a bar or keyboard animation. Each message makes the page lay itself out again, so only send news. */
         if (!s.equals(sentInsets)) { sentInsets = s; Web.js("Native.insets(" + s + ")"); }
     }
+
+    @SuppressLint({"InternalInsetResource", "DiscouragedApi"})
+    private int statusBar() { int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); return id == 0 ? 0 : getResources().getDimensionPixelSize(id); }
 
     /** Applies black mode, screen-on and dimming to the window. The bars hide only for the black screen. */
     void look() {
@@ -157,7 +163,7 @@ public class MainActivity extends Activity {
         int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         c.setSystemBarsAppearance(black || !light() ? 0 : dark, dark);
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        if (black) c.hide(WindowInsets.Type.systemBars()); else c.show(WindowInsets.Type.systemBars());
+        if (black) c.hide(WindowInsets.Type.systemBars()); else { c.show(WindowInsets.Type.systemBars()); box.requestApplyInsets(); }
     }
 
     /** Many phones leave web pages at 60 Hz. Ask for the screen's best rate; the black screen goes back to the normal one to save power. */
@@ -175,14 +181,12 @@ public class MainActivity extends Activity {
         visible = true;
         TimerService.clearAlert();
         AlarmService.show(); /* an alarm is ringing: that comes first */
-        Tune.wake();
         Web.js("Native.shown()");
         TimerService.refresh();
     }
 
     @Override protected void onStop() {
         visible = false;
-        Tune.rest();
         TimerService.refresh();
         super.onStop();
     }

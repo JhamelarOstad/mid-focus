@@ -203,45 +203,6 @@ const Native = (() => {
   const web = (method, url, key, body) => ask('web', method, url, key, body);
   function planWake() { Planner.auto().catch(() => false).then(ok => N.planDone(ok === true)); }
 
-  /* ---------- ArchiveTune ----------
-     The music app on the same phone (Tune.java). Its card is only there while the bridge is on. */
-  const tune = () => JSON.parse(N.tune()), tuneOn = () => load('tune') === '1' && !N.tv(), follows = () => load('tuneFollow') === '1';
-  let tuneFill = () => {}, wasFocus = null, waitTune = false;
-  const focusing = () => tm.run && tm.phase === 'focus';
-  /* Only when a focus starts or ends, so music that was paused or started by hand is left alone in between. */
-  function tuneFollow() { const f = focusing(), was = wasFocus; wasFocus = f; if (was === null || was === f || !tuneOn() || !follows()) return; if (f) N.tuneDo('play', ''); else if (tune().playing) N.tuneDo('pause', ''); }
-  function tuneSwitch(v) { save('tune', v ? '1' : '0'); N.tuneSwitched(); sync(); tuneFill(); }
-  function tuneSheet() {
-    const t = tune(), done = btn('Done', closeSheet, 'pri'), what = el('p', {}, 'Play your music from the ArchiveTune app on a card here, and let it start and pause with your timer.');
-    if (tuneOn() && !(t.installed && t.allowed)) tuneSwitch(false);
-    if (!t.installed) return sheet('ArchiveTune', [el('p', {}, 'ArchiveTune isn’t on this phone. If you install it, Mid Focus can play your music from there and start and pause it with your timer.'), done]);
-    if (!t.allowed) return sheet('ArchiveTune', [what,
-      el('p', {}, 'ArchiveTune only listens to apps that have Android’s “notification access”, so Mid Focus needs it. It reads none of your notifications.'),
-      el('p', { className: 'sub' }, 'If Android calls it a restricted setting: open App info, tap the three dots at the top, choose Allow restricted settings, then come back and tap Allow.'),
-      el('div', { className: 'btns' }, btn('App info', () => N.ask('info')), btn('Allow', () => { waitTune = true; N.ask('tune'); }, 'pri'))]);
-    if (!tuneOn()) return sheet('ArchiveTune', [what, el('p', { className: 'sub' }, 'ArchiveTune is a separate app, not made by us. Mid Focus only presses its buttons.'), el('div', { className: 'btns' }, btn('Not now', closeSheet), btn('Turn on', () => { tuneSwitch(true); tuneSheet(); }, 'pri'))]);
-    sheet('ArchiveTune', [el('p', {}, 'The Music card is on your Clock tab.'), el('div', { className: 'box' }, toggle('Play with the timer', 'Starts with your focus and pauses in breaks', follows(), v => save('tuneFollow', v ? '1' : '0'))), el('p', { className: 'sub' }, 'Turning this off here doesn’t take the notification access away. You can do that in your phone’s settings.'), el('div', { className: 'btns' }, btn('Phone settings', () => N.ask('tune')), btn('Turn off', () => { tuneSwitch(false); closeSheet(); }, 'bad'), done)]);
-  }
-  /* Its folders, and a search that plays right away. */
-  async function tuneBrowse(at, name, back) {
-    const box = el('div', { className: 'box list' }, el('p', { className: 'sub' }, 'Loading…')), f = el('input', { className: 'field', maxLength: 120, placeholder: 'Search and play', 'aria-label': 'Search and play', enterKeyHint: 'search', on: { keydown(e) { if (e.key === 'Enter' && !e.isComposing) find(); } } });
-    const find = () => { const q = Core.str(f.value, 120); if (!q) return f.focus(); N.tuneDo('search', q); closeSheet(); toast('Looking for ' + q + '…'); };
-    sheet(name || 'Choose music', [!at && el('div', { className: 'btns', style: 'flex-wrap:nowrap' }, f, el('button', { className: 'btn pri', style: 'flex:none', onclick: find }, 'Play')), box, back && btn('Back', back)]);
-    const me = () => tuneBrowse(at, name, back);
-    try {
-      const l = await ask('tuneList', at || ''); if (!box.isConnected) return;
-      box.replaceChildren(...(l.length ? l.slice(0, 300).map(x => el('button', { onclick: () => { if (x.open && !x.play) return tuneBrowse(x.id, x.title, me); N.tuneDo('id', x.id); closeSheet(); toast('Playing ' + x.title + '.'); } }, el('span', { className: 'row' }, el('span', { style: 'min-width:0;overflow-wrap:anywhere' }, x.title, x.sub && el('span', { className: 'sub', style: 'display:block' }, x.sub)), x.open && !x.play && el('span', { className: 'sub' }, 'Open')))) : [el('p', { className: 'sub' }, 'Nothing in here yet.')]));
-    } catch (e) { if (box.isConnected) box.replaceChildren(el('p', { className: 'sub' }, e.message)); }
-  }
-  const music = { on: tuneOn, card(kit) {
-    const info = el('div', { className: 'txt' }), play = el('button', { className: 'mini mid', onclick: () => N.tuneDo(tune().playing ? 'pause' : 'play', '') }), body = el('div', { className: 'tune' }, info,
-      el('div', { className: 'keys' }, kit.mini('Song before', '<path d="M18 5 9 12l9 7zM5.500 5v14"/>', () => N.tuneDo('back', '')), play, kit.mini('Next song', IC.skip, () => N.tuneDo('next', ''))), el('button', { className: 'btn', onclick: () => tuneBrowse() }, 'Choose music'));
-    tuneFill = () => { if (!tuneOn()) return; const t = tune(); info.replaceChildren(t.title || (t.connected ? 'Nothing playing' : t.say ? 'Not connected' : 'Connecting…'), el('span', { className: 'sub' }, t.title ? t.artist || 'ArchiveTune' : t.say || 'ArchiveTune')); play.replaceChildren(svg(t.playing ? IC.pause : IC.play)); play.setAttribute('aria-label', t.playing ? 'Pause music' : 'Play music'); };
-    const node = kit.card('Music', kit.mini('Music options', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', () => tuneSheet()), body); setTimeout(tuneFill, 0); return node;
-  } };
-  /* Back in the app, perhaps from the phone's settings. */
-  function tuneShown() { if (!tuneOn() && !waitTune) return; const t = tune(); if (waitTune && t.allowed) { waitTune = false; tuneSwitch(true); tuneSheet(); } else if (tuneOn() && !(t.allowed && t.installed)) { tuneSwitch(false); toast(t.installed ? 'The ArchiveTune bridge is off, because its access was taken away.' : 'The ArchiveTune bridge is off, because ArchiveTune isn’t here any more.'); } else tuneFill(); }
-
   /* ---------- Do Not Disturb ----------
      Java turns it on and off with the timer. The switch is only on while the phone allows it. */
   let dndBox = null;
@@ -263,7 +224,7 @@ const Native = (() => {
     const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm')), !N.tv() && dndRow()));
     const kept = find('Your history is kept'); if (kept) put(kept, 'Your history is kept on this device. Removing the app erases it, so sync or export a backup now and then.');
     const about = [...dlg.querySelectorAll('h3')].find(h => h.textContent === 'About');
-    if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, N.canPin() && el('button', { className: 'set', onclick: widgetSheet }, 'Home screen widgets', el('b', {}, 'Add')), toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), !N.tv() && el('button', { className: 'set', onclick: tubeSheet }, 'MarvelTubes clock', el('b', {}, tube().addr ? 'On' : 'Off')), !N.tv() && el('button', { className: 'set', onclick: tuneSheet }, 'ArchiveTune', el('b', {}, tuneOn() ? 'On' : 'Off')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
+    if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, N.canPin() && el('button', { className: 'set', onclick: widgetSheet }, 'Home screen widgets', el('b', {}, 'Add')), toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), !N.tv() && el('button', { className: 'set', onclick: tubeSheet }, 'MarvelTubes clock', el('b', {}, tube().addr ? 'On' : 'Off')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
   }
   function styleExtras() {
     const p = [...document.querySelectorAll('#p-style p')].find(p => p.textContent.startsWith('Turn your phone’s brightness')); if (!p) return;
@@ -284,12 +245,12 @@ const Native = (() => {
     settingsSheet = () => { settings0(); settingsExtras(); }; $('#settings').onclick = () => settingsSheet();
     stylePage = () => { style0(); styleExtras(); };
     new MutationObserver(() => N.black(black, load('dim') === '1')).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    addEventListener('midfocus-sync', tellPlan); addEventListener('midfocus-sync', tuneFollow);
-    if (!N.tv()) NEWS.list.splice(2, 0, ['ArchiveTune', 'If you have the ArchiveTune app, Mid Focus can play it and start and pause it with your timer. It’s off until you turn it on in Settings, under This app.']);
+    addEventListener('midfocus-sync', tellPlan);
     for (const e of ['midfocus-sync', 'midfocus-change']) addEventListener(e, tellSoon);
     setInterval(() => { if (tm.run) tellSoon(); }, 60000);
     /* Turning sync or Friends off also gives Google's key back. */
     const set0 = store.set; store.set = (k, v) => { const was = store.get(k) || {}; if (k === 'sync' && was.on && !v.on) signOut('sync'); if (k === 'friends' && was.token && !v.token) signOut('friends'); return set0(k, v); };
+    const edges = (load('edges') || '').split(',').map(Number); if (edges.length === 2) Native.insets(...edges); /* a reloaded page knows its distances at once */
     addEventListener('load', () => { N.ready(); tellPlan(); tellSoon(); renew(); setTimeout(() => {
       if (!CSS.supports('width', '1cqw')) toast('Your Android System WebView is old, so some things may look wrong. Please update it.', null, null, 12000);
       if (load('setup') !== '1' && !tm.run && !N.tv()) setup(); else check();
@@ -298,9 +259,9 @@ const Native = (() => {
   }
   return {
     init, answer, cards, settle, open, remind, check, setup,
-    insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
-    shown() { if (setupBox && setupBox.isConnected) fillSetup(); dndShown(); tuneShown(); renew(); check(); },
-    skip, web, planWake, music, tuned: () => tuneFill(), tuneList: at => ask('tuneList', at), planAt: at => N.planAt(at),
+    insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); save('edges', top + ',' + bottom); },
+    shown() { if (setupBox && setupBox.isConnected) fillSetup(); dndShown(); renew(); check(); },
+    skip, web, planWake, planAt: at => N.planAt(at),
     back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
     installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }

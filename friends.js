@@ -50,7 +50,7 @@ const Friends = (() => {
   let drawn = '', later = 0;
   const looks = () => JSON.stringify([data, data && data.friends.map(nick), err, me.token, me.name, edit, totals()]);
   function repaint() { clearTimeout(later); if (looks() === drawn) return; const w = enteredAt + 720 - Date.now(); if (w > 0) later = setTimeout(() => { if (page === 'friends') repaint(); }, w); else paint(); }
-  setInterval(() => { if (page === 'friends' && !document.hidden && !black && !busy) refresh(); }, 60000);
+  setInterval(() => { if (page === 'friends' && !document.hidden && !black && !busy) refresh(); }, 180000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (page === 'friends') refresh(); else plan(3000); } });
   async function act(what, name, ok) { if (busy) return; busy = true; try { data = await call('/friend', { do: what, name, day: today() }); err = ''; if (ok) toast(ok); return true; } catch (e) { toast(e.message); } finally { busy = false; paint(); } }
   async function login(r) {
@@ -75,7 +75,7 @@ const Friends = (() => {
     if (!me.name || edit) return P.replaceChildren(card(el('h2', {}, edit ? 'Change your username.' : 'Pick a username.'), p('3 to 20 letters, numbers, _ or . You can change it once every 30 days.', 'margin-top:6px'), input('username', setName, 'Save'), edit && el('button', { className: 'link', onclick() { edit = false; document.activeElement.blur(); paint(); } }, 'Cancel')), foot());
     const t = totals(), all = data ? [...data.friends, { name: me.name, today: t.today, streak: t.streak, month: t.month, you: 1 }].sort((x, y) => y.today - x.today || y.month - x.month || (x.name < y.name ? -1 : 1)) : [];
     P.replaceChildren(
-      data && data.asks.length > 0 && card(el('h3', {}, 'Wants to be friends'), el('div', { className: 'list' }, data.asks.map(n => el('div', {}, row(n, '', sb('Accept', () => act('accept', n, 'You’re friends now.'), 'pri')), el('div', { className: 'btns', style: 'margin-top:8px' }, sb('Decline', () => act('decline', n)), sb('Block', () => act('block', n, 'Blocked.'), 'bad')))))) || '',
+      data && data.asks.length > 0 && card(el('h3', {}, 'Wants to be friends'), el('div', { className: 'list' }, data.asks.map(n => el('div', {}, row(n, '', sb('Accept', () => act('accept', n, 'You’re friends now.'), 'pri')), el('div', { className: 'btns', style: 'margin-top:8px' }, sb('Decline', () => act('decline', n)), sb('More', () => moreSheet(n))))))) || '',
       card(el('h3', {}, 'Today'), data ? el('div', { className: 'list' }, all.map(f => { const nk = f.you ? '' : nick(f), kids = row(nk || (f.you ? f.name + ' (you)' : f.name), `${nk ? '@' + f.name + ', ' : ''}${f.streak}-day streak, ${mins(f.month)} this month`, el('b', { style: 'font-size:18px;white-space:nowrap' }, mins(f.today))); return f.you ? el('div', {}, kids) : el('button', { onclick: () => friendSheet(f) }, kids); })) : p(err || 'Loading…'), data && !data.friends.length && p('Add a friend to see them here.'), data && err && p(err)),
       card(el('h3', {}, 'Add a friend'), input('Their username', n => act('add', n, 'Request sent.').then(ok => { if (ok) { const f = P.querySelector('.field'); if (f) f.value = ''; } }), 'Add'), el('button', { className: 'btn', style: 'width:100%;margin-top:10px', onclick: share }, 'Share my link'), data && data.sent.length > 0 && el('div', { className: 'list' }, data.sent.map(n => el('div', { className: 'row' }, el('span', { className: 'name' }, n), el('span', { className: 'sub', style: 'flex:1' }, 'waiting'), sb('Cancel', () => act('cancel', n)))))),
       foot());
@@ -84,8 +84,11 @@ const Friends = (() => {
   function friendSheet(f) {
     const was = nick(f), n = f.id && el('input', { className: 'field', maxLength: 30, placeholder: 'Nickname', value: was, 'aria-label': 'Nickname', autocomplete: 'off', enterKeyHint: 'done', on: { keydown(e) { if (e.key === 'Enter') { e.preventDefault(); closeSheet(); } } } });
     sheet(was || f.name, [was && p('@' + f.name), el('p', {}, `${mins(f.today)} today. ${f.streak}-day streak. ${mins(f.month)} this month.`), n && el('div', { style: 'display:grid;gap:6px' }, n, p('Only you see the nickname. Leave it empty to go back to the username.')),
-      el('div', { className: 'btns' }, btn('Remove friend', () => { closeSheet(); act('remove', f.name, 'Removed.'); }), btn('Block', () => { closeSheet(); act('block', f.name, 'Blocked. They won’t be told.'); }, 'bad'))], () => { if (n) Cards.setNick(f.id, n.value); if (page === 'friends') repaint(); });
+      el('div', { className: 'btns' }, btn('More', () => moreSheet(f.name, true)), btn('Done', closeSheet, 'pri'))], () => { if (n) Cards.setNick(f.id, n.value); if (page === 'friends') repaint(); });
   }
+  /* Blocking is out of the way, and asks first. */
+  const moreSheet = (n, friend) => sheet('@' + n, [el('div', { className: 'box list' }, friend && el('button', { onclick: () => { closeSheet(); act('remove', n, 'Removed.'); } }, 'Remove friend'), el('button', { onclick: () => blockSheet(n) }, 'Block…')), btn('Back', closeSheet)]);
+  const blockSheet = (n, then) => sheet(`Block @${n}?`, [el('p', {}, 'You won’t see each other in Friends, and they can’t send you requests, invites or messages. They won’t be told. You can unblock them in Settings, under Friends.'), el('div', { className: 'btns' }, btn('Cancel', closeSheet), btn('Block', () => { closeSheet(); act('block', n, 'Blocked. They won’t be told.'); if (then) then(); }, 'bad'))]);
   const blockedSheet = () => sheet('Blocked', [el('div', { className: 'box list' }, data.blocked.map(n => el('div', { className: 'row' }, el('span', { className: 'name' }, n), sb('Unblock', () => { closeSheet(); act('unblock', n, 'Unblocked.'); }))))]);
   const offSheet = () => sheet('Turn off Friends?', [el('p', {}, 'Your username, friend list and totals are deleted from the server right away. Your own history stays on this device.'), el('div', { className: 'btns' }, btn('Keep it', closeSheet), btn('Turn off and delete', async () => { try { await call('/me', null, 'DELETE'); forget(); closeSheet(); paint(); toast('Friends is off. Everything on the server is deleted.'); } catch (e) { toast(e.message); } }, 'bad'))]);
   async function share() { const url = location.origin + location.pathname + '?add=' + encodeURIComponent(me.name); if (navigator.share) return navigator.share({ title: 'Mid Focus', text: `Add me on Mid Focus: ${me.name}`, url }).catch(() => {}); try { await navigator.clipboard.writeText(url); toast('Link copied.'); } catch (e) { sheet('Your link', [el('input', { className: 'field', readOnly: true, value: url })]); } }
@@ -100,5 +103,5 @@ const Friends = (() => {
     if (/^[a-z0-9_.]{3,20}$/.test(q)) { want = q; history.replaceState(null, '', location.pathname); setTimeout(() => { go('friends'); if (me.name) useLink(); else toast('Sign in to add @' + q + '.'); }); }
     plan(4000);
   }
-  return { show, forget, section };
+  return { show, forget, section, blockSheet };
 })();

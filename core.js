@@ -142,7 +142,7 @@
      order: how the cards stand below each other on a phone, with its own u and lock. tiles: note ids in the order they were dragged into (see tiles()).
      nick: what the person calls a friend; its id comes from the server. rest: the weekly day off (see isRest). These two are here because Meh Focus writes the history file back without what it doesn't know. */
   const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
-  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm', 'syllabus', 'plan', 'music'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
+  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm', 'syllabus', 'plan'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
   const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, order: { u: 0, l: [] }, tiles: { u: 0, l: [] }, rest: { u: 0, v: [['', 5]] } });
   function cleanCards(o, now) {
     const out = noCards(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;

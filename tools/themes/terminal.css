@@ -1,9 +1,9 @@
 /* ============ Terminal: green text on black. No fonts and no pictures, so it is the lightest of all ============ */
-.terminal{--ink:#4DF08A;--mute:#2FB566;--page:#000;--p:#4DF08A;--p2:#8CFFB5;--dimline:#1C6B3C;--hs:#33B5E5;--focus:#8CFFB5;--r:0;--edge:var(--ink);--off:none;--on:none;--tick:var(--ink);--fill:var(--ink);--track:#14502C;--knob:var(--ink);--knobline:0 0 0 3px #000;color-scheme:dark}
+.terminal{--ink:var(--t-ink);--mute:var(--t-mute);--page:var(--t-page);--p:var(--t-ink);--p2:var(--t-soft);--dimline:var(--t-line);--hs:var(--t-soft);--focus:var(--t-soft);--r:0;--edge:var(--ink);--off:none;--on:none;--tick:var(--ink);--fill:var(--ink);--track:var(--t-track);--knob:var(--ink);--knobline:0 0 0 3px var(--t-page)}
 .terminal body,.terminal :is(button,input){font-family:ui-monospace,"Cascadia Mono","Roboto Mono",Menlo,"DejaVu Sans Mono","Droid Sans Mono",monospace,"Noto Sans Bengali"}
 .terminal body{font-size:14px}
 .terminal *{border-radius:0!important}
-.terminal .blobs{background:#000}
+.terminal .blobs{background:var(--t-page)}
 .terminal .g{background:none;box-shadow:none}
 .terminal .g.enter{animation:none}
 .terminal .logo{display:none}
@@ -11,8 +11,8 @@
 .terminal.terminal h1{font-size:min(16px,4.2vw);font-weight:700}.terminal h1::before{content:"$ ";color:var(--mute)}
 .terminal #exam{color:var(--mute)}.terminal #exam::before{content:"# "}
 .terminal #settings{width:auto;padding:0 2px;font-size:14px}.terminal #settings svg{display:none}.terminal #settings::after{content:"[settings]"}
-.terminal :is(button,.btn):active{color:#000!important;background:var(--ink)!important}
-.terminal :is(.stat,.week,.card:is(button)):active{color:var(--ink)!important;background:#06220F!important}
+.terminal :is(button,.btn):active{color:var(--t-on)!important;background:var(--ink)!important}
+.terminal :is(.stat,.week,.card:is(button)):active{color:var(--ink)!important;background:var(--t-press)!important}
 
 .terminal .hero{padding:0;text-align:left}
 .terminal .seg{display:flex;gap:18px;padding:0;background:none}
@@ -23,11 +23,11 @@
 .terminal #subject svg{width:16px}
 .terminal .clockbtn{margin:20px 0}
 .terminal #clock{--tc:var(--ink)}
-.terminal.shadow #clock:not(.f-dots){text-shadow:0 0 16px rgba(77,240,138,.45)}.terminal.shadow #clock.f-dots svg{filter:drop-shadow(0 0 6px rgba(77,240,138,.5))}
+.terminal.shadow #clock:not(.f-dots){text-shadow:0 0 16px var(--t-glow)}.terminal.shadow #clock.f-dots svg{filter:drop-shadow(0 0 6px var(--t-glow))}
 .terminal .bar{position:relative;height:18px;margin:0;background:none;border:solid var(--ink);border-width:0 2px}
 .terminal .bar::before{content:"";position:absolute;inset:8px 6px;background:repeating-linear-gradient(90deg,var(--dimline) 0 3px,transparent 0 10px)}
 .terminal .bar i{background:var(--ink)}
-.terminal .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,#000 8px 10px);box-shadow:inset 0 0 0 2px #000}
+.terminal .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,var(--t-page) 8px 10px);box-shadow:inset 0 0 0 2px var(--t-page)}
 .terminal .under{margin:8px 0 0;color:var(--mute)}
 .terminal .ctl{flex-wrap:wrap;justify-content:flex-start;gap:4px 22px;margin-top:16px}
 .terminal :is(#reset,#play,#skip){width:auto;height:44px;display:flex;align-items:center;color:var(--ink);background:none;box-shadow:none;font-size:15px}
@@ -41,22 +41,22 @@
 /* boxes with their name in the line */
 .terminal .side{gap:22px;margin-top:26px}.terminal .two{gap:14px}.terminal :is(#p-stats,#p-style,#p-friends){gap:26px;padding-top:8px}
 .terminal :is(.stat,.card,.week){position:relative;padding:18px 13px 13px;border:1px solid var(--dimline)}
-.terminal .stat small,.terminal :is(.card,.week)>h3:first-child,.terminal :is(.card,.week)>.row:first-child>h3{position:absolute;top:-10px;left:8px;padding:0 6px;background:#000;font-size:14px;line-height:20px;font-weight:400;color:var(--mute);text-transform:lowercase}
+.terminal .stat small,.terminal :is(.card,.week)>h3:first-child,.terminal :is(.card,.week)>.row:first-child>h3{position:absolute;top:-10px;left:8px;padding:0 6px;background:var(--t-page);font-size:14px;line-height:20px;font-weight:400;color:var(--mute);text-transform:lowercase}
 .terminal .stat{min-height:0}
 .terminal :is(.stat strong,.big3 strong){font-size:min(22px,5.4vw);font-weight:700;letter-spacing:-.04em}
 .terminal .big3 strong{font-size:min(17px,4.4vw)}
 .terminal .big3 h3{color:var(--mute);font-weight:400;text-transform:lowercase}
 .terminal .ring svg{width:32px}
-.terminal .bars .col i,.terminal .bars.tall .col i{width:60%;border-radius:0;background:repeating-linear-gradient(0deg,var(--mute) 0 4px,#000 4px 6px)}
-.terminal .bars .now .col i,.terminal .bars [aria-pressed=true] .col i{background:repeating-linear-gradient(0deg,var(--ink) 0 4px,#000 4px 6px)}
+.terminal .bars .col i,.terminal .bars.tall .col i{width:60%;border-radius:0;background:repeating-linear-gradient(0deg,var(--mute) 0 4px,var(--t-page) 4px 6px)}
+.terminal .bars .now .col i,.terminal .bars [aria-pressed=true] .col i{background:repeating-linear-gradient(0deg,var(--ink) 0 4px,var(--t-page) 4px 6px)}
 .terminal .subs .line{background:var(--track)}.terminal .subs .line i{background:var(--ink)!important}
 .terminal .dot{background:var(--ink)!important}
 .terminal :is(.list>*,.set+.set,.pick+.pick,.credit){border-top:1px dashed var(--dimline)}
 .terminal :is(.btn,.arrow,.step button,.spin,.chip,.fonts button){color:var(--ink);background:none;border:1px solid var(--mute);font-weight:400}
 .terminal :is(.btn,.chip){text-transform:lowercase}
-.terminal .btn.pri,.terminal .chip[aria-pressed=true],.terminal .fonts [aria-pressed=true]{color:#000;background:var(--ink);box-shadow:none;font-weight:700}.terminal .fonts [aria-pressed=true]{--ink:#000;--page:#4DF08A;background:#4DF08A}
-.terminal .btn.bad{color:#FF7B72;border-color:#FF7B72}
-.terminal .sw{border:0}.terminal .sw[aria-pressed=true]{box-shadow:0 0 0 2px #000,0 0 0 4px var(--ink)}
+.terminal .btn.pri,.terminal .chip[aria-pressed=true],.terminal .fonts [aria-pressed=true]{color:var(--t-on);background:var(--ink);box-shadow:none;font-weight:700}.terminal .fonts [aria-pressed=true]{--ink:var(--t-on);--page:var(--t-ink);background:var(--t-ink)}
+.terminal .btn.bad{color:var(--t-bad);border-color:var(--t-bad)}
+.terminal .sw{border:0}.terminal .sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--t-page),0 0 0 4px var(--ink)}
 .terminal .pv,.terminal .palv{border:1px solid var(--dimline)}
 .terminal .field,.terminal .step input{background:none;border:1px solid var(--mute)}.terminal .step input{margin:0 5px;height:38px}.terminal .field:focus{outline:1px solid var(--ink)}.terminal .field::placeholder{color:var(--mute)}
 .terminal .set input[type=checkbox]{display:block;width:auto;height:auto;border:0;font:700 17px/28px monospace;background:none}
@@ -66,16 +66,16 @@
 .terminal input[type=range]::-webkit-slider-thumb{width:10px;height:24px}.terminal input[type=range]::-moz-range-thumb{width:10px;height:24px}
 .terminal .spin{min-width:0}
 /* the last line, as in a split terminal: what you are on is lit */
-.terminal #nav,.terminal #nav.four{--nav:50px;padding:0 max(0px,calc(50vw - 250px)) var(--bot);gap:0;background:#0A2E17;counter-reset:tab -1}.terminal #app,.terminal #toast{--nav:50px}
+.terminal #nav,.terminal #nav.four{--nav:50px;padding:0 max(0px,calc(50vw - 250px)) var(--bot);gap:0;background:var(--t-bar);counter-reset:tab -1}.terminal #app,.terminal #toast{--nav:50px}
 .terminal #nav button{font-size:min(14px,3.6vw);color:var(--ink);text-transform:lowercase;flex-direction:row;gap:0;counter-increment:tab}.terminal #nav button::before{content:counter(tab) ":"}
-.terminal #nav svg{display:none}.terminal #nav [aria-current]{color:#000;background:var(--ink);font-weight:700}
-.terminal .menu{padding:0;color:var(--ink);background:#000;border:1px solid var(--ink)}.terminal .menu :is([aria-pressed=true],button:active){color:#000;background:var(--ink)}
-.terminal dialog,.terminal dialog[open]{color:var(--ink);background:#000;border:1px solid var(--ink);box-shadow:none;transition:none!important}.terminal dialog[aria-label=Settings]{border:0}
+.terminal #nav svg{display:none}.terminal #nav [aria-current]{color:var(--t-on);background:var(--ink);font-weight:700}
+.terminal .menu{padding:0;color:var(--ink);background:var(--t-page);border:1px solid var(--ink)}.terminal .menu :is([aria-pressed=true],button:active){color:var(--t-on);background:var(--ink)}
+.terminal dialog,.terminal dialog[open]{color:var(--ink);background:var(--t-page);border:1px solid var(--ink);box-shadow:none;transition:none!important}.terminal dialog[aria-label=Settings]{border:0}
 .terminal dialog::backdrop{background:rgba(0,0,0,.72);transition:none}
-.terminal .in>.row:first-child{background:#000;border-bottom:1px solid var(--dimline)}
+.terminal .in>.row:first-child{background:var(--t-page);border-bottom:1px solid var(--dimline)}
 .terminal .in h2,.terminal dialog[aria-label=Settings] h2{font-size:18px;text-transform:lowercase}.terminal .in h2::before{content:"~/";color:var(--mute)}
 .terminal .x{background:none;color:var(--ink)}
 .terminal .box{background:none;border:1px solid var(--dimline)}
 .terminal .in>h3{margin-bottom:-6px;color:var(--mute);text-transform:lowercase}.terminal .in>h3::before{content:"# "}
-.terminal #toast{color:#000;background:var(--ink)}.terminal #toast button{color:#000;font-weight:700;text-decoration:underline}
+.terminal #toast{color:var(--t-on);background:var(--ink)}.terminal #toast button{color:var(--t-on);font-weight:700;text-decoration:underline}
 .terminal .set:has(.sub){padding:8px 0}.terminal input[type=range]::-webkit-slider-thumb{border-radius:0}

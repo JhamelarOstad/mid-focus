@@ -18,7 +18,7 @@ const FONTS = { auto: 'Theme’s own', dots: 'Dot matrix', clean: 'Clean', thin:
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
 const DEF = { dv: 4, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 0, font: 'auto', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
-const LIM = { dv: [4, 4], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
+const LIM = { dv: [4, 4], focus: [1, 180], short: [1, 15], long: [1, 60], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
 const store = {
@@ -486,7 +486,7 @@ function spinner(opts, v, fn, label) { const b = el('button', { className: 'spin
 for (const t of [dlg, window]) t.addEventListener('scroll', () => { if (menuEl) hideMenu(); }, { passive: true });
 const put1 = (k, v) => { st[k] = v; saveSt(); if (['focus', 'short', 'long'].includes(k) && idle() && tm.mode === 'pomo') { tm.len = st[tm.phase] * MIN; saveTm(); } sync(); };
 const lengths = () => {
-  const box = el('div', { className: 'box' }), fill = () => box.replaceChildren(setRow('Focus', 'Minutes', stepper(st.focus, 1, 180, 5, v => put1('focus', v))), setRow('Break', '', stepper(st.short, 1, 60, 1, v => put1('short', v))), setRow('Long break', '', stepper(st.long, 1, 90, 5, v => put1('long', v))), setRow('Cycles before a long break', '', stepper(st.cycles, 1, 10, 1, v => put1('cycles', v))));
+  const box = el('div', { className: 'box' }), fill = () => box.replaceChildren(setRow('Focus', 'Minutes', stepper(st.focus, 1, 180, 5, v => put1('focus', v))), setRow('Break', '', stepper(st.short, 1, 15, 1, v => put1('short', v))), setRow('Long break', '', stepper(st.long, 1, 60, 5, v => put1('long', v))), setRow('Cycles before a long break', '', stepper(st.cycles, 1, 10, 1, v => put1('cycles', v))));
   fill(); return [el('div', { className: 'chips', style: 'margin:0' }, [[25, 5, 15], [50, 10, 20], [90, 15, 30]].map(p => el('button', { className: 'chip', onclick() { put1('focus', p[0]); put1('short', p[1]); put1('long', p[2]); fill(); } }, p[0] + ' / ' + p[1]))), box];
 };
 const lenHint = () => !idle() && tm.mode === 'pomo' && el('p', { className: 'sub' }, 'New lengths start from the next round.');
@@ -512,13 +512,19 @@ function apkLink() {
 const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
 /* A new look: the open settings are built again where they were, the page behind by the event below. */
 function relook(o) { Look.set(o); if (!dlg.open || dlg.getAttribute('aria-label') !== 'Settings') return; const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
-const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels on teal', skeuo: 'Leather, paper, wood and a kitchen timer', material: 'Every colour from the one you pick', flat: 'iPhone before the glass', bw: 'Black, white and tiny patterns', brick: 'A green screen and chunky pixels', terminal: 'Green text on black, and the lightest' };
+const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels on teal', skeuo: 'Leather, paper, wood and a kitchen timer', material: 'Every colour from the one you pick', flat: 'iPhone before the glass', bw: 'Black, white and tiny patterns', brick: 'A green screen and chunky pixels', terminal: 'Plain text in your own two colours, and the lightest' };
 const SEEDS = { Purple: '#7C3AED', Blue: '#2F6FEB', Teal: '#00858A', Green: '#3D8B37', Yellow: '#B08900', Orange: '#D9622B', Pink: '#D6336C' };
 /* Material You only: the one colour everything else comes from */
 function seedRow() {
   const now = Look.get().seed, own = !Object.values(SEEDS).includes(now);
   return el('div', { className: 'seeds' }, el('span', {}, 'Colour'), el('div', { className: 'sws', style: 'grid-template-columns:repeat(8,1fr)' }, Object.entries(SEEDS).map(([n, c]) => el('button', { className: 'sw', style: 'background:' + c, 'aria-label': n, 'aria-pressed': now === c, onclick: () => relook({ seed: c }) })),
     el('label', { className: 'sw', 'aria-pressed': own, style: 'background:' + (own ? now : 'conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)') }, el('input', { type: 'color', value: now.toLowerCase(), 'aria-label': 'Your own colour', oninput() { Look.set({ seed: this.value }); }, onchange() { relook({ seed: this.value }); } }))));
+}
+/* Terminal only: the colour of the text and of what is behind it */
+const TERMS = { Green: ['#4DF08A', '#000000'], Amber: ['#FFB13D', '#140B00'], White: ['#E8E8E8', '#101010'], Blue: ['#7CC7FF', '#04142E'], Pink: ['#FF8FD0', '#1B0420'], Paper: ['#2B2620', '#F4EBD6'] };
+function termRow() {
+  const now = Look.get().term, same = t => t[0] === now[0] && t[1] === now[1], pick = (i, label) => setRow(label, '', el('label', { className: 'sw', style: 'background:' + now[i] + ';outline:1px solid var(--mute)' }, el('input', { type: 'color', value: now[i].toLowerCase(), 'aria-label': label, oninput() { const t = Look.get().term.slice(); t[i] = this.value; Look.set({ term: t }); }, onchange() { relook({}); if (Look.faint()) toast('Those two are close, so the text is shown a bit stronger.'); } })));
+  return el('div', {}, el('div', { className: 'chips noswipe', style: 'margin:0 0 6px' }, Object.entries(TERMS).map(([n, t]) => el('button', { className: 'chip', 'aria-pressed': same(t), onclick: () => relook({ term: t }) }, n))), pick(0, 'Text colour'), pick(1, 'Background colour'));
 }
 /* These looks are small downloads, fetched the first time they are chosen. The last choice wins if two are tapped quickly. */
 let lookAsk = 0;
@@ -533,7 +539,7 @@ function settingsSheet() {
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
   sheet('Settings', [apkLink(), releases(), install, H('Look'), el('div', { className: 'box', id: 'look' },
       setRow('Theme', LOOKS[Look.have(Look.get().ui) ? Look.get().ui : 'glass'] || (Look.near('aero') && Look.near('luna') ? '' : 'More looks to download'), choice(Object.fromEntries(Object.entries(Look.NAMES).map(([k, n]) => [k, Look.near(k) ? n : `${n} (${Look.size(k)})`])), Look.have(Look.get().ui) ? Look.get().ui : 'glass', wearLook, 'Theme')),
-      Look.dual() && setRow('Dark mode', '', choice({ auto: 'System default', off: 'Off', on: 'On' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode')), Look.name().startsWith('material') && seedRow()),
+      Look.dual() && setRow('Dark mode', '', choice({ auto: 'System default', off: 'Off', on: 'On' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode')), Look.name().startsWith('material') && seedRow(), Look.name() === 'terminal' && termRow()),
     H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
@@ -625,7 +631,7 @@ function go(p) {
 }
 let goT = 0, enterT = 0, enteredAt = 0;
 function show(p, side) {
-  document.documentElement.classList.toggle('deck', p === 'timer' && !onTv);
+  document.documentElement.classList.toggle('deck', !onTv);
   Pals.close(); for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
   if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
   if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
@@ -638,6 +644,16 @@ function show(p, side) {
   clearTimeout(enterT); enterT = setTimeout(() => cards.forEach(c => c.classList.remove('enter')), 1000);
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.p); });
+/* A quick sideways swipe goes to the next tab. Not where something moves sideways itself, and not after holding something to drag it. */
+{ let from = null; const app = $('#app'), own = e => { for (let x = e; x && x !== app; x = x.parentElement) if (x.matches('input,textarea,select,[contenteditable=true],.seg,.step,.noswipe') || x.scrollWidth > x.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(x).overflowX)) return true; return false; };
+  app.addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length === 1 && !black && !own(e.target) ? [t.clientX, t.clientY, Date.now()] : null; }, { passive: true });
+  app.addEventListener('touchcancel', () => { from = null; }, { passive: true });
+  app.addEventListener('touchend', e => {
+    if (!from || onTv) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1], quick = Date.now() - from[2] < 500; from = null;
+    if (!quick || Math.abs(x) < 56 || Math.abs(x) < Math.abs(y) * 1.8 || String(getSelection())) return;
+    const tabs = [...$('#nav').querySelectorAll('button')].filter(b => !b.hidden).map(b => b.dataset.p), to = tabs[tabs.indexOf(page) + (x < 0 ? 1 : -1)]; if (to) { buzz('tick'); go(to); }
+  }, { passive: true });
+}
 $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
 $('#play').onclick = () => tm.run ? pause() : start();
 $('#reset').onclick = () => { if (!idle()) stopEarly(false); else if (tm.mode === 'pomo' && (tm.cyc || tm.phase !== 'focus')) { setPhase('focus', 0); sync(); } };

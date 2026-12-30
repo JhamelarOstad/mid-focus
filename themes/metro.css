@@ -116,7 +116,7 @@
 .metro .s-todo,.metro .o3,.metro .details{--tile:#00800F}
 .metro .s-notes,.metro .o4,.metro #p-friends .card:nth-last-child(2){--tile:#C44100}
 .metro .s-reminders{--tile:#A20025}
-.metro .s-music{--tile:#0050EF}.metro .s-syllabus{--tile:#007A8F}.metro .s-plan{--tile:#D80073}
+.metro .s-syllabus{--tile:#007A8F}.metro .s-plan{--tile:#D80073}
 .metro .s-alarm,.metro #p-style .duo:not(:last-child)>.card:first-child,.metro #p-friends .card:nth-last-child(3){--tile:#5133AB}
 .metro .o5,.metro #p-style .duo:not(:last-child)>.card:nth-child(2),.metro #p-friends .card:last-child{--tile:#51606E}
 .metro #p-style .duo:last-child>.card:first-child,.metro #p-friends .card:nth-last-child(4){--tile:#D80073}

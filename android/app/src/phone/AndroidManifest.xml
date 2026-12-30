@@ -4,8 +4,6 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Do Not Disturb while focusing. The person allows it in the phone's settings (Dnd.java). -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-    <!-- The optional ArchiveTune bridge (Tune.java): to see whether that app is there. -->
-    <queries><package android:name="moe.rukamori.archivetune" /></queries>
     <application android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

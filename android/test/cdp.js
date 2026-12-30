@@ -214,28 +214,6 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
       await js('Planner.forget(); location.reload()'); await nap(4000); await connect(); is('card is gone when off', !(await there())); shot('61-syllabus');
     } finally { c.server.close(); if (c.server.closeAllConnections) c.server.closeAllConnections(); }
   });
-  await test('ArchiveTune', async () => {
-    const T = 'moe.rukamori.archivetune', me = PKG + '/' + PKG + '.TuneAccess', t = () => js('JSON.parse(MidNative.tune())'), there = () => js(`(() => { const x = document.querySelector('.s-music'); return !!x && x.getClientRects().length > 0; })()`), tap = x => js(`(b => { if (b) b.click(); return !!b; })([...dlg.querySelectorAll('button')].find(b => b.textContent.startsWith('${x}')))`);
-    const row = async () => { await js(`closeSheet(); settingsSheet()`); await nap(700); await tap('ArchiveTune'); await nap(700); return js('dlg.textContent'); };
-    await js(`(() => { closeSheet(); if (!idle()) stopEarly(false); go('timer'); })()`); is('no music card at first', !(await there()));
-    is('says when ArchiveTune is missing', (await row()).includes('isn’t on this phone')); await js('closeSheet()');
-    if (!fs.existsSync('tune.apk')) return console.log('SKIPPED: no ArchiveTune to try the bridge with');
-    try { console.log(adb('install', '-r', 'tune.apk').trim()); } catch (e) { return console.log('SKIPPED: ArchiveTune does not install here: ' + e.message.slice(0, 300)); }
-    sh(`monkey -p ${T} -c android.intent.category.LAUNCHER 1`); await nap(15000); shot('70-archivetune'); open(); await nap(2500); await connect();
-    is('asks for the access first', (await row()).includes('notification access')); shot('71-ask'); await tap('Allow'); await nap(3000); shot('72-phone-settings');
-    sh(`cmd notification allow_listener ${me}`); await nap(2000); open(); await nap(3000); await connect();
-    is('turns on after the access', (await js('dlg.textContent')).includes('Play with the timer'), await js('dlg.textContent')); await js('closeSheet()'); await nap(1000); is('music card is there', await there());
-    for (let i = 0; i < 14 && !(await t()).connected; i++) await nap(1000); is('connects', (await t()).connected, await t());
-    const list = at => js(`Native.tuneList(${JSON.stringify(at)}).then(l => l.map(x => [x.id, x.title, x.play, x.open]), e => e.message)`), top = await list(''); is('shows its folders', Array.isArray(top) && top.length > 0, top);
-    await js(`document.querySelector('.s-music').scrollIntoView({ block: 'center' })`); await nap(800); shot('73-card'); await js(`[...document.querySelectorAll('.s-music button')].find(b => b.textContent === 'Choose music').click()`); await nap(4000); shot('74-folders'); await js('closeSheet()');
-    /* Needs the real internet and a service that may refuse a data centre, so it's only written down. */
-    await js(`MidNative.tuneDo('search', 'lofi')`); await nap(20000); console.log('after a search: ' + JSON.stringify(await t())); shot('75-playing');
-    if ((await t()).playing) {
-      await js(`Native.back(); document.querySelector('.s-music .mid').click()`); await nap(2500); is('pauses', !(await t()).playing, await t());
-      await js(`MidNative.set('tuneFollow', '1')`); await round('focus', 60000); await nap(3500); is('starts with the focus', (await t()).playing, await t()); await js('pause()'); await nap(2500); is('pauses with the timer', !(await t()).playing, await t()); await js('stopEarly(false)');
-    } else console.log('SKIPPED: nothing plays here, so play and pause were not tried');
-    sh(`cmd notification disallow_listener ${me}`); home(); await nap(1500); open(); await nap(2500); await connect(); is('card goes when the access is taken away', !(await there())); sh(`am force-stop ${T}`);
-  });
   await test('files and updates', async () => { await js('exportData()'); await nap(2500); is('backup in Downloads', sh('ls /sdcard/Download').includes('mid-focus-'), sh('ls /sdcard/Download')); is('update check answers', (await js(`Native.check(true).then(() => $('#toast').textContent)`)).length > 5, await js(`$('#toast').textContent`)); });
   await test('sign-in link', async () => { await js(`window.__got = null; window.AppSignIn = Object.assign(window.AppSignIn || {}, { returned: (c, s) => { window.__got = c + '|' + s; } })`); sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'midfocus://signin?code=4%2Fab%22c&state=p.x'`); await nap(2000); is('code reaches the page', (await js('window.__got')) === '4/ab"c|p.x', await js('window.__got')); });
   fs.writeFileSync(path.join(out, SDK + '-logcat.txt'), adb('logcat', '-d').split('\n').filter(l => /midfocus|AndroidRuntime|AudioHardening|chromium/i.test(l)).slice(-1500).join('\n'));
