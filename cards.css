@@ -133,3 +133,5 @@ dialog .in:has(.room){display:flex;flex-direction:column;height:min(780px,calc(v
 .code{font:700 34px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.22em;text-align:center;padding:6px 0 6px .22em;user-select:all;-webkit-user-select:all}
 .terminal :is(.ri,.bub,.res>*,.rrow textarea),.bw :is(.ri,.bub,.res>*){border-radius:0;background:none;border:1px solid var(--mute)}.terminal .me .bub,.bw .me .bub{border-color:var(--ink)}.terminal .ri.pri,.bw .ri.pri{background:var(--ink);color:var(--page)}.ri.ri.mr{border:0;background:none}
 .metro :is(.ri,.bub,.res>*),.classic :is(.ri,.bub,.res>*),.brick :is(.ri,.bub,.res>*),.holo :is(.bub,.res>*,.ri){border-radius:2px}
+.ri.pri{color:#fff}:is(.terminal,.bw,.brick) .ri.pri{color:var(--page)}.rtop{gap:6px}.rtop .ri{width:40px;height:40px}.rtop>.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.holo dialog .in:has(.room){height:min(780px,calc(var(--vh,100dvh) - 80px))}:is(.bw,.brick,.terminal) dialog .in:has(.room){height:min(780px,calc(var(--vh,100dvh) - 34px))}
