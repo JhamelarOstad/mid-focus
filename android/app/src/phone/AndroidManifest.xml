@@ -25,10 +25,6 @@
                 <data android:scheme="midfocus" android:host="signin" />
             </intent-filter>
         </activity>
-        <!-- Google's push service, for invites, friend requests and room messages (Push.java). It starts only once somebody uses Friends. -->
-        <service android:name=".Push" android:exported="false">
-            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
-        </service>
         <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
         <!-- One widget for each card on the Clock tab. -->
         <receiver android:name=".WidgetsTimer" android:exported="true" android:label="@string/w_timer">

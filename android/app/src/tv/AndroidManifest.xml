@@ -8,6 +8,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application android:banner="@drawable/banner">
         <service android:name=".CallService" tools:node="remove" />
+        <service android:name=".Push" tools:node="remove" />
         <activity
             android:name=".TvActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode"
