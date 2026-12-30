@@ -142,7 +142,7 @@
      order: how the cards stand below each other on a phone, with its own u and lock. tiles: note ids in the order they were dragged into (see tiles()).
      nick: what the person calls a friend; its id comes from the server. rest: the weekly day off (see isRest). These two are here because Meh Focus writes the history file back without what it doesn't know. */
   const longStr = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, n) : '';
-  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
+  const CARDS = ['timer', 'today', 'streak', 'week', 'calendar', 'reminders', 'todo', 'notes', 'alarm', 'syllabus', 'plan', 'music'], TOOLS = CARDS.slice(4), LISTS = ['todo', 'rem', 'pad', 'alarm', 'nick'];
   const noCards = () => ({ todo: [], rem: [], pad: [], alarm: [], nick: [], gone: {}, deck: { u: 0, l: {} }, order: { u: 0, l: [] }, tiles: { u: 0, l: [] }, rest: { u: 0, v: [['', 5]] } });
   function cleanCards(o, now) {
     const out = noCards(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;
@@ -246,6 +246,56 @@
     return out;
   }
 
+  /* ---- study: the syllabus, and which chapter a session was about ----
+     It has a file of its own, like the cards, because older apps write the other files back without what they don't know.
+     ch: chapters in the order they were added. diff: 0 not said, 1 easy, 2 medium, 3 hard. tag: a session's sid -> its chapter. */
+  const noStudy = () => ({ ch: [], tag: [], gone: {} }), STUDY = ['ch', 'tag'];
+  function cleanStudy(o, now) {
+    const out = noStudy(), at = v => Number.isFinite(v) && v > 0 && v <= now + 2 * 864e5; if (!o || typeof o !== 'object') return out;
+    const each = (k, fn) => { const ids = new Set(); for (const x of Array.isArray(o[k]) ? o[k] : []) { if (!x || !isId(x.id) || ids.has(x.id)) continue; const v = fn(x); if (v) { ids.add(x.id); out[k].push(Object.assign({ id: x.id }, v, { c: at(x.c) ? x.c : 1, u: at(x.u) ? x.u : 1 })); } } };
+    each('ch', x => isId(x.sub) && str(x.name, 120) && Object.assign({ sub: x.sub, no: str(x.no, 8), name: str(x.name, 120), sum: str(x.sum, 600), diff: [1, 2, 3].includes(x.diff) ? x.diff : 0 }, x.done ? { done: 1 } : {}));
+    each('tag', x => isId(x.ch) && { ch: x.ch });
+    if (o.gone && typeof o.gone === 'object') for (const k of Object.keys(o.gone)) if (isId(k) && at(o.gone[k])) out.gone[k] = o.gone[k];
+    return out;
+  }
+  function mergeStudy(a, b, now) {
+    const out = noStudy(), old = now - 400 * 864e5;
+    for (const o of [a, b]) for (const k in o.gone) if (o.gone[k] > old) out.gone[k] = Math.max(out.gone[k] || 0, o.gone[k]);
+    for (const k of STUDY) out[k] = newest(a[k], b[k], out.gone).sort((x, y) => x.c - y.c || (x.id < y.id ? -1 : 1)); return out;
+  }
+  /* A pasted list of chapters, one on each line: "1. Name", "Ch 2: Name", "• Name", or just the name. After a | may come a summary and how hard it is.
+     "Subject: Physics" starts a new subject. Gives [{ name, chapters: [{ no, name, sum, diff }] }]. */
+  const DIFFS = ['', 'easy', 'medium', 'hard'];
+  function parseChapters(text) {
+    const out = [], latin = s => s.replace(/[০-৯]/g, d => d.charCodeAt(0) - 0x9E6); let g = null;
+    for (const raw of String(text).slice(0, 200000).split(/\r?\n/)) {
+      const l = raw.replace(/[\u200b\ufeff]/g, '').trim(); if (!l || /^mid focus syllabus/i.test(l)) continue;
+      const s = /^(?:subject|বিষয়|বিষয়)\s*[:：-]\s*(.+)$/iu.exec(l); if (s) { out.push(g = { name: str(s[1], 30), chapters: [] }); continue; }
+      const p = l.split(/\s*[|\t]\s*/), m = /^(?:(?:chapter|chap|ch|unit|অধ্যায়|অধ্যায়)\.?\s*)?([0-9০-৯]{1,3}(?:\.[0-9০-৯]{1,2})?)\s*(?:[.)।:：–—-]+\s*|\s+|$)(.*)$/iu.exec(p[0]); let no = '', name = p[0];
+      if (m) { no = latin(m[1]); name = m[2]; } else name = name.replace(/^[•*–-]\s*/, '');
+      if (!name && p.length > 1) { p.shift(); name = p[0]; } if (!str(name, 120)) continue;
+      let diff = 0; const rest = p.slice(1).filter(Boolean), d = rest.length ? DIFFS.indexOf(rest[rest.length - 1].toLowerCase()) : -1; if (d > 0) { diff = d; rest.pop(); }
+      if (!g) out.push(g = { name: '', chapters: [] }); if (g.chapters.length < 300) g.chapters.push({ no, name: str(name, 120), sum: str(rest.join(', '), 600), diff });
+    }
+    return out.filter(x => x.chapters.length || x.name);
+  }
+  const listChapters = (name, ch) => ['Subject: ' + name, ...ch.map(c => (c.no ? c.no + '. ' : '• ') + [c.name, c.sum, DIFFS[c.diff]].map(x => x.replace(/\|/g, '/')).filter(Boolean).join(' | '))].join('\n');
+
+  /* When the sun comes up on a day at a place, as a time in ms. null where it doesn't that day. */
+  function sunrise(lat, lon, k) {
+    const D = Math.PI / 180, a = k.split('-').map(Number), noon = Date.UTC(a[0], a[1] - 1, a[2], 12) - lon * 240000, n = (noon - Date.UTC(2000, 0, 1, 12)) / 864e5;
+    const M = (357.5291 + .98560028 * n) % 360 * D, L = M + (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + 282.9372) * D, dec = Math.asin(Math.sin(L) * Math.sin(23.44 * D));
+    const w = (Math.sin(-.833 * D) - Math.sin(lat * D) * Math.sin(dec)) / (Math.cos(lat * D) * Math.cos(dec)); if (!(Math.abs(w) <= 1)) return null;
+    return Math.round(noon + (.0053 * Math.sin(M) - .0069 * Math.sin(2 * L)) * 864e5 - Math.acos(w) / D * 240000);
+  }
+  /* An AI's answer, made safe: only short plain texts and times come through. null if there is no plan in it. */
+  function parsePlan(text) {
+    const s = String(text).replace(/<think>[\s\S]*?<\/think>/g, ''), from = s.indexOf('{'), to = s.lastIndexOf('}'); let o; try { o = JSON.parse(s.slice(from, to + 1)); } catch (e) { return null; }
+    if (!o || !Array.isArray(o.items)) return null; const items = [];
+    for (const x of o.items) { if (!x || !str(x.text, 160) || items.length >= 8) continue; const t = str(x.time, 5).padStart(5, '0'), ok = /^([01]\d|2[0-3]):[0-5]\d$/.test(t); items.push({ kind: x.kind === 'reminder' && ok ? 'rem' : 'todo', text: str(x.text, 160), time: ok ? t : '', why: str(x.why, 240) }); }
+    return items.length ? { items, notes: (Array.isArray(o.patterns) ? o.patterns : []).map(x => str(x, 200)).filter(Boolean).slice(0, 3) } : null;
+  }
+
   /* From two lists, the newer version of every item, without the deleted ones. */
   function newest(x, y, gone) {
     const m = new Map();
@@ -286,6 +336,6 @@
     }
     return out;
   }
-  root.Core = { tiles, longStr, marks, listOf, note, nextMark, enter, toggleMark, TOOLS, hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, isRest, setRest, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
+  root.Core = { DIFFS, noStudy, cleanStudy, mergeStudy, parseChapters, listChapters, sunrise, parsePlan, tiles, longStr, marks, listOf, note, nextMark, enter, toggleMark, TOOLS, hm, CARDS, noCards, cleanCards, mergeCards, alarmAfter, remNext, settle, MIN, STREAK_MS, dayKey, keyDate, addDays, daysBetween, splitDays, buildDays, isStreakDay, isRest, setRest, streak, bestStreak, weekKeys, dur, clock, newId, Timer, onBlack, onGlass, lum, clean, merge, syncMerge, canon, settings, str };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof self !== 'undefined' ? self : globalThis);

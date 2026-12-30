@@ -1,7 +1,7 @@
 /* The Clock tab on a computer: moving, resizing, to-dos, notes, alarms and reminders. Needs the site at :8123/mid/. */
 const {chromium}=require('/opt/node22/lib/node_modules/playwright'),a=require('assert');const U='http://localhost:8123/mid/';
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const c=await b.newContext({viewport:{width:1440,height:900},serviceWorkers:'block',timezoneId:'Asia/Dhaka'});const p=await c.newPage();p.on('pageerror',e=>{console.log('ERR',e.message,e.stack.slice(0,300))});p.setDefaultTimeout(4000);
-await p.addInitScript(()=>{localStorage['midfocus.news']='"2.0.0 final"'});await p.clock.install({time:new Date('2026-12-29T17:00:00+06:00')});await p.goto(U);await p.clock.runFor(1500);
+await p.addInitScript(()=>{localStorage['midfocus.news']='"3.0.0 beta 1"'});await p.clock.install({time:new Date('2026-12-29T17:00:00+06:00')});await p.goto(U);await p.clock.runFor(1500);
 const D=()=>p.evaluate(()=>Cards.read()),box=k=>p.locator('.s-'+k).boundingBox();
 const drag=async(x,y,dx,dy)=>{await p.mouse.move(x,y);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(x+dx*i/8,y+dy*i/8);await p.clock.runFor(20)}};
 // move the calendar by its header
@@ -52,5 +52,5 @@ await wait(15);a.match(await p.evaluate(()=>dlg.open&&dlg.textContent),/Stretch/
 // closed for two days: an alarm that passed says so and doesn't ring
 await p.clock.runFor(300);await p.evaluate(()=>Cards.edit(d=>d.alarm.push({id:'z',t:'08:00',days:0,on:true,name:'',c:1,u:Date.now()})));await p.goto('about:blank');await p.clock.fastForward(2*864e5);await p.goto(U);await p.clock.runFor(1500);a.equal(await p.evaluate(()=>dlg.open),false);console.log(await p.textContent('.s-alarm .none'));a.equal((await D()).alarm.find(x=>x.id=='z').on,false);
 // the real clock: a background worker rings it by itself, in only one of two tabs
-const c2=await b.newContext({serviceWorkers:'block'});await c2.addInitScript(()=>{localStorage['midfocus.news']='"2.0.0 final"'});const x=await c2.newPage(),y=await c2.newPage();await x.goto(U);await y.goto(U);await x.evaluate(()=>Cards.edit(d=>d.rem.push({id:'r',text:'Now',at:Date.now()+3000,c:1,u:Date.now()})));await x.waitForTimeout(5000);const o=[await x.evaluate(()=>dlg.open),await y.evaluate(()=>dlg.open)];console.log('rang in tabs',o);a.equal(o.filter(Boolean).length,1);
+const c2=await b.newContext({serviceWorkers:'block'});await c2.addInitScript(()=>{localStorage['midfocus.news']='"3.0.0 beta 1"'});const x=await c2.newPage(),y=await c2.newPage();await x.goto(U);await y.goto(U);await x.evaluate(()=>Cards.edit(d=>d.rem.push({id:'r',text:'Now',at:Date.now()+3000,c:1,u:Date.now()})));await x.waitForTimeout(5000);const o=[await x.evaluate(()=>dlg.open),await y.evaluate(()=>dlg.open)];console.log('rang in tabs',o);a.equal(o.filter(Boolean).length,1);
 console.log('cards ok');await b.close()})().catch(e=>{console.error(e);process.exit(1)})

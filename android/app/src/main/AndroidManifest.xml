@@ -30,6 +30,9 @@
         <service android:name=".RingService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Plays the short ring of a reminder the person has set" />
         </service>
+        <service android:name=".PlanService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Fetches the day plan at the time the person has chosen" />
+        </service>
         <activity
             android:name=".AlarmActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"

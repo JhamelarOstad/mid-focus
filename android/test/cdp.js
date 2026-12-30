@@ -200,6 +200,20 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     await js(`(() => { tm = T.fresh(st, 'pomo'); saveTm(); sync(); })()`); await nap(4000); is('clock is free after a reset', c.state === 'ready' && c.stage === 0 && c.mode === 'time', see());
     c.server.close(); if (c.server.closeAllConnections) c.server.closeAllConnections(); await js('start()'); await nap(14000); is('timer runs without the clock', (await state()).run && JSON.parse(await js('MidNative.tube()')).say.includes('can’t be reached'), await js('MidNative.tube()')); await js('stopEarly(false); MidNative.tubeForget()');
   });
+  await test('planner', async () => {
+    const c = require('./ai.js')(8098), web = (path, key) => js(`Native.web('GET', 'http://10.0.2.2:8098${path}', '${key}', '').then(r => r, e => ({ s: 0, t: e.message }))`), there = () => js(`(() => { const x = document.querySelector('.s-plan'); return !!x && x.getClientRects().length > 0; })()`);
+    try {
+      await js(`(() => { closeSheet(); if (!idle()) stopEarly(false); go('timer'); })()`); is('no planner card at first', !(await there()));
+      let r = await web('/v1/models', 'k1'); for (let i = 0; i < 2 && !r.s; i++) { await nap(4000); r = await web('/v1/models', 'k1'); }
+      is('reaches the AI', r.s === 200 && r.t.includes('m-a'), r); r = await web('/v1/models', 'no'); is('tells a wrong key', r.s === 401 && r.t.includes('bad key'), r); r = await web('/away', 'k1'); is('follows no redirect', r.s === 302, r);
+      is('the internet needs https', (await js(`Native.web('GET', 'http://8.8.8.8/', 'k1', '').then(() => '', e => e.message)`)).includes('https'));
+      /* due while the app is out of sight and the phone sleeps */
+      await js(`store.set('ai', { on: true, ok: 1, url: 'http://10.0.2.2:8098/v1', key: 'k1', model: 'm-a', auto: 'time', time: '00:00' }); store.set('plan', null); store.set('planTry', null); Native.planAt(Date.now() + 12000)`);
+      home(); sh('input keyevent SLEEP'); await nap(35000); is('makes the plan by itself', c.asked === 1, c.asked); is('says it is ready', notes().some(n => /plan for today is ready/.test(n.title)), notes());
+      sh('input keyevent WAKEUP; wm dismiss-keyguard'); open(); await nap(2000); await js('location.reload()'); await nap(4000); await connect(); is('planner card is there', await there()); await js(`document.querySelector('.s-plan').scrollIntoView()`); await nap(600); shot('60-plan');
+      await js('Planner.forget(); location.reload()'); await nap(4000); await connect(); is('card is gone when off', !(await there())); shot('61-syllabus');
+    } finally { c.server.close(); if (c.server.closeAllConnections) c.server.closeAllConnections(); }
+  });
   await test('files and updates', async () => { await js('exportData()'); await nap(2500); is('backup in Downloads', sh('ls /sdcard/Download').includes('mid-focus-'), sh('ls /sdcard/Download')); is('update check answers', (await js(`Native.check(true).then(() => $('#toast').textContent)`)).length > 5, await js(`$('#toast').textContent`)); });
   await test('sign-in link', async () => { await js(`window.__got = null; window.AppSignIn = Object.assign(window.AppSignIn || {}, { returned: (c, s) => { window.__got = c + '|' + s; } })`); sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'midfocus://signin?code=4%2Fab%22c&state=p.x'`); await nap(2000); is('code reaches the page', (await js('window.__got')) === '4/ab"c|p.x', await js('window.__got')); });
   fs.writeFileSync(path.join(out, SDK + '-logcat.txt'), adb('logcat', '-d').split('\n').filter(l => /midfocus|AndroidRuntime|AudioHardening|chromium/i.test(l)).slice(-1500).join('\n'));

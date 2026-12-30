@@ -98,3 +98,18 @@ dialog .in:has(.ned){display:flex;flex-direction:column;height:min(640px,calc(va
 :is(.holo,.metro,.classic,.bw,.brick,.terminal) :is(.tile,.nk){border-radius:2px}
 .tile,.ned,.nk{font-synthesis:weight style}.brick :is(.tile,.ned){font-size:inherit}.brick :is(.tile,.nk) b{font-weight:700!important}
 :is(.bw,.brick) :is(mark,.ned .h){background:currentColor;-webkit-text-fill-color:var(--page)}
+
+/* ---- syllabus, planner and music ---- */
+.slot[hidden]{display:none}
+.syl .txt{display:grid;gap:5px;padding:2px 0}.syl .name{font-weight:600}.syl .row b{font-size:14px;flex:none}
+.syl .line{display:block;height:7px;border-radius:4px;background:color-mix(in srgb,currentColor 16%,transparent);overflow:hidden}.syl .line i{display:block;height:100%;border-radius:4px}
+.items>.btn{width:100%;margin-top:6px}.item>.btn.small{flex:none;align-self:center;min-width:78px}
+.chaps{display:grid;gap:16px}.chap{display:grid;gap:8px}.chap+.chap{border-top:1px solid color-mix(in srgb,currentColor 13%,transparent);padding-top:16px}
+.crow{display:flex;gap:8px;align-items:center}.crow .no{width:66px;flex:none;text-align:center;padding-inline:6px}
+textarea.field{resize:vertical;font:inherit;font-size:16px;line-height:1.4;color:inherit;display:block}
+.sent{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow-y:auto;margin:0}
+.cutb{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool .set{flex:none}.tool .set input[type=range]{width:55%}
+.tune{display:grid;gap:8px;border-top:1px solid color-mix(in srgb,currentColor 13%,transparent);padding-top:10px}.tune .row>.txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tune .txt .sub{overflow:hidden;text-overflow:ellipsis}
+.metro .syl .line i{background:#fff!important}.metro .syl .dot{box-shadow:0 0 0 2px #fff}
+:is(.metro,.holo,.terminal,.bw,.brick,.classic) .syl .line,:is(.metro,.holo,.terminal,.bw,.brick,.classic) .syl .line i{border-radius:0}

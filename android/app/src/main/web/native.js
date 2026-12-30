@@ -198,6 +198,11 @@ const Native = (() => {
       el('p', { className: 'sub' }, 'Your focus lengths replace the ones saved on the clock.')]);
   }
 
+  /* ---------- the day planner ----------
+     The page makes the plan. Java wakes it up for that, also when the app is closed. */
+  const web = (method, url, key, body) => ask('web', method, url, key, body);
+  function planWake() { Planner.auto().catch(() => false).then(ok => N.planDone(ok === true)); }
+
   /* ---------- Do Not Disturb ----------
      Java turns it on and off with the timer. The switch is only on while the phone allows it. */
   let dndBox = null;
@@ -227,14 +232,12 @@ const Native = (() => {
   }
 
   function init() {
-    if (!N.tv()) { NEWS.list.splice(1, 0, ['Alarms that ring', 'Alarms and reminders ring on time, also when the app is closed or your phone is locked.'], ['Home screen widgets', 'One for each card on the Clock tab. Add them in Settings, under This app.']); NEWS.list.push(['MarvelTubes clock', 'Your focus and breaks on a MarvelTubes clock at home. It’s in Settings, under This app.']); }
     /* The page scrolls behind the status bar. This keeps the clock and icons there readable. */
     document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(var(--page) 62%,transparent)}.isblack::before{visibility:hidden}'
       /* these two have a Settings title bar of the other brightness than the page, so the phone's clock keeps the page's colour behind it */
       + ':is(.brick,.classic) dialog[aria-label=Settings] .in>.row:first-child{background-image:linear-gradient(var(--page),var(--page));background-size:100% var(--sat,0px);background-repeat:no-repeat;box-shadow:none}'));
     ring = (name, test) => { N.ring(name || st.ring, st.vol, !test && st.vibrate); if (!test) setTimeout(() => N.timeUp(tm.phase === 'focus' ? 'Break’s over.' : 'Focus done.', tm.run ? (tm.phase === 'focus' ? 'Focus has started.' : 'Your break has started.') : tm.phase === 'focus' ? 'Ready for the next one?' : 'Time for a break.')); };
     if (typeof haptic === 'function') haptic = kind => N.haptic(String(kind || 'tap'));
-    if (!N.tv()) NEWS.list.splice(2, 0, ['Do Not Disturb while you focus', 'Only calls and alarms come through until your break. Turn it on in Settings, under Ring like an alarm.']);
     unlockAudio = () => {}; ringSrc = async () => '';
     download = async f => { try { await ask('save', f.name, f.type, await b64(f)); if (f.type.startsWith('image/')) toast('Saved to your downloads.'); } catch (e) { toast('Saving didn’t work.'); } };
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => N.hush(), { passive: true, capture: true });
@@ -257,7 +260,7 @@ const Native = (() => {
     init, answer, cards, settle, open, remind, check, setup,
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); dndShown(); renew(); check(); },
-    skip,
+    skip, web, planWake, planAt: at => N.planAt(at),
     back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
     installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }

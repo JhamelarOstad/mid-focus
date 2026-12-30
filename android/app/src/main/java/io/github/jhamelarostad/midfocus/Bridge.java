@@ -90,6 +90,11 @@ final class Bridge {
     @JavascriptInterface public void tubeFind(int id) { work(id, () -> { try { return Tube.find(); } catch (java.io.IOException e) { throw new Updater.Say(e.getMessage()); } }); }
     @JavascriptInterface public void tubeForget() { Tube.forget(); }
 
+    /** The day planner: a call to the AI the person chose, when to wake up for the next plan (0: never), and how that went. */
+    @JavascriptInterface public void web(int id, String method, String url, String key, String body) { work(id, () -> Ai.call(method, url, key, body)); }
+    @JavascriptInterface public void planAt(double at) { ui(() -> PlanService.at((long) at)); }
+    @JavascriptInterface public void planDone(boolean made) { ui(() -> PlanService.done(made)); }
+
     interface Job { Object run() throws Exception; }
     static void work(int id, Job j) {
         new Thread(() -> {

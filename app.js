@@ -283,7 +283,7 @@ function sync() {
   r.classList.toggle('shadow', st.shadow); r.classList.toggle('glow', st.glow);
   for (const b of $('#mode').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
   pill($('#mode'), $('#mode [aria-pressed=true]')); put($('#spin'), watch ? 'Stopwatch' : 'Timer');
-  $('#subject').replaceChildren(el('i', { className: 'dot', style: 'background:' + subColor(tm.sub) }), el('span', {}, tm.sub ? subName(tm.sub) : 'Choose a subject'), svg(IC.down));
+  $('#subject').replaceChildren(el('i', { className: 'dot', style: 'background:' + subColor(tm.sub) }), el('span', {}, tm.sub ? subName(tm.sub) + (typeof Study === 'undefined' ? '' : Study.text()) : 'Choose a subject'), svg(IC.down));
   const play = $('#play'); if (play.dataset.r !== String(tm.run)) { play.dataset.r = tm.run; play.replaceChildren(svg(tm.run ? IC.pause : IC.play)); play.setAttribute('aria-label', tm.run ? 'Pause' : 'Start'); play.classList.add('pop'); }
   $('#skip').replaceChildren(svg(watch ? IC.done : IC.skip)); $('#skip').setAttribute('aria-label', watch ? 'Finish' : 'Skip');
   $('#reset').classList.toggle('off', idle() && (watch || !tm.cyc && tm.phase === 'focus')); $('#skip').classList.toggle('off', watch && idle());
@@ -371,6 +371,7 @@ function subjectSheet(pick, current) {
   const add = () => { const id = addSubject(f.value); if (id) choose(id); };
   const row = (id, name) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': cur === id, onclick: () => choose(id) }, el('i', { className: 'dot', style: 'background:' + subColor(id) }), el('span', { className: 'name', style: 'display:block' }, name), cur === id && svg(IC.done)), id && !pick && el('button', { className: 'play', onclick: () => editSubject(id) }, 'Edit'));
   sheet('Subject', [el('div', { className: 'box' }, live.map(s => row(s.id, s.name)), row('', 'No subject')),
+    !pick && Study.chooser(cur, (Study.now() || {}).id, v => Study.pick(cur, v)),
     left.length > 0 && el('div', { className: 'chips' }, left.map(n => el('button', { className: 'chip', onclick: () => choose(addSubject(n)) }, '+ ' + n))),
     el('div', { className: 'btns', style: 'flex-wrap:nowrap' }, f, el('button', { className: 'btn pri', style: 'flex:none', onclick: add }, 'Add'))]);
   for (const s of dlg.querySelectorAll('.pick svg')) s.style.width = '18px';
@@ -427,17 +428,17 @@ function statsPage() {
   );
 }
 function editSession(g) {
-  const f = noteField(g.sid), was = Math.max(1, Math.round(g.ms / MIN)); let m = was, sub = g.sub, dead = false;
+  const f = noteField(g.sid), was = Math.max(1, Math.round(g.ms / MIN)); let m = was, sub = g.sub, ch = Study.tagOf(g.sid), dead = false;
   const sb = el('button', { className: 'set', onclick() { subjectSheet(id => { sub = id; apply(); const n = Object.assign({}, g, { sub, ms: sidMs(g.sid) }); editSession(n); }, sub); } }, 'Subject', el('b', {}, subName(sub)));
   function apply() {
-    if (dead) return; saveNote(g.sid, f.value);
+    if (dead) return; saveNote(g.sid, f.value); Study.setTag(g.sid, sub === g.sub ? ch : '');
     if (sub === g.sub && m === was) return;
     editDb(d => {
       if (sub !== g.sub) for (const x of d.sessions) if (x.sid === g.sid) stamp(x).sub = sub;
       if (m < was) { let over = d.sessions.reduce((a, x) => a + (x.sid === g.sid ? x.e - x.s : 0), 0) - m * MIN; for (let i = d.sessions.length - 1; i >= 0 && over > 0; i--) { const x = d.sessions[i]; if (x.sid !== g.sid) continue; const c = Math.min(over, x.e - x.s); x.e -= c; over -= c; stamp(x); if (x.e <= x.s) { d.sessions.splice(i, 1); bury(d, x.id); } } }
     }); sync();
   }
-  sheet('Session', [f, el('div', { className: 'box' }, sb, el('div', { className: 'set' }, el('span', {}, 'Minutes', el('span', { className: 'sub' }, 'Shorten it if you left it running.')), stepper(m, 1, was, 1, v => { m = v; }))),
+  sheet('Session', [f, el('div', { className: 'box' }, sb, el('div', { className: 'set' }, el('span', {}, 'Minutes', el('span', { className: 'sub' }, 'Shorten it if you left it running.')), stepper(m, 1, was, 1, v => { m = v; }))), Study.chooser(sub, ch, v => { ch = v; }),
     el('div', { className: 'btns' }, btn('Delete', () => { dead = true; const undo = dropSid(g.sid); closeSheet(); sync(); toast('Session deleted.', 'Undo', undo); }, 'bad'), btn('Save', closeSheet, 'pri'))], apply);
 }
 function shareSheet() {
@@ -541,7 +542,8 @@ function settingsSheet() {
     Bell.row(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
     H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen when black', 'Hides the status bar, where the browser allows it', st.full, v => put1('full', v)) : null),
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')),
-      setRow('Day off', 'Skip it, keep your streak', choice({ ...DN, '-1': 'None' }, String(offDays().slice(-1)[0][1]), v => Cards.setRest(+v), 'Day off')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
+      setRow('Day off', 'Skip it, keep your streak', choice({ ...DN, '-1': 'None' }, String(offDays().slice(-1)[0][1]), v => Cards.setRest(+v), 'Day off')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add')), !onTv && el('button', { className: 'set', onclick: () => Study.form() }, 'Add syllabus', el('b', {}, Study.subs().length || 'Add'))),
+    !onTv && H('Planner'), !onTv && el('div', { className: 'box' }, Planner.row()),
     H('Sync'), Sync.section(), Friends.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
     H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'Version ' + NEWS.id))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG, Roboto, Selawik, Arimo, Patrick Hand and Jersey 10, under the SIL Open Font License, and DejaVu Sans. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
@@ -549,26 +551,10 @@ function settingsSheet() {
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '2.0.0', seen: '2.0.0 final', list: [
-  ['Clock tab', 'The Timer tab is now Clock, with new cards for a calendar, reminders, to-dos, notes and alarms.'],
-  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. A switch below the cards locks them in place. On a phone, hold a card’s name and drag it up or down. Your layout and your cards sync through your own Google Drive.'],
-  ['Notes', 'Notes are tiles now, with **bold**, *italic*, _underline_ and ==highlight==. Start a line with * or 1. for a list. Hold a tile to move it, or drag it with a mouse.'],
-  ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
-  ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
-  ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
-  ['Classic theme', 'Grey keys that really press in, in the spirit of Windows 95.'],
-  ['Skeuomorphism theme', 'Stitched leather, paper, a wooden desk and a kitchen timer that turns, in the spirit of the first iPhones.'],
-  ['Material You theme', 'You pick one colour and the whole app follows it, like on newer Androids.'],
-  ['Flat theme', 'Clean and white, with a thin ring around the time, in the spirit of iPhones before the glass.'],
-  ['System 1 theme', 'Black, white and tiny patterns, like the first home screens with windows.'],
-  ['3310 theme', 'A green screen with chunky pixels. The progress bar is a snake.'],
-  ['Terminal theme', 'Green text on black. The smallest theme of all.'],
-  ['Holo theme', 'The old Android look, with everything still in it.'],
-  ['Dark mode', 'For Glass, Aero, Metro, Material You, Flat and System 1. It follows your device unless you turn it on or off.'],
-  ['Day off', 'One day a week can go without studying and your streak stays. It’s Friday until you pick another day in Settings. Weeks now start on Sunday.'],
-  ['Nicknames', 'Tap a friend to give them a nickname. Only you see it, and it syncs with your cards.'],
-  ['Nine new clocks', 'Glass, Aero, Player, Counter, Flip, Wheel, Outline, Brick and ASCII. Most themes now start with a clock of their own, and any clock works in any theme.'],
-  ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
+const NEWS = { id: '3.0.0 beta 1', seen: '3.0.0 beta 1', list: [
+  ['Syllabus', 'A new card for your subjects and chapters. Tick chapters off, see how long each one took, and share the list with a classmate. Tap your subject on the timer to pick a chapter.'],
+  ['AI day planner', 'Off unless you turn it on in Settings, under Planner. You bring your own AI and key, and it suggests to-dos and reminders for the day. You add only the ones you like.'],
+  ['Colours in Metro', 'Every card is a coloured tile now, on every tab.']
 ] };
 let newsDue = false, newsT = 0;
 function newsCheck() {
@@ -582,7 +568,7 @@ function newsSheet() {
   sheet('What’s new', [el('p', { className: 'sub' }, `Version ${NEWS.id}. Themes and dark mode are in Settings, under Look.`), el('div', { className: 'box list' }, NEWS.list.map(([t, d]) => el('div', {}, el('b', {}, t), el('div', { className: 'sub' }, d)))), el('div', { className: 'btns' }, btn('Open Settings', () => settingsSheet()), btn('Got it', closeSheet, 'pri'))]);
 }
 function exportData() {
-  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st, cards: Cards.read() };
+  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st, cards: Cards.read(), study: Study.read() };
   download(new File([JSON.stringify(o)], `mid-focus-${Core.dayKey(Date.now())}.json`, { type: 'application/json' })); toast('Backup saved to your downloads.');
 }
 async function importData(f) {
@@ -591,11 +577,11 @@ async function importData(f) {
     const o = JSON.parse(await f.text()), c = Core.clean(o, Date.now()), before = db.sessions.length, empty = !before && !db.subjects.length;
     editDb(d => { const had = d.notes; Object.assign(d, Core.merge(d, c)); for (const x of [...d.sessions, ...d.exams, ...d.subjects]) if (d.gone[x.id]) unbury(d, x); for (const k in d.notes) if (!had[k]) d.nu[k] = Date.now(); });
     if (empty && c.settings) { st = readSet(c.settings); saveSt(); if (idle()) setPhase('focus', 0); }
-    const more = Cards.add(o.cards), n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n || more ? 'Backup added.' : 'Nothing new in that backup.');
+    const more = [Cards.add(o.cards), Study.add(o.study, c.subjects)].some(Boolean), n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n || more ? 'Backup added.' : 'Nothing new in that backup.');
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'auto' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, syllabus, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); Planner.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'auto' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'study', 'chapter', 'chpend', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); Study.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
