@@ -19,6 +19,19 @@ jobs:
         working-directory: android
       - uses: actions/upload-artifact@v4
         with: { name: apks, path: 'android/app/build/outputs/apk/**/*.apk' }
+  # A beta's APKs go out at once; the publish job below replaces them, with the screenshots, when the tests are done.
+  early:
+    needs: build
+    if: github.ref_name == 'beta'
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: out/apks }
+      - run: |
+          cd out && rm -rf apks/phone/debug && echo "$GITHUB_SHA" > commit.txt && git init -q -b beta-build && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" beta-build
   phone:
     needs: build
     runs-on: ubuntu-24.04
