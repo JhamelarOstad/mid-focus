@@ -710,6 +710,7 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button');
   /* The times are the finger's own, not when a busy phone got round to them. */
   const done = (e, off) => {
     if (!s || ending) return; if (!s.on) { s = null; return; }
+    const f = e.changedTouches[0]; if (!off && f && f.clientX !== s.tr[s.tr.length - 1][1]) { s.dx = f.clientX - s.x - s.from; s.tr.push([e.timeStamp, f.clientX]); } /* a busy phone may leave out the last moves */
     const l = s.tr, a = l[0], b = l[l.length - 1], v = e.timeStamp - b[0] > 90 || b[0] === a[0] ? 0 : (b[1] - a[1]) / (b[0] - a[0]), side = s.dx < 0 ? 1 : -1, yes = !off && (v * -side > .35 || Math.abs(s.dx) > innerWidth / 3 && v * -side > -.15);
     if (calm.matches) { const p = beside(side); s = null; if (p && yes) { buzz('tick'); go(p); } return; }
     if (!s.side) { s = null; return clear(main(page)); } settle(yes && !!s.p);

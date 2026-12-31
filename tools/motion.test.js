@@ -40,6 +40,10 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright'), a = req
     await drag(p, line(r[0], r[0] - 180, r[1]), { gap: 160 }); await calmDown(p, 'stats'); await p.waitForTimeout(100); clean(await state(p), 'stats');
     await drag(p, line(100, 280), { stop: async () => { await p.evaluate(() => statsPage()); await p.waitForTimeout(20); } }); await calmDown(p, 'timer'); await p.waitForTimeout(100); clean(await state(p), 'timer'); a.deepEqual(p.errs, []); await p.context().close();
   }
+  { /* the last moves can be missing: the finger is lifted further on than the page last heard */
+    const p = await open('glass'); await p.evaluate(() => { const o = $('#clock'), T = (k, x) => { const t = [new Touch({ identifier: 1, target: o, clientX: x, clientY: 300 })]; o.dispatchEvent(new TouchEvent(k, { bubbles: true, cancelable: true, touches: k === 'touchend' ? [] : t, changedTouches: t })); }; T('touchstart', 350); T('touchmove', 310); T('touchmove', 280); return new Promise(r => setTimeout(() => { T('touchend', 82); r(); }, 200)); });
+    await calmDown(p, 'stats'); await p.waitForTimeout(100); clean(await state(p), 'stats'); a.deepEqual(p.errs, []); await p.context().close();
+  }
   console.log('swipe ok');
 
   { /* Metro on a phone */
