@@ -62,7 +62,7 @@ abstract class WebAssets extends DefaultTask {
         new File(www, 'companions').listFiles().findAll { it.name != 'zimi.js' }*.delete()
         fs.copy { from(extra.files); into www }
         def edit = { String name, Map<String, String> swaps -> def f = new File(www, name); def t = f.getText('UTF-8'); swaps.each { a, b -> t = swap(t, a, b, name) }; f.setText(t, 'UTF-8') }
-        edit('index.html', ['<script src="core.js">': '<script src="native.js"></script><script src="core.js">', '<link rel="manifest" href="manifest.webmanifest">': ''])
+        edit('index.html', ['<script src="core.js">': '<script src="native.js"></script><script src="core.js">', '<link rel="manifest" href="manifest.webmanifest">': '', '<script src="look.js">': '<script src="edges.js"></script><script src="look.js">'])
         if (new File(www, 'signin.js').exists()) edit('index.html', ['</body>': '<script src="signin.js"></script></body>'])
         /* The TV app adds its own script and styles at the end. */
         if (new File(www, 'tv.js').exists()) edit('index.html', ['</body>': '<script src="tv.js"></script></body>', '</head>': '<link rel="stylesheet" href="tv.css"></head>'])

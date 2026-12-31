@@ -4,7 +4,6 @@
 const Native = (() => {
   const N = MidNative, load = k => N.get(k), save = (k, v) => N.set(k, v), wait = {};
   let next = 1, inits = null;
-  { const e = (load('edges') || '').split(','), s = document.documentElement.style; s.setProperty('--sat', (e.length === 2 ? e[0] : N.bar()) + 'px'); if (e.length === 2) s.setProperty('--sab', e[1] + 'px'); } /* before anything is drawn, so the header never sits under the status bar */
   /* Ask Java for something slow and wait for the answer. */
   const ask = (what, ...a) => new Promise((ok, no) => { const id = next++; wait[id] = [ok, no]; N[what](id, ...a); });
   const answer = (id, ok, v) => { const w = wait[id]; delete wait[id]; if (w) ok ? w[0](v) : w[1](Error(v || 'That didn’t work. Try again.')); };
