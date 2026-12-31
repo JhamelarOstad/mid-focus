@@ -1,0 +1,580 @@
+12-31 13:27:21.136   550   992 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:27:21.275   550   992 W InputManager-JNI: Input channel object 'fa8c852 Splash Screen io.github.jhamelarostad.midfocus (client)' was disposed without first being removed with the input manager!
+12-31 13:27:36.214   550  2057 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:27:42.816  1501  1501 I AndroidIME: AbstractIme.onActivate():86 LatinIme.onActivate() : EditorInfo = inputType=Text imeActionName=NONE dump=[inputType=0x2c0a1 imeOptions=0x12000001 privateImeOptions=null actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=io.github.jhamelarostad.midfocus autofillId=1073741824 fieldId=-1 fieldName=null extras=null hintLocales=null contentMimeTypes=null ], IncognitoMode = false, DeviceLocked = false
+12-31 13:28:14.421   550  2054 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/6126 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@dba4c1 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:28:28.978   550   643 I ActivityManager: Background started FGS: Allowed [callingPackage: io.github.jhamelarostad.midfocus; callingUid: 10145; uidState: RCVR; intent: Intent { cmp=io.github.jhamelarostad.midfocus/.RingService }; code:ALARM_MANAGER_WHILE_IDLE; tempAllowListReason:<broadcast:u0a145:cards,reason:,reasonCode:ALARM_MANAGER_WHILE_IDLE,duration:10000,callingUid:10145>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null]
+12-31 13:28:28.982   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|3|id:myblndhdjr668|10145
+12-31 13:28:28.983   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|3|id:myblndhdjr668|10145
+12-31 13:28:28.984   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:28:28.991   550  1876 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service io.github.jhamelarostad.midfocus/.RingService
+12-31 13:28:29.003   550  1876 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/6126 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@dba4c1 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:28:29.020   550  2054 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service io.github.jhamelarostad.midfocus/.RingService
+12-31 13:28:29.080   550  2054 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/6126 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@dba4c1 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:28:29.139   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|3|id:myblndhoyd514|10145
+12-31 13:28:29.139   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|3|id:myblndhoyd514|10145
+12-31 13:28:29.140   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:28:36.387  7038  7038 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 13:28:36.391  7038  7038 I AndroidRuntime: Using default boot image
+12-31 13:28:36.391  7038  7038 I AndroidRuntime: Leaving lock profiling enabled
+12-31 13:28:36.455  7038  7038 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 13:28:37.517  7038  7038 D AndroidRuntime: Shutting down VM
+12-31 13:28:38.559   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:28:41.429   550  1196 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:28:44.396   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:28:47.852   550  2270 I ActivityManager: Process io.github.jhamelarostad.midfocus (pid 6126) has died: prev LAST
+12-31 13:28:47.852   550  2054 I WindowManager: WIN DEATH: Window{2b99a5 u0 io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity}
+12-31 13:28:47.852   550  2054 W InputManager-JNI: Input channel object '2b99a5 io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity (client)' was disposed without first being removed with the input manager!
+12-31 13:28:47.852   550  2270 I ActivityManager: Killing 6187:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a145i0 (adj 0): isolated not needed
+12-31 13:28:47.853   550   757 D ConnectivityService: releasing NetworkRequest [ REQUEST id=130, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ] (release request)
+12-31 13:28:47.856   550   598 W UsageStatsService: Unexpected activity event reported! (io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity event : 23 instanceId : 249429419)
+12-31 13:30:00.007   550   600 I ActivityManager: Start proc 7190:io.github.jhamelarostad.midfocus/u0a145 for broadcast {io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.Events}
+12-31 13:30:00.050  7190  7190 V GraphicsEnvironment: ANGLE Developer option for 'io.github.jhamelarostad.midfocus' set to: 'default'
+12-31 13:30:00.063   550  2054 I ActivityManager: Background started FGS: Allowed [callingPackage: io.github.jhamelarostad.midfocus; callingUid: 10145; uidState: CEM ; intent: Intent { cmp=io.github.jhamelarostad.midfocus/.AlarmService }; code:ALARM_MANAGER_WHILE_IDLE; tempAllowListReason:<broadcast:u0a145:cards,reason:,reasonCode:ALARM_MANAGER_WHILE_IDLE,duration:10000,callingUid:10145>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null]
+12-31 13:30:00.094   550  2054 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service io.github.jhamelarostad.midfocus/.AlarmService
+12-31 13:30:00.098   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|4|null|10145
+12-31 13:30:00.098   812   812 D InterruptionStateProvider: FullScreenIntent: Device is not interactive: 0|io.github.jhamelarostad.midfocus|4|null|10145
+12-31 13:30:00.099   550  2054 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.AlarmActivity} from uid 10145
+12-31 13:30:00.105   812   812 D InterruptionStateProvider: No alerting: recent fullscreen: 0|io.github.jhamelarostad.midfocus|4|null|10145
+12-31 13:30:00.105   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:30:00.161   550   599 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
+12-31 13:30:00.502   550   588 I ActivityTaskManager: Displayed io.github.jhamelarostad.midfocus/.AlarmActivity: +401ms
+12-31 13:30:27.029  7306  7306 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 13:30:27.031  7306  7306 I AndroidRuntime: Using default boot image
+12-31 13:30:27.031  7306  7306 I AndroidRuntime: Leaving lock profiling enabled
+12-31 13:30:27.077  7306  7306 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 13:30:28.090  7306  7306 D AndroidRuntime: Shutting down VM
+12-31 13:30:28.965   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:30:29.891   550   743 W InputManager-JNI: Input channel object '2705ac5 io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.AlarmActivity (client)' was disposed without first being removed with the input manager!
+12-31 13:30:30.522   550   743 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:30:30.524   812   880 D StartingSurfaceDrawer: addSplashScreen io.github.jhamelarostad.midfocus theme=7f0b0000 task=13 suggestType=3
+12-31 13:30:30.576  7190  7363 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.jhamelarostad.midfocus/app_webview/variations_seed_new"
+12-31 13:30:30.576  7190  7363 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.jhamelarostad.midfocus/app_webview/variations_seed"
+12-31 13:30:30.753   550   600 I ActivityManager: Start proc 7373:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {io.github.jhamelarostad.midfocus/org.chromium.content.app.SandboxedProcessService0:0}
+12-31 13:30:30.834   550  1779 D ConnectivityService: requestNetwork for uid/pid:10145/7190 activeRequest: null callbackRequest: 143 [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]] callback flags: 0 priority: 2147483647
+12-31 13:30:30.839   550   750 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:30:30.839   550   750 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:30:30.841   550   750 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:30:31.095   550   588 I ActivityTaskManager: Displayed io.github.jhamelarostad.midfocus/.MainActivity: +569ms
+12-31 13:30:31.539   550  3012 W InputManager-JNI: Input channel object '1883922 Splash Screen io.github.jhamelarostad.midfocus (client)' was disposed without first being removed with the input manager!
+12-31 13:32:00.011   550   952 I ActivityTaskManager: START u0 {cmp=io.github.jhamelarostad.midfocus/.AlarmActivity} from uid 10145
+12-31 13:32:00.014   812   880 D StartingSurfaceDrawer: addSplashScreen io.github.jhamelarostad.midfocus theme=7f0b0003 task=15 suggestType=3
+12-31 13:32:00.029   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|4|null|10145
+12-31 13:32:00.031   812   812 D InterruptionStateProvider: No FullScreenIntent: Expected to HUN: 0|io.github.jhamelarostad.midfocus|4|null|10145
+12-31 13:32:00.031   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|4|null|10145
+12-31 13:32:00.031   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:32:00.344   550   588 I ActivityTaskManager: Displayed io.github.jhamelarostad.midfocus/.AlarmActivity: +331ms
+12-31 13:32:01.026   550  3235 W InputManager-JNI: Input channel object '8935d95 Splash Screen io.github.jhamelarostad.midfocus (client)' was disposed without first being removed with the input manager!
+12-31 13:32:04.292  7511  7511 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 13:32:04.294  7511  7511 I AndroidRuntime: Using default boot image
+12-31 13:32:04.294  7511  7511 I AndroidRuntime: Leaving lock profiling enabled
+12-31 13:32:04.344  7511  7511 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 13:32:05.359  7511  7511 D AndroidRuntime: Shutting down VM
+12-31 13:32:06.281   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:32:08.222   550  1779 W InputManager-JNI: Input channel object '71c806b io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.AlarmActivity (client)' was disposed without first being removed with the input manager!
+12-31 13:33:15.100   550   586 I ActivityManager: Force stopping io.github.jhamelarostad.midfocus appid=10145 user=0: from pid 7911
+12-31 13:33:15.100   550   586 I ActivityManager: Killing 7190:io.github.jhamelarostad.midfocus/u0a145 (adj 0): stop io.github.jhamelarostad.midfocus due to from pid 7911
+12-31 13:33:15.101   550   586 I ActivityManager: Killing 7373:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a145i1 (adj 0): isolated not needed
+12-31 13:33:15.102   550   586 W ActivityTaskManager: Force removing ActivityRecord{3b7ffa1 u0 io.github.jhamelarostad.midfocus/.MainActivity t13 f}}: app died, no saved state
+12-31 13:33:15.106   550   586 W InputManager-JNI: Input channel object '5aaf773 io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity (client)' was disposed without first being removed with the input manager!
+12-31 13:33:15.155   550   757 D ConnectivityService: releasing NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ] (release request)
+12-31 13:33:15.155   550  2108 V ActivityManager: Got obituary of 7190:io.github.jhamelarostad.midfocus
+12-31 13:33:15.159   550   586 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:33:15.229   812   880 D StartingSurfaceDrawer: addSplashScreen io.github.jhamelarostad.midfocus theme=7f0b0005 task=16 suggestType=3
+12-31 13:33:15.259   550   600 I ActivityManager: Start proc 7926:io.github.jhamelarostad.midfocus/u0a145 for pre-top-activity {io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity}
+12-31 13:33:15.348  7926  7926 V GraphicsEnvironment: ANGLE Developer option for 'io.github.jhamelarostad.midfocus' set to: 'default'
+12-31 13:33:15.453  7926  7951 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.jhamelarostad.midfocus/app_webview/variations_seed_new"
+12-31 13:33:15.453  7926  7951 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.jhamelarostad.midfocus/app_webview/variations_seed"
+12-31 13:33:15.548   550  2331 D ConnectivityService: requestNetwork for uid/pid:10145/7926 activeRequest: null callbackRequest: 149 [NetworkRequest [ REQUEST id=150, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]] callback flags: 0 priority: 2147483647
+12-31 13:33:15.550   550   750 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=150, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:33:15.550   550   750 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=150, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:33:15.550   550   750 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=150, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:33:15.552   550   600 I ActivityManager: Start proc 7973:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {io.github.jhamelarostad.midfocus/org.chromium.content.app.SandboxedProcessService0:0}
+12-31 13:33:16.125   550   588 I ActivityTaskManager: Displayed io.github.jhamelarostad.midfocus/.MainActivity: +964ms
+12-31 13:33:16.538   550  2331 W InputManager-JNI: Input channel object '7ba79ad Splash Screen io.github.jhamelarostad.midfocus (client)' was disposed without first being removed with the input manager!
+12-31 13:34:00.786   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|40|null|10145
+12-31 13:34:00.786   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|40|null|10145
+12-31 13:34:00.791   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:01.623   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|41|null|10145
+12-31 13:34:01.625   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|41|null|10145
+12-31 13:34:01.626   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:03.114   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:03.125   550  2110 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:34:03.155   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:15.483   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:15.483   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:15.484   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:15.485   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:15.485   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:15.485   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:21.570   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:21.572   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:21.574   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:27.774   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:27.774   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:27.776   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:34.039   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:34.039   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:34.043   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:38.224  8265  8265 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 13:34:38.225  8265  8265 I AndroidRuntime: Using default boot image
+12-31 13:34:38.225  8265  8265 I AndroidRuntime: Leaving lock profiling enabled
+12-31 13:34:38.272  8265  8265 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 13:34:40.016   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:40.016   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:40.017   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:46.019   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:46.019   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:46.021   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:49.061  8265  8265 D AndroidRuntime: Shutting down VM
+12-31 13:34:49.923  8291  8291 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 13:34:49.925  8291  8291 I AndroidRuntime: Using default boot image
+12-31 13:34:49.925  8291  8291 I AndroidRuntime: Leaving lock profiling enabled
+12-31 13:34:49.968  8291  8291 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 13:34:52.023   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:52.023   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:52.025   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:34:58.027   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:58.027   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:34:58.029   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:00.119  8291  8291 D AndroidRuntime: Shutting down VM
+12-31 13:35:01.028  8310  8310 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 13:35:01.030  8310  8310 I AndroidRuntime: Using default boot image
+12-31 13:35:01.030  8310  8310 I AndroidRuntime: Leaving lock profiling enabled
+12-31 13:35:01.079  8310  8310 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 13:35:04.031   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:04.031   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:04.033   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:10.034   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:10.034   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:10.036   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:11.167  8310  8310 D AndroidRuntime: Shutting down VM
+12-31 13:35:12.247   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:12.247   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:12.249   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:12.250   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:12.251   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:12.252   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:13.656   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:13.657   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:13.659   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:13.666   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:13.666   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:13.668   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:14.669   550  2110 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:35:15.171   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:19.224   550  2110 I ConditionProviders: Disallowing condition provider io.github.jhamelarostad.midfocus (userSet: true)
+12-31 13:35:23.643   550   743 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:35:28.400   550  2109 I ConditionProviders:  Allowing condition provider io.github.jhamelarostad.midfocus (userSet: true)
+12-31 13:35:28.414   550  2109 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:35:30.903   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:30.903   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:30.907   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:30.907   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:30.918   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:30.918   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:32.482   550   591 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{747cb4b u0 io.github.jhamelarostad.midfocus/.MainActivity t16}
+12-31 13:35:33.603   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:33.603   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:33.606   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:36.642   550  2270 I ActivityManager: Background started FGS: Allowed [callingPackage: io.github.jhamelarostad.midfocus; callingUid: 10145; uidState: FGS ; intent: Intent { cmp=io.github.jhamelarostad.midfocus/.RingService }; code:PROC_STATE_FGS; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null]
+12-31 13:35:36.643   550  2109 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service io.github.jhamelarostad.midfocus/.RingService
+12-31 13:35:36.644   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|3|id:myblwmjjjv51n|10145
+12-31 13:35:36.650   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|3|id:myblwmjjjv51n|10145
+12-31 13:35:36.650   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:36.654   550   884 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/7926 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@e60a4b5 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:35:39.605   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:39.605   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:39.607   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:41.403   550  2109 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:35:41.939   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:41.958   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:41.973   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:43.878   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:44.500   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:45.162   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:45.162   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:45.169   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:45.856   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:45.857   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:45.859   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:45.862   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:46.844   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:46.881   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:46.881   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:46.882   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:47.838   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:48.691   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:48.691   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:48.692   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:48.695   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:48.695   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:48.695   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:49.442   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:50.751   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:51.249   812   812 W NotifCollection: Ranking update is missing ranking for 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:51.256   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:51.947   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:51.947   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:51.947   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:53.776   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:56.308   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:56.308   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:56.309   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:56.364   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:56.365   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:56.394   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:35:56.786   550   591 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{747cb4b u0 io.github.jhamelarostad.midfocus/.MainActivity t16}
+12-31 13:35:57.879   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:57.879   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:35:57.882   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:02.887   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:02.887   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:02.889   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:07.889   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:07.889   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:07.890   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:10.222   550   586 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/7926 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@e60a4b5 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:36:10.263   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:10.263   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:10.263   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:10.264   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:10.265   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:36:10.265   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:36:10.266   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:15.239   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:15.239   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:15.241   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:16.763   550  2109 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:36:17.059   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:17.103   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:17.104   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:17.106   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:18.843   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:19.069   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:19.072   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:19.073   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:19.078   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:19.079   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:19.079   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:19.810   550   591 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{747cb4b u0 io.github.jhamelarostad.midfocus/.MainActivity t16}
+12-31 13:36:20.373   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:20.374   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:20.377   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:20.574   550  2270 I WindowManager: WIN DEATH: Window{165a952 u0 io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity}
+12-31 13:36:20.574   550  2270 W InputManager-JNI: Input channel object '165a952 io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity (client)' was disposed without first being removed with the input manager!
+12-31 13:36:20.574   550  3235 I ActivityManager: Process io.github.jhamelarostad.midfocus (pid 7926) has died: fg +50 FGS 
+12-31 13:36:20.574   550   757 D ConnectivityService: releasing NetworkRequest [ REQUEST id=150, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ] (release request)
+12-31 13:36:20.582   550  3235 W ActivityManager: Scheduling restart of crashed service io.github.jhamelarostad.midfocus/.TimerService in 1000ms for start-requested
+12-31 13:36:20.582   550  3235 I ActivityManager: Killing 7973:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a145i2 (adj 0): isolated not needed
+12-31 13:36:20.584   550   598 W UsageStatsService: Unexpected activity event reported! (io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity event : 23 instanceId : 151229125)
+12-31 13:36:20.591   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:21.587   550   600 I ActivityManager: Start proc 8849:io.github.jhamelarostad.midfocus/u0a145 for service {io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.TimerService}
+12-31 13:36:21.608   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:21.609   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:21.609   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:21.627  8849  8849 V GraphicsEnvironment: ANGLE Developer option for 'io.github.jhamelarostad.midfocus' set to: 'default'
+12-31 13:36:21.666   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:21.666   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:21.669   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:21.738  8849  8870 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.jhamelarostad.midfocus/app_webview/variations_seed_new"
+12-31 13:36:21.739  8849  8870 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.jhamelarostad.midfocus/app_webview/variations_seed"
+12-31 13:36:21.804   550   600 I ActivityManager: Start proc 8877:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {io.github.jhamelarostad.midfocus/org.chromium.content.app.SandboxedProcessService0:0}
+12-31 13:36:21.876   550  3235 D ConnectivityService: requestNetwork for uid/pid:10145/8849 activeRequest: null callbackRequest: 153 [NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]] callback flags: 0 priority: 2147483647
+12-31 13:36:21.880   550   750 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:36:21.880   550   750 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:36:21.881   550   750 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:36:22.146  8877  8919 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-31 13:36:22.162   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:22.163   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:22.164   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:22.185  8877  8919 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-31 13:36:27.152   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:27.152   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:27.154   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:32.156   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:32.156   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:32.158   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:37.161   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:37.161   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:37.162   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:42.164   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:42.164   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:42.166   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:43.706   550  2110 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/8849 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@641d734 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:36:43.749   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:43.750   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:43.750   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:43.751   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:43.752   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:36:43.752   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:36:43.752   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:48.724   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:48.725   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:48.726   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:53.729   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:53.730   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:53.731   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:56.622   550  2331 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:36:56.624   812   880 D StartingSurfaceDrawer: addSplashScreen io.github.jhamelarostad.midfocus theme=7f0b0000 task=16 suggestType=3
+12-31 13:36:56.680   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:56.787   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:56.787   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:36:56.832   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:36:57.480   550   588 I ActivityTaskManager: Displayed io.github.jhamelarostad.midfocus/.MainActivity: +849ms
+12-31 13:36:57.940   550  2331 W InputManager-JNI: Input channel object '4e13cd1 Splash Screen io.github.jhamelarostad.midfocus (client)' was disposed without first being removed with the input manager!
+12-31 13:37:05.158   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:05.159   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:05.164   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:05.324   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:09.595   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:09.595   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:09.601   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:09.617   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:09.617   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:09.621   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:10.107   550   591 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{747cb4b u0 io.github.jhamelarostad.midfocus/.MainActivity t16}
+12-31 13:37:11.302   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:11.304   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:11.314   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:16.305   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:16.306   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:16.307   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:21.310   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:21.310   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:21.311   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:22.726   550   996 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/8849 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@641d734 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:37:22.761   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:22.761   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:22.762   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:22.763   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:37:22.763   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:37:22.764   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:26.066   550  9023 I PackageDexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/~~OMSGq8VcAc7OeXlUaMc9qQ==/io.github.jhamelarostad.midfocus-yDsOnsT4XVn5R6c422MFEA==/base.apk pkg=io.github.jhamelarostad.midfocus isa=x86_64 dexoptFlags=boot_complete,debuggable,public,enable_hidden_api_checks targetFilter=extract oatDir=/data/app/~~OMSGq8VcAc7OeXlUaMc9qQ==/io.github.jhamelarostad.midfocus-yDsOnsT4XVn5R6c422MFEA==/oat classLoaderContext=PCL[]{}
+12-31 13:37:26.066   484   484 V installd: DexInv: --- BEGIN '/data/app/~~OMSGq8VcAc7OeXlUaMc9qQ==/io.github.jhamelarostad.midfocus-yDsOnsT4XVn5R6c422MFEA==/base.apk' ---
+12-31 13:37:26.066   484   484 V installd: Running /apex/com.android.art/bin/dex2oat64 in=base.apk out=/data/app/~~OMSGq8VcAc7OeXlUaMc9qQ==/io.github.jhamelarostad.midfocus-yDsOnsT4XVn5R6c422MFEA==/oat/x86_64/base.odex
+12-31 13:37:26.076  9102  9102 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=8 --zip-location=base.apk --oat-fd=9 --oat-location=/data/app/~~OMSGq8VcAc7OeXlUaMc9qQ==/io.github.jhamelarostad.midfocus-yDsOnsT4XVn5R6c422MFEA==/oat/x86_64/base.odex --input-vdex-fd=-1 --output-vdex-fd=10 --swap-fd=11 --classpath-dir=/data/app/~~OMSGq8VcAc7OeXlUaMc9qQ==/io.github.jhamelarostad.midfocus-yDsOnsT4XVn5R6c422MFEA== --class-loader-context=PCL[]{} --compact-dex-level=none --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=extract --compilation-reason=post-boot --max-image-block-size=524288 --resolve-startup-const-strings=true --debuggable --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:36 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m
+12-31 13:37:26.076  9102  9102 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --input-vdex-fd=-1 --output-vdex-fd=10 --classpath-dir=/data/app/~~OMSGq8VcAc7OeXlUaMc9qQ==/io.github.jhamelarostad.midfocus-yDsOnsT4XVn5R6c422MFEA== --class-loader-context=PCL[]{} --compact-dex-level=none --compiler-filter=extract --compilation-reason=post-boot --max-image-block-size=524288 --resolve-startup-const-strings=true --debuggable --generate-mini-debug-info
+12-31 13:37:26.120   484   484 V installd: DexInv: --- END '/data/app/~~OMSGq8VcAc7OeXlUaMc9qQ==/io.github.jhamelarostad.midfocus-yDsOnsT4XVn5R6c422MFEA==/base.apk' (success) ---
+12-31 13:37:26.193   550  9023 I BackgroundDexOptService: Pinning optimized code {android, io.github.jhamelarostad.midfocus}
+12-31 13:37:27.737   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:27.737   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:27.739   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:32.740   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:32.741   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:32.742   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:35.750   550   952 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:37:36.110   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:36.292   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:36.292   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:36.298   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:38.288   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:38.302   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:38.302   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:38.302   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:38.808   550   591 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{747cb4b u0 io.github.jhamelarostad.midfocus/.MainActivity t16}
+12-31 13:37:40.104   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:40.104   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:40.125   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:40.462   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:40.463   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:40.466   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:45.467   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:45.467   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:45.468   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:50.470   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:50.471   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:50.472   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:37:55.475   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:55.475   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:37:55.476   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:00.479   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:00.479   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:00.480   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:05.483   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:05.483   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:05.484   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:10.487   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:10.487   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:10.488   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:15.491   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:15.491   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:15.492   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:18.194   550  1784 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/8849 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@641d734 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:38:18.219   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:18.219   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:18.220   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:18.231   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:38:18.231   812   812 D InterruptionStateProvider: No heads up: not in use: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:38:18.231   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:23.206   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:23.206   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:23.208   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:27.392   550   599 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
+12-31 13:38:28.217   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:28.218   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:28.220   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:28.762   550  1099 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:38:29.139   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:29.139   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:29.143   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:29.143   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:30.753   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:31.256   550   591 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{747cb4b u0 io.github.jhamelarostad.midfocus/.MainActivity t16}
+12-31 13:38:31.842   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:31.842   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:31.847   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:31.849   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:31.865   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:31.865   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:32.293   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:32.293   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:32.299   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:32.303   550   643 W InputManager-JNI: Input channel object '475030e io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity (client)' was disposed without first being removed with the input manager!
+12-31 13:38:37.111   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:37.111   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:37.112   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:42.114   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:42.114   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:42.116   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:47.118   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:47.118   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:47.120   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:52.121   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:52.121   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:52.122   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:55.510   550  2105 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/8849 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@641d734 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:38:55.544   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:55.544   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:38:55.545   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:38:55.546   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:38:55.546   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:38:55.547   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:00.524   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:00.524   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:00.525   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:00.829   550   884 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:39:00.833   812   880 D StartingSurfaceDrawer: addSplashScreen io.github.jhamelarostad.midfocus theme=7f0b0000 task=17 suggestType=3
+12-31 13:39:00.892   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:01.338   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:01.339   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:01.351   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:01.352   550   588 I ActivityTaskManager: Displayed io.github.jhamelarostad.midfocus/.MainActivity: +521ms
+12-31 13:39:01.808   550  2059 W InputManager-JNI: Input channel object 'f9508d7 Splash Screen io.github.jhamelarostad.midfocus (client)' was disposed without first being removed with the input manager!
+12-31 13:39:05.565   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:06.092   550   591 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{e5f3a71 u0 io.github.jhamelarostad.midfocus/.MainActivity t17}
+12-31 13:39:06.145   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:06.145   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:06.147   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:06.147   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:06.147   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:06.148   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:06.700   550   642 I ActivityManager: Process io.github.jhamelarostad.midfocus (pid 8849) has died: fg +50 FGS 
+12-31 13:39:06.705   550   642 W ActivityManager: Scheduling restart of crashed service io.github.jhamelarostad.midfocus/.TimerService in 1000ms for start-requested
+12-31 13:39:06.705   550  2056 I WindowManager: WIN DEATH: Window{dd9c6a9 u0 io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity}
+12-31 13:39:06.705   550  2056 W InputManager-JNI: Input channel object 'dd9c6a9 io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.MainActivity (client)' was disposed without first being removed with the input manager!
+12-31 13:39:06.706   550   757 D ConnectivityService: releasing NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ] (release request)
+12-31 13:39:06.710   550   642 I ActivityManager: Killing 8877:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a145i3 (adj 0): isolated not needed
+12-31 13:39:06.719   550   642 W ActivityTaskManager: Force removing ActivityRecord{e5f3a71 u0 io.github.jhamelarostad.midfocus/.MainActivity t17}: app died, no saved state
+12-31 13:39:06.731   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:07.711   550   600 I ActivityManager: Start proc 9515:io.github.jhamelarostad.midfocus/u0a145 for service {io.github.jhamelarostad.midfocus/io.github.jhamelarostad.midfocus.TimerService}
+12-31 13:39:07.732   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:07.733   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:07.733   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:07.739  9515  9515 V GraphicsEnvironment: ANGLE Developer option for 'io.github.jhamelarostad.midfocus' set to: 'default'
+12-31 13:39:07.760   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:07.760   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:07.765   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:07.805  9515  9536 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.jhamelarostad.midfocus/app_webview/variations_seed_new"
+12-31 13:39:07.805  9515  9536 I cr_VariationsUtils: Failed reading seed file "/data/user/0/io.github.jhamelarostad.midfocus/app_webview/variations_seed"
+12-31 13:39:07.849   550   600 I ActivityManager: Start proc 9540:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i4 for  {io.github.jhamelarostad.midfocus/org.chromium.content.app.SandboxedProcessService0:0}
+12-31 13:39:07.931   550  1196 D ConnectivityService: requestNetwork for uid/pid:10145/9515 activeRequest: null callbackRequest: 157 [NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]] callback flags: 0 priority: 2147483647
+12-31 13:39:07.934   550   750 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:39:07.934   550   750 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:39:07.934   550   750 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=158, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10145 RequestorUid: 10145 RequestorPkg: io.github.jhamelarostad.midfocus] ]
+12-31 13:39:08.251   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:08.251   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:08.253   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:08.272  9540  9585 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-31 13:39:13.249   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:13.250   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:13.251   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:18.254   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:18.254   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:18.255   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:23.257   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:23.257   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:23.258   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:28.260   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:28.261   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:28.262   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:33.263   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:33.264   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:33.265   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:35.540   550   642 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/9515 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@641d734 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:39:35.562   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:35.562   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:35.564   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:35.564   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:39:35.565   812   812 W NotifBindPipeline: Row is not set so pipeline will not run. notif = 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:39:35.565   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:40.554   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:40.554   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:40.555   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:45.560   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:45.560   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:45.562   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:47.749   550  2056 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:39:47.752   812   880 D StartingSurfaceDrawer: addSplashScreen io.github.jhamelarostad.midfocus theme=7f0b0000 task=18 suggestType=3
+12-31 13:39:47.778   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:47.961   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:47.981   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:47.986   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:48.431   550   588 I ActivityTaskManager: Displayed io.github.jhamelarostad.midfocus/.MainActivity: +680ms
+12-31 13:39:48.897   550  2059 W InputManager-JNI: Input channel object '22f1d30 Splash Screen io.github.jhamelarostad.midfocus (client)' was disposed without first being removed with the input manager!
+12-31 13:39:56.040   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:56.040   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:39:56.046   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:39:59.373   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:23.906   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:23.906   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:23.906   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:33.444   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:36.479   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:36.479   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:36.481   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:39.582   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:39.582   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:39.600   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:41.072   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:41.073   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:41.075   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:48.544   550  2056 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/9515 AA=USAGE_ALARM/CONTENT_TYPE_SONIFICATION clientId=android.media.AudioManager@641d734 callingPack=io.github.jhamelarostad.midfocus req=3 flags=0x0 sdk=36
+12-31 13:40:48.581   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:48.581   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:48.582   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:48.583   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:40:48.583   812   812 D InterruptionStateProvider: No heads up: not in use: 0|io.github.jhamelarostad.midfocus|2|null|10145
+12-31 13:40:48.583   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:53.556   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:53.557   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:53.558   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:56.614   550   599 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
+12-31 13:40:56.759   550  2056 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:40:57.026   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:57.030   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:57.030   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:40:57.036   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:40:59.028   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:41:07.052   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:41:07.052   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|1|null|10145
+12-31 13:41:07.054   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:41:21.501   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:41:34.979   550  2270 I ActivityManager: Background started FGS: Allowed [callingPackage: io.github.jhamelarostad.midfocus; callingUid: 10145; uidState: RCVR; intent: Intent { cmp=io.github.jhamelarostad.midfocus/.PlanService }; code:ALARM_MANAGER_WHILE_IDLE; tempAllowListReason:<broadcast:u0a145:plan,reason:,reasonCode:ALARM_MANAGER_WHILE_IDLE,duration:10000,callingUid:10145>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null]
+12-31 13:41:34.983   550  2270 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service io.github.jhamelarostad.midfocus/.PlanService
+12-31 13:41:35.499   812   812 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|io.github.jhamelarostad.midfocus|8|null|10145
+12-31 13:41:35.499   812   812 D InterruptionStateProvider: No heads up: unimportant notification: 0|io.github.jhamelarostad.midfocus|8|null|10145
+12-31 13:41:35.499   812   903 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/io.github.jhamelarostad.midfocus
+12-31 13:41:58.160   550   599 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
+12-31 13:41:58.222   550  1099 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
+12-31 13:42:14.402   550  3235 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=midfocus://signin?code=4/ab"c&state=p.x flg=0x10000000 cmp=io.github.jhamelarostad.midfocus/.MainActivity} from uid 2000
