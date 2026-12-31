@@ -695,14 +695,14 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button');
   app.addEventListener('touchstart', e => {
     if (ending) ending(); if (s) { if (s.on) settle(false); else s = null; return; }
     const t = e.touches[0]; if (e.touches.length !== 1 || onTv || black || t.clientX < 18 || t.clientX > innerWidth - 18 || typeof MetroMotion !== 'undefined' && MetroMotion.busy || own(e.target)) return;
-    s = { x: t.clientX, y: t.clientY, t: e.timeStamp, on: false, at: 0, side: 0, p: '', tr: [] };
+    s = { x: t.clientX, y: t.clientY, t: e.timeStamp, on: false, at: 0, side: 0, p: '', tr: [[e.timeStamp, t.clientX]] };
   }, { passive: true });
   app.addEventListener('touchmove', e => {
     if (!s || ending) return; const t = e.touches[0], x = t.clientX - s.x, y = t.clientY - s.y;
     if (!s.on) {
       if (Math.abs(x) < 9 && Math.abs(y) < 9) return;
       if (Math.abs(x) < Math.abs(y) * 1.4 || e.timeStamp - s.t > tooLate || e.touches.length > 1 || e.defaultPrevented || String(getSelection())) { s = null; return; }
-      s.on = true; s.from = x; hideMenu(); if (!calm.matches) root.classList.add('swiping');
+      s.on = true; s.from = x < 0 ? -9 : 9; hideMenu(); if (!calm.matches) root.classList.add('swiping');
     }
     if (e.cancelable) e.preventDefault(); s.tr.push([e.timeStamp, t.clientX]); if (s.tr.length > 6) s.tr.shift(); s.dx = x - s.from; if (calm.matches) return;
     const side = s.dx < 0 ? 1 : -1; peek(side); put_(s.p ? Math.max(-innerWidth, Math.min(innerWidth, s.dx)) : s.dx * .28);

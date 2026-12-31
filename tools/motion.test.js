@@ -31,6 +31,8 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright'), a = req
     await drag(p, line(200, 215, 600, 300)); await p.waitForTimeout(700); { const s = await state(p); a.equal(s.page, 'timer'); a(s.y > 50, look + ' scrolls ' + s.y); }
     /* from half way down the page, and two swipes right after each other */
     await drag(p, line(330, 120)); await drag(p, line(330, 120)); await calmDown(p, 'style'); await p.waitForTimeout(100); clean(await state(p), 'style');
+    /* a busy phone hands over the whole flick in one step */
+    await drag(p, [[100, 330], [320, 332]], { gap: 60 }); await calmDown(p, 'stats'); await p.waitForTimeout(100); clean(await state(p), 'stats');
     a.deepEqual(p.errs, [], look); await p.context().close();
   }
   console.log('swipe ok');
