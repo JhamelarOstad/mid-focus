@@ -1,6 +1,6 @@
 # Mid Focus for Android and Android TV
 
-The web app from the folder above, bundled into a small native shell. No libraries and no Google services needed.
+The web app from the folder above, bundled into a small native shell. The phone app has one library, Google's push service, and works without it too.
 
 - `app/src/main` is shared, `app/src/phone` (Android 12+) and `app/src/tv` (Android 8+) hold what differs.
 - `app/src/main/web/native.js` joins the web app to Android. The build copies the web files, adds this script, and stops if the web app changed in a way that breaks it.

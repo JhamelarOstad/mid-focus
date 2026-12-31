@@ -287,7 +287,7 @@ const Native = (() => {
     insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); save('edges', top + ',' + bottom); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); dndShown(); renew(); check(); },
     discord: ['ok', 'get'].includes(dcState()), skip, web, planWake, planAt: at => N.planAt(at),
-    back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
+    back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) MetroMotion.shut(); else if (page !== 'timer') MetroMotion.back(); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
     installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }
   };
