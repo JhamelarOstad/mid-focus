@@ -25,4 +25,4 @@ Themes: `themes.css` holds dark glass and Holo. All the others are downloads; ed
 
 Fonts and the Hassium ring have their own licenses, in `licenses/`.
 
-`server/` is the small Cloudflare Worker behind Friends and notifications (D1 and one Durable Object class). Deploy it with `npx wrangler deploy` from that folder.
+`server/` is the small Cloudflare Worker behind Friends and notifications (D1 and Durable Objects). Friends and Study together run on a copy of it named `mid-focus-beta` (see `config.js`), so apps before 3.0.0 keep the server they know. Deploy it with `npx wrangler deploy` from that folder.

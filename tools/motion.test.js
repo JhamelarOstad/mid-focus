@@ -41,8 +41,13 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright'), a = req
     await drag(p, line(100, 280), { stop: async () => { await p.evaluate(() => statsPage()); await p.waitForTimeout(20); } }); await calmDown(p, 'timer'); await p.waitForTimeout(100); clean(await state(p), 'timer'); a.deepEqual(p.errs, []); await p.context().close();
   }
   { /* the last moves can be missing: the finger is lifted further on than the page last heard */
-    const p = await open('glass'); await p.evaluate(() => { const o = $('#clock'), T = (k, x) => { const t = [new Touch({ identifier: 1, target: o, clientX: x, clientY: 300 })]; o.dispatchEvent(new TouchEvent(k, { bubbles: true, cancelable: true, touches: k === 'touchend' ? [] : t, changedTouches: t })); }; T('touchstart', 350); T('touchmove', 310); T('touchmove', 280); return new Promise(r => setTimeout(() => { T('touchend', 82); r(); }, 200)); });
-    await calmDown(p, 'stats'); await p.waitForTimeout(100); clean(await state(p), 'stats'); a.deepEqual(p.errs, []); await p.context().close();
+    const p = await open('glass'); await p.evaluate(() => { const o = $('#clock'), T = (k, x) => { const t = [new Touch({ identifier: 1, target: o, clientX: x, clientY: 300 })]; o.dispatchEvent(new TouchEvent(k, { bubbles: true, cancelable: true, touches: k === 'touchend' ? [] : t, changedTouches: t })); }; window.__T = T; T('touchstart', 350); T('touchmove', 310); T('touchmove', 280); return new Promise(r => setTimeout(() => { T('touchend', 82); r(); }, 200)); });
+    await calmDown(p, 'stats'); await p.waitForTimeout(100); clean(await state(p), 'stats');
+    /* or no move at all */
+    await p.evaluate(() => { const T = __T; T('touchstart', 82); return new Promise(r => setTimeout(() => { T('touchend', 350); r(); }, 600)); }); await calmDown(p, 'timer'); await p.waitForTimeout(100); clean(await state(p), 'timer'); a.deepEqual(p.errs, []); await p.context().close();
+  }
+  { /* a swipe while a Metro page still turns counts too */
+    const p = await open('metro'); await p.evaluate(() => $('#nav [data-p=stats]').click()); await p.waitForTimeout(40); a(await p.evaluate(() => MetroMotion.busy)); await drag(p, line(330, 120)); await calmDown(p, 'style'); await p.waitForFunction(() => !MetroMotion.busy); await p.waitForTimeout(100); clean(await state(p), 'style'); a.deepEqual(p.errs, []); await p.context().close();
   }
   console.log('swipe ok');
 
