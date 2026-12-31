@@ -69,7 +69,7 @@ const Cards = (() => {
     rest: () => data.rest.v, setRest(w) { edit(d => { d.rest = { u: Date.now(), v: Core.setRest(d.rest.v, w, Core.dayKey(Date.now())) }; }); sync(); },
     nick: id => (data.nick.find(x => x.id === id) || {}).text || '',
     setNick(id, v) { v = Core.str(v, 30); if (v === api.nick(id)) return; edit(d => { const x = d.nick.find(x => x.id === id); if (!v) { d.nick = d.nick.filter(x => x.id !== id); bury(d, id); } else if (x) stamp(x).text = v; else d.nick.push(unbury(d, { id, text: v, c: Date.now() })); }); },
-    upcoming, ringer, check, flush() {}, reload() { data = read(); fresh(); },
+    askNotify, upcoming, ringer, check, flush() {}, reload() { data = read(); fresh(); },
     /* From a backup: what is newer on the device stays, what was deleted comes back. */
     add(o) { const now = Date.now(), c = Core.cleanCards(o, now), was = Core.canon(read()); edit(d => { for (const k of ['todo', 'rem', 'pad', 'alarm', 'nick']) for (const x of c[k]) if (d.gone[x.id]) unbury(d, x); Object.assign(d, Core.mergeCards(d, Object.assign(c, { gone: {} }), now)); }); return Core.canon(read()) !== was; } };
   if (onTv) return api;
@@ -211,21 +211,25 @@ const Cards = (() => {
       el('div', { className: 'agenda' }, el('div', { className: 'row' }, el('b', {}, dayName(day)), day >= t ? el('button', { className: 'link', onclick: () => remSheet(null, day) }, '+ Reminder') : ''), evs, studied >= MIN ? none(Core.dur(studied) + ' studied.') : !ev.length && none('Nothing planned.'))]));
   }
 
+  /* The ArchiveTune bridge of the Android app; a website has none. */
   const node = {
     timer: hero, today: $('#today'), streak: $('#streak'), week: $('#week'),
     calendar: card('Calendar', [calName, mini('Before', IC.left, move(-1)), mini('After', IC.right, move(1))], calBody),
     reminders: card('Reminders', mini('New reminder', PLUS, () => remSheet()), remList),
     todo: card('To-do', clear, todoList, todoIn),
     notes: card('Notes', mini('New note', PLUS, () => noteSheet()), padList),
-    alarm: card('Alarm', mini('New alarm', PLUS, () => alarmSheet()), alarmList)
+    alarm: card('Alarm', mini('New alarm', PLUS, () => alarmSheet()), alarmList),
+    syllabus: Study.card({ card, mini, PLUS }), plan: Planner.card({ card, mini, PLUS })
   };
-  const NAMES = { timer: 'Timer', today: 'Today', streak: 'Streak', week: 'This week', calendar: 'Calendar', reminders: 'Reminders', todo: 'To-do', notes: 'Notes', alarm: 'Alarm' };
+  const NAMES = { timer: 'Timer', today: 'Today', streak: 'Streak', week: 'This week', calendar: 'Calendar', reminders: 'Reminders', todo: 'To-do', notes: 'Notes', alarm: 'Alarm', syllabus: 'Syllabus', plan: 'Planner' };
+  /* These two are only there for people who turned them on. */
+  const there = k => k !== 'plan' || Planner.on();
 
   /* ---------- the board ----------
      Wide screens: 24 columns and rows of 20 px, so a card can go nearly anywhere and still line up with the others. */
   const COLS = 24, ROW = 20, wide = matchMedia('(min-width:860px)'), mouse = matchMedia('(hover:hover) and (pointer:fine)');
-  const HOME = { timer: [0, 0, 9, 23], today: [0, 23, 5, 6], streak: [5, 23, 4, 6], week: [0, 29, 9, 13], calendar: [9, 0, 8, 21], notes: [9, 21, 8, 21], todo: [17, 0, 7, 16], reminders: [17, 16, 7, 14], alarm: [17, 30, 7, 12] };
-  const SMALL = { timer: [250, 0], today: [140, 84], streak: [120, 84], week: [190, 150], calendar: [140, 124], reminders: [190, 150], todo: [190, 170], notes: [240, 300], alarm: [200, 140] };
+  const HOME = { timer: [0, 0, 9, 23], today: [0, 23, 5, 6], streak: [5, 23, 4, 6], week: [0, 29, 9, 13], calendar: [9, 0, 8, 21], notes: [9, 21, 8, 21], todo: [17, 0, 7, 16], reminders: [17, 16, 7, 14], alarm: [17, 30, 7, 12], syllabus: [0, 42, 9, 18], plan: [9, 42, 8, 18] };
+  const SMALL = { timer: [250, 0], today: [140, 84], streak: [120, 84], week: [190, 150], calendar: [140, 124], reminders: [190, 150], todo: [190, 170], notes: [240, 300], alarm: [200, 140], syllabus: [210, 170], plan: [230, 170] };
   const slot = {}, ghost = el('div', { className: 'ghost', hidden: true }), hint = el('span', { className: 'sub' }),
     reset = el('button', { className: 'link', onclick() { const f = free(), was = f ? data.deck.l : data.order.l, set = f ? keep : row; set(f ? {} : []); toast('The cards are back in place.', 'Undo', () => set(was)); } }, 'Reset layout'),
     lockRow = toggle('Lock layout', '', false, v => edit(d => { const k = free() ? 'deck' : 'order', { l } = d[k]; d[k] = Object.assign({ u: Date.now(), l }, v ? { lock: 1 } : {}); })), foot = el('div', { className: 'foot g' }, lockRow, hint, reset);
@@ -245,7 +249,7 @@ const Cards = (() => {
   const px = r => [r[0] * cw, r[1] * ROW, r[2] * cw - gap, r[3] * ROW - gap];
   /* What is saved, made to fit this window and this theme. The saved layout itself isn't touched by that. */
   function least(k, w) { const n = Math.ceil((SMALL[k][0] + gap) / cw), c = Math.min(COLS, Math.max(w, n)); return [c, Math.ceil(((k === 'timer' ? measure(c * cw - gap) : SMALL[k][1]) + gap) / ROW)]; }
-  function tidy(l, first) { const out = {}; for (const k of Core.CARDS) { const r = l[k] || HOME[k], [w, h] = least(k, r[2]); out[k] = [Math.max(0, Math.min(r[0], COLS - w)), r[1], w, Math.max(r[3], h)]; } return Core.settle(out, first); }
+  function tidy(l, first) { const out = {}; for (const k of Core.CARDS.filter(there)) { const r = l[k] || HOME[k], [w, h] = least(k, r[2]); out[k] = [Math.max(0, Math.min(r[0], COLS - w)), r[1], w, Math.max(r[3], h)]; } return Core.settle(out, first); }
   function place(k, r) {
     const [x, y, w, h] = px(r), s = slot[k].style; s.left = x + 'px'; s.top = y + 'px'; size(k, w, h);
   }
@@ -255,14 +259,14 @@ const Cards = (() => {
   }
   function layout() {
 const f = free(), mine = f ? data.deck : data.order; P.classList.toggle('free', f); P.classList.toggle('desk', desk()); P.classList.toggle('can', can()); P.classList.toggle('sort', !f && !mine.lock);
-    lockRow.lastChild.checked = !!mine.lock; hint.hidden = !!mine.lock; put_(hint, f ? 'Drag a card to move it. Pull an edge or its corner to resize it.' : coarse ? 'Hold a card’s name, then drag the card up or down.' : 'Drag a card by its name to move it up or down.'); reset.hidden = !!mine.lock || (f ? !Object.keys(mine.l).length : inRow().join() === Core.TOOLS.join());
+    lockRow.lastChild.checked = !!mine.lock; hint.hidden = !!mine.lock; put_(hint, f ? 'Drag a card to move it. Pull an edge or its corner to resize it.' : coarse ? 'Hold a card’s name, then drag the card up or down.' : 'Drag a card by its name to move it up or down.'); reset.hidden = !!mine.lock || (f ? !Object.keys(mine.l).length : inRow().join() === Core.TOOLS.filter(there).join()); slot.plan.hidden = !there('plan');
     if (!f) { if (!held) stand(inRow()); for (const k in slot) slot[k].removeAttribute('style'); hero.style.removeProperty('--grow'); P.style.height = ''; fitted = minKey = ''; if (mode !== 'month') { mode = 'month'; off = 0; calendar(); } node.calendar.dataset.m = mode; return; }
     if (!P.clientWidth || held) return; gap = parseFloat(getComputedStyle(P).columnGap) || 0; cw = (P.clientWidth + gap) / COLS; now = tidy(data.deck.l); for (const k in now) place(k, now[k]); end();
   }
   const end = () => { const h = Math.max(...Object.values(now).map(r => r[1] + r[3])) * ROW; P.style.height = h + 'px'; };
   const keep = l => edit(d => { d.deck = Object.assign({}, d.deck, { u: Date.now(), l }); });
   /* Phones and narrow windows: one column. The timer, today, streak and the week stay on top, the cards below can change places. */
-  const inRow = () => [...data.order.l, ...Core.TOOLS.filter(k => !data.order.l.includes(k))], row = l => edit(d => { d.order = Object.assign({}, d.order, { u: Date.now(), l }); });
+  const inRow = () => [...data.order.l, ...Core.TOOLS.filter(k => !data.order.l.includes(k))].filter(there), row = l => edit(d => { d.order = Object.assign({}, d.order, { u: Date.now(), l }); });
   function stand(l) { l.forEach((k, i) => { const at = P.children[4 + i]; if (at !== slot[k]) at.before(slot[k]); }); }
   new ResizeObserver(layout).observe(P); mouse.addEventListener('change', layout);
 

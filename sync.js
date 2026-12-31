@@ -14,7 +14,7 @@ const Sync = (() => {
   /* The dots keep the lessons' own sync, which shares this folder, from taking it for a lesson. */
   const FILE = 'mid-focus.v1.json',
     /* The Clock tab's cards have a file of their own: an app from before the cards would write the first one back without them. */
-    CARDS = 'mid-focus-cards.v1.json', LOCAL = ['full', 'vol', 'vibrate', 'awake', 'pal', 'haptics'];
+    CARDS = 'mid-focus-cards.v1.json', STUDY = 'mid-focus-study.v1.json', CHATS = 'mid-focus-chats.v1.json', LOCAL = ['full', 'vol', 'vibrate', 'awake', 'pal', 'haptics'];
   let me = store.get('sync') || {}, busy = false, msg = '', ready = false, box = null, dirty = true, timer = 0, tried = 0, edits = 0;
   /* Read again before every change, because another open tab may have synced since. */
   const keep = o => { me = Object.assign(store.get('sync') || {}, o); store.set('sync', me); };
@@ -30,7 +30,7 @@ const Sync = (() => {
     if (!r.ok) { let w = ''; try { w = (await r.json()).error.errors[0].reason; } catch (e) {} throw Error(w === 'storageQuotaExceeded' ? 'Your Google Drive is full.' : `Google Drive didn’t answer properly (${r.status}). Try again in a minute.`); }
     return r;
   }
-  const list = async () => (await (await api(API + `?spaces=appDataFolder&pageSize=100&orderBy=createdTime&fields=files(id,name,md5Checksum)&q=${encodeURIComponent(`name='${FILE}' or name='${CARDS}'`)}`)).json()).files;
+  const list = async () => (await (await api(API + `?spaces=appDataFolder&pageSize=100&orderBy=createdTime&fields=files(id,name,md5Checksum)&q=${encodeURIComponent(`name='${FILE}' or name='${CARDS}' or name='${STUDY}' or name='${CHATS}'`)}`)).json()).files;
   async function write(id, body, name) {
     if (id) return (await api(`${UP}/${id}?uploadType=media&fields=id,md5Checksum`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body })).json();
     const b = 'midfocus' + Core.newId();
@@ -39,7 +39,7 @@ const Sync = (() => {
   const shared = s => Object.fromEntries(Object.entries(s).filter(([k]) => !LOCAL.includes(k)));
   async function run() {
     const all = await list(), at = edits, was = dirty;
-    await runMain(all.filter(f => f.name === FILE), was); await runCards(all.filter(f => f.name === CARDS), was);
+    await runMain(all.filter(f => f.name === FILE), was); await runCards(all.filter(f => f.name === CARDS), was); await runStudy(all.filter(f => f.name === STUDY), was); await runChats(all.filter(f => f.name === CHATS), was);
     if (edits === at) dirty = false; keep({ last: Date.now(), err: '' });
   }
   async function runCards(files, was) {
@@ -54,6 +54,31 @@ const Sync = (() => {
     for (const f of files.slice(1)) await api(`${API}/${f.id}`, { method: 'DELETE' });
     keep({ csum: sum });
   }
+  /* Subjects that were joined because both devices had made them: their chapters move along. */
+  let joined = store.get('joined') || {};
+  async function runStudy(files, was) {
+    if (files.length === 1 && files[0].md5Checksum === me.ssum && !was) return;
+    const texts = []; for (const f of files) texts.push(await (await api(`${API}/${f.id}?alt=media`)).text());
+    const now = Date.now(); let c = Study.read(); const before = Core.canon(c);
+    for (const t of texts) { let o; try { o = JSON.parse(t); } catch (e) { continue; } c = Core.mergeStudy(c, Core.cleanStudy(o, now), now); }
+    Study.remap(c, joined); if (Core.canon(c) !== before) Study.take(c);
+    if (!files.length && Core.canon(c) === Core.canon(Core.noStudy())) return;
+    const body = Core.canon(Object.assign({ app: 'midfocus-study', v: 1 }, c)); let sum = files[0] && files[0].md5Checksum;
+    if (!files.length || body !== texts[0]) sum = (await write(files[0] && files[0].id, body, STUDY)).md5Checksum;
+    for (const f of files.slice(1)) await api(`${API}/${f.id}`, { method: 'DELETE' });
+    keep({ ssum: sum });
+  }
+  /* From study rooms, only the words: photos, voice notes and files never go to Drive. */
+  async function runChats(files, was) {
+    if (files.length === 1 && files[0].md5Checksum === me.tsum && !was) return;
+    const texts = []; for (const f of files) texts.push(await (await api(`${API}/${f.id}?alt=media`)).text());
+    for (const t of texts) { let o; try { o = JSON.parse(t); } catch (e) { continue; } await Rooms.take(o); }
+    let c; try { c = await Rooms.texts(); } catch (e) { return; } if (!files.length && !Object.keys(c.rooms).length) return;
+    const body = Core.canon(Object.assign({ app: 'midfocus-chats', v: 1 }, c)); let sum = files[0] && files[0].md5Checksum;
+    if (!files.length || body !== texts[0]) sum = (await write(files[0] && files[0].id, body, CHATS)).md5Checksum;
+    for (const f of files.slice(1)) await api(`${API}/${f.id}`, { method: 'DELETE' });
+    keep({ tsum: sum });
+  }
   async function runMain(files, was) {
     if (files.length === 1 && files[0].md5Checksum === me.sum && !was) return;
     const texts = []; for (const f of files) texts.push(await (await api(`${API}/${f.id}?alt=media`)).text());
@@ -66,6 +91,7 @@ const Sync = (() => {
       /* Meh Focus, or a copy from before weeks started on Sunday: its Monday may only be the old default, so this device's choice stays and wins. */
       if (d.settings.week === 1 && !(d.settings.dv >= 4)) { set.week = st.week; setAt = t + 1; }
     } }
+    if (Object.keys(map).length) store.set('joined', joined = Object.assign({}, joined, map));
     if (Core.canon([m, set]) !== before) {
       db = m; days = Core.buildDays(db.sessions); store.set('data', db); st = Object.assign({}, st, set); store.set('settings', st); store.set('setAt', setAt);
       if (map[lastSub]) { lastSub = map[lastSub]; store.set('subject', lastSub); } if (map[tm.sub]) { tm.sub = map[tm.sub]; saveTm(); }
@@ -93,7 +119,7 @@ const Sync = (() => {
     if (busy) return; busy = true; msg = 'Waiting for Google…'; paint();
     try {
       const had = tok; await token();
-      if (tok !== had) { let w = ''; try { w = (await (await api('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json()).user.emailAddress || ''; } catch (e) { if (e instanceof Expired) throw e; } if (w !== me.email) keep({ sum: '', csum: '' }); keep({ email: w || me.email || '', on: true }); }
+      if (tok !== had) { let w = ''; try { w = (await (await api('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json()).user.emailAddress || ''; } catch (e) { if (e instanceof Expired) throw e; } if (w !== me.email) keep({ sum: '', csum: '', ssum: '', tsum: '' }); keep({ email: w || me.email || '', on: true }); }
       msg = 'Syncing…'; paint(); dirty = true; await run(); msg = 'Synced.'; buzz('confirm');
     } catch (e) { fail(e); buzz('reject'); } finally { busy = false; paint(); }
   }
@@ -114,7 +140,7 @@ const Sync = (() => {
   function fill() {
     const B = (t, fn, c) => { const b = btn(t, fn, c); b.disabled = busy || !ready; if (b.disabled) b.style.opacity = .5; return b; };
     box.replaceChildren(...(Google.inApp ? [el('p', { className: 'sub' }, 'Google sign-in doesn’t work inside this app. Open the page in your browser to sync.')] : [
-      el('p', { className: 'sub' }, me.on ? `${me.email || 'Connected'}. ${me.last ? 'Last synced ' + ago(me.last) + '.' : 'Not synced yet.'} ${fresh() ? 'Syncs by itself while the app is open.' : 'Tap Sync now to start it again.'}` : 'Keep the same history, notes, to-dos, reminders, alarms and friends’ nicknames on your phone and laptop. It goes to a hidden folder in your own Google Drive, and nobody else can see it.'),
+      el('p', { className: 'sub' }, me.on ? `${me.email || 'Connected'}. ${me.last ? 'Last synced ' + ago(me.last) + '.' : 'Not synced yet.'} ${fresh() ? 'Syncs by itself while the app is open.' : 'Tap Sync now to start it again.'}` : 'Keep the same history, syllabus, notes, to-dos, reminders, alarms, friends’ nicknames and the text of room chats on your phone and laptop. It goes to a hidden folder in your own Google Drive, and nobody else can see it.'),
       el('div', { className: 'btns' }, B(me.on ? 'Sync now' : 'Connect Google Drive', now, 'pri'), me.on && B('Disconnect', () => { setTok(null); forget(); msg = 'Disconnected. Your history stays on this device.'; paint(); })),
       me.on && B('Delete the Drive copy', wipe, 'bad'), msg && el('p', { className: 'sub', role: 'status' }, msg)].filter(Boolean)));
   }

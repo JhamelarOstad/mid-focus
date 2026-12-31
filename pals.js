@@ -52,7 +52,8 @@ const Pals = (() => {
   function update(text, left) { if (!live) return; live.set(mood()); if (live.time) live.time(text, left); }
   /* The picture stays while the black fades away. */
   function leave() { const n = ++turn, was = live; live = null; setTimeout(() => { if (was) was.stop(); if (n === turn) { $('#black').classList.remove('pal'); $('#shift').style.cssText = ''; } }, calm.matches ? 0 : 480); }
-  function shift(a) { $('#pal').style.transform = $('#under').style.transform = `translate(${Math.round(Math.cos(a) * 5)}px,${Math.round(Math.sin(a * 1.7) * 5)}px)`; }
+  /* Moves the whole scene a little every minute, against burn-in. It is drawn a touch larger, so an edge that touches the screen's never shows a gap. */
+  function shift(a) { const by = 9, big = 1 + 2 * by / Math.min(innerWidth, innerHeight); $('#pal').style.transform = $('#under').style.transform = `translate(${Math.round(Math.cos(a) * by)}px,${Math.round(Math.sin(a * 1.7) * by)}px) scale(${big.toFixed(4)})`; }
 
   /* ---- the card on the Style page ---- */
   const DOWN = '<path d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/>';

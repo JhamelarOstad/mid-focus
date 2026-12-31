@@ -3,6 +3,8 @@
    It never receives subjects, notes, sessions, names or email addresses to keep.
    The Android apps' Google sign-in passes through here (see "app sign-in" below) and is not stored. */
 import { DurableObject } from 'cloudflare:workers';
+import { Desk, Room, deskOf, isCode as isRoomCode, isRoom, newCode, newId, roomOf, tell, useVapid } from './rooms.js';
+export { Desk, Room };
 
 const CLIENT_ID = '852281006837-uoiju0d14f6mjd2j7nv29jda7md0htut.apps.googleusercontent.com';
 /* The client the Android phone and TV apps sign in with. Its secret is the Worker secret GOOGLE_CLIENT_SECRET. */
@@ -22,6 +24,10 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS link(a INTEGER NOT NULL, b INTEGER NOT NULL, s TEXT NOT NULL, PRIMARY KEY(a, b)) WITHOUT ROWID", /* s: ask (a asked b), ok (friends, stored both ways), no (a blocked b) */
   'CREATE INDEX IF NOT EXISTS link_b ON link(b)',
   'CREATE TABLE IF NOT EXISTS slot(k TEXT PRIMARY KEY, n INTEGER NOT NULL, list TEXT NOT NULL, code TEXT, at INTEGER NOT NULL)', /* a TV waiting for its sign-in; useless after 10 minutes, or once collected */
+  'CREATE TABLE IF NOT EXISTS room(id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, at INTEGER NOT NULL)', /* gone when the last person leaves */
+  'CREATE TABLE IF NOT EXISTS push(hash TEXT PRIMARY KEY, uid INTEGER NOT NULL, kind TEXT NOT NULL, addr TEXT NOT NULL, p256 TEXT, auth TEXT)', /* one per signed-in device, gone with the sign-in */
+  'CREATE INDEX IF NOT EXISTS push_uid ON push(uid)',
+  'CREATE TABLE IF NOT EXISTS nope(a INTEGER NOT NULL, b INTEGER NOT NULL, n INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(a, b)) WITHOUT ROWID', /* how often b turned down a's invites */
   'CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL)'
 ];
 let made = null;
@@ -105,12 +111,14 @@ async function vapid(db) {
   }
   return JSON.parse(r.v);
 }
-async function push(env, endpoint) {
+async function vapidHead(env, endpoint) {
   const v = await vapid(env.DB), key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const part = o => b64(enc.encode(JSON.stringify(o))), t = part({ typ: 'JWT', alg: 'ES256' }) + '.' + part({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 3600, sub: SITE + '/mid-focus/' });
   const jwt = t + '.' + b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(t)));
-  return fetch(endpoint, { method: 'POST', headers: { Authorization: `vapid t=${jwt}, k=${v.pub}`, TTL: '600', Urgency: 'high', Topic: 'bell' } });
+  return { Authorization: `vapid t=${jwt}, k=${v.pub}` };
 }
+useVapid(vapidHead);
+const push = async (env, endpoint) => fetch(endpoint, { method: 'POST', headers: { ...await vapidHead(env, endpoint), TTL: '600', Urgency: 'high', Topic: 'bell' } });
 /* One per device that asked for notifications. Holds the push address and end time only until it rings. */
 export class Bell extends DurableObject {
   async set(endpoint, at) { await this.ctx.storage.put('e', endpoint); await this.ctx.storage.setAlarm(at); }
@@ -140,7 +148,7 @@ async function mine(db, u, day) {
   }
   return out;
 }
-async function link(db, u, what, name) {
+async function link(db, u, what, name, asked) {
   if (!u.name) throw new Bad(400, 'Pick a username first.');
   const n = String(name || '').trim().toLowerCase().replace(/^@/, ''), o = /^[a-z0-9_.]{3,20}$/.test(n) && await db.prepare('SELECT id, name FROM user WHERE name = ?').bind(n).first();
   if (!o) throw new Bad(404, 'Nobody has that username.');
@@ -160,7 +168,7 @@ async function link(db, u, what, name) {
     if (back === 'ask') return befriend();
     const c = await q("SELECT COUNT(*) n FROM link WHERE a=? AND s='ask'", u.id).first(); if (c.n >= MAX_ASKS) throw new Bad(400, 'Too many requests are waiting. Cancel some first.');
     /* If they blocked this person, it looks like any request that is never answered. */
-    await q("INSERT OR IGNORE INTO link(a,b,s) VALUES(?,?,'ask')", u.id, o.id).run();
+    await q("INSERT OR IGNORE INTO link(a,b,s) VALUES(?,?,'ask')", u.id, o.id).run(); if (back !== 'no') asked(o.id);
   } else if (what === 'accept') { if (back !== 'ask' || out === 'no') throw new Bad(404, 'That request is gone.'); await befriend(); }
   else if (what === 'decline') await q("DELETE FROM link WHERE a=? AND b=? AND s='ask'", o.id, u.id).run();
   else if (what === 'cancel') await q("DELETE FROM link WHERE a=? AND b=? AND s='ask'", u.id, o.id).run();
@@ -170,7 +178,37 @@ async function link(db, u, what, name) {
   else throw new Bad(400, 'Unknown action.');
 }
 
-async function route(req, env, path) {
+/* ---- study together ---- */
+const linked = async (db, a, b) => { const { results } = await db.prepare('SELECT a, s FROM link WHERE (a=?1 AND b=?2) OR (a=?2 AND b=?1)').bind(a, b).all(); return { ok: results.some(r => r.s === 'ok'), no: results.some(r => r.s === 'no') }; };
+const roomSaid = r => { if (r.busy) throw new Bad(409, 'You’re already in a room. Leave that one first.'); if (r.gone) throw new Bad(404, 'That room isn’t there.'); if (r.error) throw new Bad(400, r.error); return r; };
+async function rooms(env, db, u, path, b) {
+  if (!u.name) throw new Bad(400, 'Pick a username first.');
+  const desk = deskOf(env, u.id), at = await desk.where();
+  if (path === '/room/new') {
+    const id = newId(); for (let i = 0; ; i++) { const code = newCode(); if (!(await db.prepare('INSERT OR IGNORE INTO room(id,code,at) VALUES(?,?,?)').bind(id, code, Date.now()).run()).meta.changes) { if (i > 5) throw new Bad(503, 'Try again.'); continue; }
+      const r = await roomOf(env, id).make(id, code, { id: u.id, name: u.name }, b.mode, b.cfg, b.key); if (!r.id) await db.prepare('DELETE FROM room WHERE id=?').bind(id).run(); return roomSaid(r); }
+  }
+  if (path === '/room/join') {
+    if (!await desk.guess(false)) throw new Bad(429, 'Too many wrong codes. Wait 10 minutes.');
+    const code = String(b.code || '').toUpperCase(), row = isRoom(b.room) ? await db.prepare('SELECT id FROM room WHERE id=?').bind(b.room).first() : isRoomCode(code) ? await db.prepare('SELECT id FROM room WHERE code=?').bind(code).first() : null;
+    const o = row && roomOf(env, row.id), host = o ? await o.host() : 0; if (!host) { await desk.guess(true); throw new Bad(404, 'No room has that code.'); }
+    const l = host === u.id ? { ok: true } : await linked(db, host, u.id), r = await o.knock({ id: u.id, name: u.name }, b.key, l.ok, l.no); if (r.gone) { await desk.guess(true); throw new Bad(404, 'No room has that code.'); }
+    if (r.id) await desk.answer(r.id); return roomSaid(r);
+  }
+  if (path === '/room/leave') { if (at) await roomOf(env, at).out(u.id); return {}; }
+  if (path === '/room/no') { if (!isRoom(b.room)) throw new Bad(400, 'Bad request.'); const by = await desk.answer(b.room), now = Date.now(); if (by) await db.prepare('INSERT INTO nope(a,b,n,at) VALUES(?1,?2,1,?3) ON CONFLICT(a,b) DO UPDATE SET n = CASE WHEN ?3 - at > 1800000 THEN 1 ELSE n + 1 END, at = ?3').bind(by, u.id, now).run(); return {}; }
+  if (path === '/room/invite') {
+    if (!at) throw new Bad(400, 'Start a room first.');
+    const o = await db.prepare("SELECT o.id, o.name FROM user o JOIN link l ON l.a=? AND l.b=o.id AND l.s='ok' WHERE o.name=?").bind(u.id, String(b.name || '').toLowerCase()).first(); if (!o) throw new Bad(404, 'You can invite your friends only.');
+    const no = await db.prepare('SELECT n, at FROM nope WHERE a=? AND b=?').bind(u.id, o.id).first(), left = no && no.n >= 3 ? no.at + 18e5 - Date.now() : 0; if (left > 0) throw new Bad(429, `They said no three times. You can invite them again in ${Math.ceil(left / 6e4)} min.`);
+    const s = await roomOf(env, at).invited(u.id, o.id); if (s === 'in') throw new Bad(400, 'They’re already here.'); if (s !== 'ok') throw new Bad(400, 'They can’t join this room.');
+    if (!await deskOf(env, o.id).invite({ uid: u.id, from: u.name, room: at, at: Date.now() })) throw new Bad(400, 'They have your invite already.');
+    await tell(env, o.id, { t: 'invite', from: u.name, room: at }); return {};
+  }
+  throw new Bad(404, 'Not found.');
+}
+
+async function route(req, env, path, ctx) {
   const db = env.DB, limit = async k => { if (env.RL && !(await env.RL.limit({ key: k })).success) throw new Bad(429, 'Too fast. Wait a minute.'); };
   const ip = 'ip' + (req.headers.get('CF-Connecting-IP') || '');
   if (req.method === 'GET' && path === '/key') { await setup(db); return { key: (await vapid(db)).pub }; }
@@ -194,15 +232,18 @@ async function route(req, env, path) {
     await db.batch([db.prepare('INSERT INTO login(hash,uid,seen) VALUES(?,?,?)').bind(await sha(token), u.id, Math.floor(Date.now() / DAY)), db.prepare('DELETE FROM login WHERE uid=? AND hash NOT IN (SELECT hash FROM login WHERE uid=? ORDER BY seen DESC, rowid DESC LIMIT 10)').bind(u.id, u.id)]);
     return { token, name: u.name };
   }
-  const t = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); if (!t || t.length > 100) throw new Bad(401, 'Sign in again.');
+  const live = req.headers.get('Upgrade') === 'websocket' && ['/live', '/room/live'].includes(path);
+  /* A browser can't add headers to a live line, so the sign-in key comes as its second protocol. */
+  const t = live ? ((req.headers.get('Sec-WebSocket-Protocol') || '').split(',')[1] || '').trim() : (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); if (!t || t.length > 100) throw new Bad(401, 'Sign in again.');
   const hash = await sha(t), today = Math.floor(Date.now() / DAY), u = await db.prepare('SELECT u.id, u.gid, u.name, u.named, l.seen FROM login l JOIN user u ON u.id=l.uid WHERE l.hash=?').bind(hash).first();
   if (!u || today - u.seen > 180) throw new Bad(401, 'Sign in again.');
   await limit('u' + u.id);
   if (today - u.seen > 6) await db.prepare('UPDATE login SET seen=? WHERE hash=?').bind(today, hash).run();
+  if (live) { const o = req.headers.get('Origin'); if (o !== SITE && !(env.DEV_ORIGIN && o === env.DEV_ORIGIN)) throw new Bad(403, 'Not from here.'); const at = path === '/live' ? '' : await deskOf(env, u.id).where(); if (path !== '/live' && !at) throw new Bad(410, 'That room is over.'); const h = new Headers(req.headers); h.set('X-Uid', String(u.id)); return (at ? roomOf(env, at) : deskOf(env, u.id)).fetch(new Request(req.url, { headers: h })); }
   if (req.method === 'GET' && path === '/me') return mine(db, u, new URL(req.url).searchParams.get('day'));
-  if (req.method === 'DELETE' && path === '/me') { await db.batch(['DELETE FROM link WHERE a=?1 OR b=?1', 'DELETE FROM login WHERE uid=?1', 'DELETE FROM user WHERE id=?1'].map(q => db.prepare(q).bind(u.id))); return {}; }
+  if (req.method === 'DELETE' && path === '/me') { const at = await deskOf(env, u.id).where(); if (at) await roomOf(env, at).out(u.id); await db.batch(['DELETE FROM link WHERE a=?1 OR b=?1', 'DELETE FROM push WHERE uid=?1', 'DELETE FROM nope WHERE a=?1 OR b=?1', 'DELETE FROM login WHERE uid=?1', 'DELETE FROM user WHERE id=?1'].map(q => db.prepare(q).bind(u.id))); return {}; }
   if (req.method !== 'POST') throw new Bad(404, 'Not found.');
-  if (path === '/logout') { await db.prepare('DELETE FROM login WHERE hash=?').bind(hash).run(); return {}; }
+  if (path === '/logout') { await db.prepare('DELETE FROM push WHERE hash=?').bind(hash).run(); await db.prepare('DELETE FROM login WHERE hash=?').bind(hash).run(); return {}; }
   if (path === '/name') {
     const n = checkName(b.name); if (n === u.name) return { name: n };
     if (u.name && Date.now() - u.named < 30 * DAY) throw new Bad(400, 'You can change your name once every 30 days.');
@@ -213,15 +254,23 @@ async function route(req, env, path) {
     if (!isDay(b.day)) throw new Bad(400, 'Check your device’s date.');
     await db.prepare('UPDATE user SET day=?, today=?, streak=?, month=? WHERE id=?').bind(b.day, num(b.today, 1500), num(b.streak, 20000), num(b.month, 46500), u.id).run(); return {};
   }
-  if (path === '/friend') { await link(db, u, b.do, b.name); return mine(db, u, b.day); }
+  if (path === '/push') {
+    if (!b.to) { await db.prepare('DELETE FROM push WHERE hash=?').bind(hash).run(); return {}; }
+    if (typeof b.to !== 'string' || b.to.length > 1500) throw new Bad(400, 'Bad address.');
+    if (b.kind === 'web') { let a; try { a = new URL(b.to); } catch (e) { throw new Bad(400, 'Bad address.'); } if (a.protocol !== 'https:' || a.port || a.username || !PUSH_HOSTS.test(a.hostname) || !/^[\w-]{87}$/.test(b.p256) || !/^[\w-]{22}$/.test(b.auth)) throw new Bad(400, 'This browser’s notifications aren’t supported.'); }
+    else if (b.kind !== 'fcm' || !/^[\w:-]{50,1000}$/.test(b.to)) throw new Bad(400, 'Bad address.');
+    await db.batch([db.prepare('DELETE FROM push WHERE addr=?').bind(b.to), db.prepare('INSERT OR REPLACE INTO push(hash,uid,kind,addr,p256,auth) VALUES(?,?,?,?,?,?)').bind(hash, u.id, b.kind, b.to, b.kind === 'web' ? b.p256 : null, b.kind === 'web' ? b.auth : null), db.prepare('DELETE FROM push WHERE uid=? AND hash NOT IN (SELECT hash FROM login)').bind(u.id)]); return {};
+  }
+  if (path.startsWith('/room/')) return rooms(env, db, u, path, b);
+  if (path === '/friend') { await link(db, u, b.do, b.name, id => ctx.waitUntil(tell(env, id, { t: 'ask', from: u.name }))); return mine(db, u, b.day); }
   throw new Bad(404, 'Not found.');
 }
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const o = req.headers.get('Origin'), ok = o === SITE || (env.DEV_ORIGIN && o === env.DEV_ORIGIN);
     const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', ...(ok ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Max-Age': '86400' } : {}) };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
-    try { return new Response(JSON.stringify(await route(req, env, new URL(req.url).pathname)), { headers: h }); }
+    try { const r = await route(req, env, new URL(req.url).pathname, ctx); return r instanceof Response ? r : new Response(JSON.stringify(r), { headers: h }); }
     catch (e) { if (!(e instanceof Bad)) console.error(e && e.stack); return new Response(JSON.stringify({ error: e instanceof Bad ? e.message : 'Something went wrong. Try again.' }), { status: e instanceof Bad ? e.code : 500, headers: h }); }
   }
 };

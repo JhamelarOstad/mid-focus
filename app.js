@@ -18,7 +18,7 @@ const FONTS = { auto: 'Theme’s own', dots: 'Dot matrix', clean: 'Clean', thin:
 const FXS = { none: 'None', breathing: 'Breathing', snow: 'Snowfall', stars: 'Stars', blossom: 'Blossom' };
 const COLORS = { White: '#FFFFFF', Amber: '#FFB13D', Red: '#FF5A52', Green: '#45D483', Cyan: '#46CFE6', Blue: '#5B9BFF', Purple: '#A978FF', Pink: '#FF8FBA' };
 const DEF = { dv: 4, focus: 25, short: 5, long: 15, cycles: 4, autoBreak: true, autoFocus: true, ring: 'hassium', vol: 80, vibrate: true, black: 10, awake: true, full: coarse, goal: 120, week: 0, font: 'auto', color: '#FFFFFF', shadow: true, glow: false, anim: true, fx: 'snow', bright: 80, pal: 'zimi', palColor: 'green', haptics: true };
-const LIM = { dv: [4, 4], focus: [1, 180], short: [1, 60], long: [1, 90], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
+const LIM = { dv: [4, 4], focus: [1, 180], short: [1, 15], long: [1, 60], cycles: [1, 10], ring: Object.keys(RINGS), vol: [0, 100], black: [0, 120], goal: [0, 960], week: [0, 6], color: 'hex', font: Object.keys(FONTS), fx: Object.keys(FXS), bright: [30, 100], pal: ['none', ...Object.keys(Pals.NAMES)], palColor: Pals.COLORS };
 const K = 'midfocus.', mem = {};
 let storageOk = true;
 const store = {
@@ -74,20 +74,24 @@ const streakOf = (d, k) => Core.streak(d, k, offDays());
 /* ---------- timer actions ---------- */
 const saveSeg = seg => seg && editDb(d => { if (!d.sessions.some(x => x.id === seg.id)) d.sessions.push(seg); });
 const sidMs = sid => db.sessions.reduce((a, x) => a + (x.sid === sid ? x.e - x.s : 0), 0);
+/* In a study room its clock counts: buttons ask the room, and the lengths are the room's. */
+const inRoom = () => { const r = store.get('room'); return r && !r.wait ? r : null; }, roomTakes = what => !!inRoom() && typeof Rooms !== 'undefined' && Rooms.takes(what);
+const lenSt = () => { const r = inRoom(); return r && r.cfg ? Object.assign({}, st, { focus: r.cfg.focus, short: r.cfg.short, long: r.cfg.long, cycles: r.cfg.every, autoBreak: true, autoFocus: true }) : st; };
 function start() {
-  if (tm.run) return;
+  if (tm.run || roomTakes('start')) return;
   unlockAudio(); askPersist();
   if (idle() && tm.mode === 'pomo') tm.len = st[tm.phase] * MIN;
   tm = T.start(tm, Date.now()); saveTm(); lastInput = Date.now();
   sync();
 }
 function pause() {
-  if (!tm.run) return;
+  if (!tm.run || roomTakes('pause')) return;
   const r = T.pause(tm, Date.now()); tm = r.t; saveTm(); saveSeg(r.seg); leaveBlack(); leaveFull(); sync();
 }
-function setPhase(phase, cyc) { tm = T.fresh(st, tm.mode, phase, cyc); tm.sub = lastSub; saveTm(); }
+function setPhase(phase, cyc) { tm = T.fresh(lenSt(), tm.mode, phase, cyc); tm.sub = lastSub; saveTm(); }
 /* Stop early. Time already studied is kept, with a way to throw it away. */
 function stopEarly(next) {
+  if (roomTakes(next ? 'skip' : 'reset')) return;
   const wasFocus = tm.phase === 'focus';
   if (tm.run) { const r = T.pause(tm, Date.now()); tm = r.t; saveSeg(r.seg); }
   const sid = tm.sid, ms = wasFocus ? sidMs(sid) : 0;
@@ -111,22 +115,23 @@ function complete() {
   const before = streakOf(days, Core.dayKey(end));
   saveSeg(r.seg); tm = r.t;
   const ms = was === 'focus' ? sidMs(sid) : 0, today = Core.dayKey(Date.now()), grew = was === 'focus' && streakOf(days, today) > before;
-  const [ph, cyc] = T.next(tm, st);
+  const [ph, cyc] = T.next(tm, lenSt()), room = inRoom();
+  if (room) store.set('room', Object.assign(room, { n: room.n + 1, moved: Date.now() }));
   setPhase(ph, cyc);
   const away = late > 90000;
   /* Never start a focus on its own while nobody is there: that would count time nobody studied. */
   /* The long break ends the set: the next one waits for a tap, so a forgotten phone can't count all night. */
-  const auto = ph === 'focus' ? st.autoFocus && !away && was !== 'long' : st.autoBreak;
+  const auto = room ? !away && was !== 'long' : ph === 'focus' ? st.autoFocus && !away && was !== 'long' : st.autoBreak;
   if (!away) ring();
   if (auto) {
     tm = T.start(tm, end); saveTm();
     if (Date.now() >= T.endAt(tm)) return complete();
     if (was === 'focus') { if (black) noteFor = sid; else askNote(sid); } else if (!black) toast('Break’s over. Focus started.');
-  } else { leaveBlack(); leaveFull(); if (was === 'focus') finishSheet({ sid, ms, away, grew }); else if (!sheetOpen()) breakOver(away); else toast('Break’s over.'); }
+  } else if (room) { leaveBlack(); leaveFull(); toast(was === 'focus' ? 'Focus done.' : 'Break’s over.'); } else { leaveBlack(); leaveFull(); if (was === 'focus') finishSheet({ sid, ms, away, grew }); else if (!sheetOpen()) breakOver(away); else toast('Break’s over.'); }
   sync();
 }
 function setMode(m) {
-  if (m === tm.mode) return;
+  if (m === tm.mode || roomTakes('mode')) return;
   const go = () => { tm = T.fresh(st, m); tm.sub = lastSub; saveTm(); sync(); };
   if (idle()) return go();
   stopEarly(false); go();
@@ -213,13 +218,14 @@ $('#black').addEventListener('click', leaveBlack);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && black) leaveBlack(); });
 /* ---------- haptics ----------
    buzz() checks the switch, haptic() does it. The Android app replaces haptic() with the phone's own effects.
-   Kinds: tap, tick (each step), on, off, confirm, reject. */
-const BUZZ = { tap: 8, tick: 5, on: 12, off: 8, confirm: [10, 60, 14], reject: [18, 50, 18] };
+   Kinds: tap, tick (each step), on, off, confirm, reject, send (a message). A button says its own with data-buzz, see feels(). */
+const BUZZ = { tap: 8, tick: 5, on: 12, off: 8, confirm: [10, 60, 14], reject: [18, 50, 18], send: [6, 34, 12] };
 function haptic(kind) { if (navigator.vibrate) navigator.vibrate(BUZZ[kind] || BUZZ.tap); }
 function buzz(kind) { if (st.haptics) haptic(kind); }
 const canBuzz = () => typeof Native !== 'undefined' || !!navigator.vibrate && coarse;
 addEventListener('click', e => {
   const b = e.isTrusted && e.target.closest && e.target.closest('button,a.btn'); if (!b || b.disabled) return;
+  if (b.dataset.buzz) return buzz(b.dataset.buzz);
   buzz(b.id === 'play' && !tm.run ? 'confirm' : b.closest('.step') ? 'tick' : b.classList.contains('bad') ? 'reject' : 'tap');
 }, { capture: true, passive: true });
 addEventListener('change', e => { const t = e.target; if (e.isTrusted && t.type === 'checkbox' && !t.dataset.quiet) buzz(t.checked ? 'on' : 'off'); else if (e.isTrusted && t.tagName === 'SELECT') buzz('tick'); }, { capture: true, passive: true });
@@ -283,13 +289,13 @@ function sync() {
   r.classList.toggle('shadow', st.shadow); r.classList.toggle('glow', st.glow);
   for (const b of $('#mode').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tm.mode);
   pill($('#mode'), $('#mode [aria-pressed=true]')); put($('#spin'), watch ? 'Stopwatch' : 'Timer');
-  $('#subject').replaceChildren(el('i', { className: 'dot', style: 'background:' + subColor(tm.sub) }), el('span', {}, tm.sub ? subName(tm.sub) : 'Choose a subject'), svg(IC.down));
+  $('#subject').replaceChildren(el('i', { className: 'dot', style: 'background:' + subColor(tm.sub) }), el('span', {}, tm.sub ? subName(tm.sub) + (typeof Study === 'undefined' ? '' : Study.text()) : 'Choose a subject'), svg(IC.down));
   const play = $('#play'); if (play.dataset.r !== String(tm.run)) { play.dataset.r = tm.run; play.replaceChildren(svg(tm.run ? IC.pause : IC.play)); play.setAttribute('aria-label', tm.run ? 'Pause' : 'Start'); play.classList.add('pop'); }
   $('#skip').replaceChildren(svg(watch ? IC.done : IC.skip)); $('#skip').setAttribute('aria-label', watch ? 'Finish' : 'Skip');
   $('#reset').classList.toggle('off', idle() && (watch || !tm.cyc && tm.phase === 'focus')); $('#skip').classList.toggle('off', watch && idle());
   $('#reset').style.opacity = $('#skip').style.opacity = watch && idle() ? .45 : 1;
   put($('#phase'), watch ? (st.goal ? 'Daily goal' : 'Stopwatch') : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase]);
-  put($('#cycle'), watch ? (st.goal ? Core.dur(st.goal * MIN) : '') : `Cycle ${Math.min(st.cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${st.cycles}`);
+  put($('#cycle'), watch ? (st.goal ? Core.dur(st.goal * MIN) : '') : `Cycle ${Math.min(lenSt().cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${lenSt().cycles}`);
   $('#bar').style.visibility = watch && !st.goal ? 'hidden' : '';
   examLine(); sideKey = ''; draw(); if (page === 'stats') statsPage(); keepAwake(); schedule(); dispatchEvent(new Event('midfocus-sync'));
 }
@@ -338,6 +344,7 @@ const shutNow = () => { const f = onShut; onShut = null; lastInput = Date.now();
 const closeSheet = () => { dlg.close(); shutNow(); };
 dlg.addEventListener('close', () => { if (!dlg.open) shutNow(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) closeSheet(); });
+const feels = (kind, b) => { b.dataset.buzz = kind; return b; };
 const btn = (t, fn, c) => el('button', { className: 'btn ' + (c || ''), onclick: fn }, t);
 
 const saveNote = (sid, v) => { v = Core.str(v, 140); if ((db.notes[sid] || '') !== v) { editDb(d => { if (v) d.notes[sid] = v; else delete d.notes[sid]; d.nu[sid] = Date.now(); }); if (page === 'stats') statsPage(); } };
@@ -371,6 +378,7 @@ function subjectSheet(pick, current) {
   const add = () => { const id = addSubject(f.value); if (id) choose(id); };
   const row = (id, name) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': cur === id, onclick: () => choose(id) }, el('i', { className: 'dot', style: 'background:' + subColor(id) }), el('span', { className: 'name', style: 'display:block' }, name), cur === id && svg(IC.done)), id && !pick && el('button', { className: 'play', onclick: () => editSubject(id) }, 'Edit'));
   sheet('Subject', [el('div', { className: 'box' }, live.map(s => row(s.id, s.name)), row('', 'No subject')),
+    !pick && Study.chooser(cur, (Study.now() || {}).id, v => Study.pick(cur, v)),
     left.length > 0 && el('div', { className: 'chips' }, left.map(n => el('button', { className: 'chip', onclick: () => choose(addSubject(n)) }, '+ ' + n))),
     el('div', { className: 'btns', style: 'flex-wrap:nowrap' }, f, el('button', { className: 'btn pri', style: 'flex:none', onclick: add }, 'Add'))]);
   for (const s of dlg.querySelectorAll('.pick svg')) s.style.width = '18px';
@@ -427,17 +435,17 @@ function statsPage() {
   );
 }
 function editSession(g) {
-  const f = noteField(g.sid), was = Math.max(1, Math.round(g.ms / MIN)); let m = was, sub = g.sub, dead = false;
+  const f = noteField(g.sid), was = Math.max(1, Math.round(g.ms / MIN)); let m = was, sub = g.sub, ch = Study.tagOf(g.sid), dead = false;
   const sb = el('button', { className: 'set', onclick() { subjectSheet(id => { sub = id; apply(); const n = Object.assign({}, g, { sub, ms: sidMs(g.sid) }); editSession(n); }, sub); } }, 'Subject', el('b', {}, subName(sub)));
   function apply() {
-    if (dead) return; saveNote(g.sid, f.value);
+    if (dead) return; saveNote(g.sid, f.value); Study.setTag(g.sid, sub === g.sub ? ch : '');
     if (sub === g.sub && m === was) return;
     editDb(d => {
       if (sub !== g.sub) for (const x of d.sessions) if (x.sid === g.sid) stamp(x).sub = sub;
       if (m < was) { let over = d.sessions.reduce((a, x) => a + (x.sid === g.sid ? x.e - x.s : 0), 0) - m * MIN; for (let i = d.sessions.length - 1; i >= 0 && over > 0; i--) { const x = d.sessions[i]; if (x.sid !== g.sid) continue; const c = Math.min(over, x.e - x.s); x.e -= c; over -= c; stamp(x); if (x.e <= x.s) { d.sessions.splice(i, 1); bury(d, x.id); } } }
     }); sync();
   }
-  sheet('Session', [f, el('div', { className: 'box' }, sb, el('div', { className: 'set' }, el('span', {}, 'Minutes', el('span', { className: 'sub' }, 'Shorten it if you left it running.')), stepper(m, 1, was, 1, v => { m = v; }))),
+  sheet('Session', [f, el('div', { className: 'box' }, sb, el('div', { className: 'set' }, el('span', {}, 'Minutes', el('span', { className: 'sub' }, 'Shorten it if you left it running.')), stepper(m, 1, was, 1, v => { m = v; }))), Study.chooser(sub, ch, v => { ch = v; }),
     el('div', { className: 'btns' }, btn('Delete', () => { dead = true; const undo = dropSid(g.sid); closeSheet(); sync(); toast('Session deleted.', 'Undo', undo); }, 'bad'), btn('Save', closeSheet, 'pri'))], apply);
 }
 function shareSheet() {
@@ -485,7 +493,7 @@ function spinner(opts, v, fn, label) { const b = el('button', { className: 'spin
 for (const t of [dlg, window]) t.addEventListener('scroll', () => { if (menuEl) hideMenu(); }, { passive: true });
 const put1 = (k, v) => { st[k] = v; saveSt(); if (['focus', 'short', 'long'].includes(k) && idle() && tm.mode === 'pomo') { tm.len = st[tm.phase] * MIN; saveTm(); } sync(); };
 const lengths = () => {
-  const box = el('div', { className: 'box' }), fill = () => box.replaceChildren(setRow('Focus', 'Minutes', stepper(st.focus, 1, 180, 5, v => put1('focus', v))), setRow('Break', '', stepper(st.short, 1, 60, 1, v => put1('short', v))), setRow('Long break', '', stepper(st.long, 1, 90, 5, v => put1('long', v))), setRow('Cycles before a long break', '', stepper(st.cycles, 1, 10, 1, v => put1('cycles', v))));
+  const box = el('div', { className: 'box' }), fill = () => box.replaceChildren(setRow('Focus', 'Minutes', stepper(st.focus, 1, 180, 5, v => put1('focus', v))), setRow('Break', '', stepper(st.short, 1, 15, 1, v => put1('short', v))), setRow('Long break', '', stepper(st.long, 1, 60, 5, v => put1('long', v))), setRow('Cycles before a long break', '', stepper(st.cycles, 1, 10, 1, v => put1('cycles', v))));
   fill(); return [el('div', { className: 'chips', style: 'margin:0' }, [[25, 5, 15], [50, 10, 20], [90, 15, 30]].map(p => el('button', { className: 'chip', onclick() { put1('focus', p[0]); put1('short', p[1]); put1('long', p[2]); fill(); } }, p[0] + ' / ' + p[1]))), box];
 };
 const lenHint = () => !idle() && tm.mode === 'pomo' && el('p', { className: 'sub' }, 'New lengths start from the next round.');
@@ -511,13 +519,19 @@ function apkLink() {
 const releases = () => typeof Native !== 'undefined' ? null : el('p', { className: 'sub' }, 'Android app: ', el('a', { href: `https://github.com/${REPO}/releases`, target: '_blank', rel: 'noopener', style: 'color:var(--p2);font-weight:600' }, 'all releases on GitHub'));
 /* A new look: the open settings are built again where they were, the page behind by the event below. */
 function relook(o) { Look.set(o); if (!dlg.open || dlg.getAttribute('aria-label') !== 'Settings') return; const y = dlg.scrollTop; settingsSheet(); dlg.scrollTop = y; }
-const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels on teal', skeuo: 'Leather, paper, wood and a kitchen timer', material: 'Every colour from the one you pick', flat: 'iPhone before the glass', bw: 'Black, white and tiny patterns', brick: 'A green screen and chunky pixels', terminal: 'Green text on black, and the lightest' };
+const LOOKS = { holo: 'The old Android look, always dark', aero: 'Water, light and glossy glass', metro: 'Flat tiles and big thin words', luna: 'Summer sky and shiny blue plastic', classic: 'Grey bevels on teal', skeuo: 'Leather, paper, wood and a kitchen timer', material: 'Every colour from the one you pick', flat: 'iPhone before the glass', bw: 'Black, white and tiny patterns', brick: 'A green screen and chunky pixels', terminal: 'Plain text in your own two colours, and the lightest' };
 const SEEDS = { Purple: '#7C3AED', Blue: '#2F6FEB', Teal: '#00858A', Green: '#3D8B37', Yellow: '#B08900', Orange: '#D9622B', Pink: '#D6336C' };
 /* Material You only: the one colour everything else comes from */
 function seedRow() {
   const now = Look.get().seed, own = !Object.values(SEEDS).includes(now);
   return el('div', { className: 'seeds' }, el('span', {}, 'Colour'), el('div', { className: 'sws', style: 'grid-template-columns:repeat(8,1fr)' }, Object.entries(SEEDS).map(([n, c]) => el('button', { className: 'sw', style: 'background:' + c, 'aria-label': n, 'aria-pressed': now === c, onclick: () => relook({ seed: c }) })),
     el('label', { className: 'sw', 'aria-pressed': own, style: 'background:' + (own ? now : 'conic-gradient(#f55,#fd5,#5d8,#5cf,#85f,#f5a,#f55)') }, el('input', { type: 'color', value: now.toLowerCase(), 'aria-label': 'Your own colour', oninput() { Look.set({ seed: this.value }); }, onchange() { relook({ seed: this.value }); } }))));
+}
+/* Terminal only: the colour of the text and of what is behind it */
+const TERMS = { Green: ['#4DF08A', '#000000'], Amber: ['#FFB13D', '#140B00'], White: ['#E8E8E8', '#101010'], Blue: ['#7CC7FF', '#04142E'], Pink: ['#FF8FD0', '#1B0420'], Paper: ['#2B2620', '#F4EBD6'] };
+function termRow() {
+  const now = Look.get().term, same = t => t[0] === now[0] && t[1] === now[1], pick = (i, label) => setRow(label, '', el('label', { className: 'sw', style: 'background:' + now[i] + ';outline:1px solid var(--mute)' }, el('input', { type: 'color', value: now[i].toLowerCase(), 'aria-label': label, oninput() { const t = Look.get().term.slice(); t[i] = this.value; Look.set({ term: t }); }, onchange() { relook({}); if (Look.faint()) toast('Those two are close, so the text is shown a bit stronger.'); } })));
+  return el('div', {}, el('div', { className: 'chips noswipe', style: 'margin:0 0 6px' }, Object.entries(TERMS).map(([n, t]) => el('button', { className: 'chip', 'aria-pressed': same(t), onclick: () => relook({ term: t }) }, n))), pick(0, 'Text colour'), pick(1, 'Background colour'));
 }
 /* These looks are small downloads, fetched the first time they are chosen. The last choice wins if two are tapped quickly. */
 let lookAsk = 0;
@@ -532,16 +546,17 @@ function settingsSheet() {
   const install = standalone() ? null : installEvt ? btn('Install the app', async () => { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); settingsSheet(); }, 'pri') : ios ? el('p', { className: 'sub' }, 'To install, tap Share, then Add to Home Screen.') : el('p', { className: 'sub' }, (typeof Native === 'undefined' && (store.get('apk') || {}).url ? 'To install this web version instead' : 'To install') + ', open your browser’s menu and choose Install app or Add to Home screen.');
   sheet('Settings', [apkLink(), releases(), install, H('Look'), el('div', { className: 'box', id: 'look' },
       setRow('Theme', LOOKS[Look.have(Look.get().ui) ? Look.get().ui : 'glass'] || (Look.near('aero') && Look.near('luna') ? '' : 'More looks to download'), choice(Object.fromEntries(Object.entries(Look.NAMES).map(([k, n]) => [k, Look.near(k) ? n : `${n} (${Look.size(k)})`])), Look.have(Look.get().ui) ? Look.get().ui : 'glass', wearLook, 'Theme')),
-      Look.dual() && setRow('Dark mode', '', choice({ auto: 'System default', off: 'Off', on: 'On' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode')), Look.name().startsWith('material') && seedRow()),
+      Look.dual() && setRow('Dark mode', '', choice({ auto: 'System default', off: 'Off', on: 'On' }, Look.get().dark, v => relook({ dark: v }), 'Dark mode')), Look.name().startsWith('material') && seedRow(), Look.name() === 'terminal' && termRow()),
     H('Timer'), lengths(), lenHint(),
     el('div', { className: 'box' }, toggle('Start breaks by themselves', '', st.autoBreak, v => put1('autoBreak', v)), toggle('Start focus by itself', 'Waits for you after a long break', st.autoFocus, v => put1('autoFocus', v))),
     H('End ring'), el('div', { className: 'box', id: 'rings' }, Object.entries(RINGS).map(([k, n]) => el('div', { className: 'pick' }, el('button', { className: 'name', 'aria-pressed': st.ring === k, onclick() { put1('ring', k); for (const b of dlg.querySelectorAll('#rings .name')) { b.setAttribute('aria-pressed', b === this); b.style.color = b === this ? 'var(--p2)' : ''; } }, style: st.ring === k ? 'color:var(--p2)' : '' }, n), el('button', { className: 'play', 'aria-label': 'Play ' + n, onclick: () => ring(k, true) }, 'Play')))),
     el('div', { className: 'box' }, setRow('Volume', '', slider({ type: 'range', min: 0, max: 100, step: 5, value: st.vol, 'aria-label': 'Volume', onchange() { put1('vol', +this.value); ring(null, true); } })), navigator.vibrate && coarse ? toggle('Vibrate', 'With the ring', st.vibrate, v => put1('vibrate', v)) : null),
     canBuzz() && el('div', { className: 'box' }, hapticSwitch()),
-    Bell.row(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
+    Bell.row(), Rooms.pushRow(), el('p', { className: 'sub' }, 'If your phone is locked or the app is closed, the ring can come late or not at all. Your time is still counted right.'),
     H('Screen'), el('div', { className: 'box' }, setRow('Go black after', 'No touches for this long', choice({ 0: 'Never', 5: '5 seconds', 10: '10 seconds', 20: '20 seconds', 60: '1 minute' }, String([0, 5, 10, 20, 60].includes(st.black) ? st.black : 10), v => put1('black', +v), 'Go black after')), toggle('Keep the screen on', 'While the timer runs', st.awake, v => put1('awake', v)), document.documentElement.requestFullscreen ? toggle('Full screen when black', 'Hides the status bar, where the browser allows it', st.full, v => put1('full', v)) : null),
     H('Goal and week'), el('div', { className: 'box' }, setRow('Daily goal', 'Minutes, 0 for none', stepper(st.goal, 0, 960, 15, v => put1('goal', v))), setRow('Week starts on', '', choice({ 6: 'Saturday', 0: 'Sunday', 1: 'Monday' }, String(st.week), v => put1('week', +v), 'Week starts on')),
-      setRow('Day off', 'Skip it, keep your streak', choice({ ...DN, '-1': 'None' }, String(offDays().slice(-1)[0][1]), v => Cards.setRest(+v), 'Day off')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add'))),
+      setRow('Day off', 'Skip it, keep your streak', choice({ ...DN, '-1': 'None' }, String(offDays().slice(-1)[0][1]), v => Cards.setRest(+v), 'Day off')), el('button', { className: 'set', onclick: examSheet }, 'Exam countdown', el('b', {}, db.exams.length || 'Add')), !onTv && el('button', { className: 'set', onclick: () => Study.form() }, 'Add syllabus', el('b', {}, Study.subs().length || 'Add'))),
+    !onTv && H('Planner'), !onTv && el('div', { className: 'box' }, Planner.row()),
     H('Sync'), Sync.section(), Friends.section(),
     H('Your data'), el('p', { className: 'sub' }, 'Your history is kept on this device. Clearing your browser’s data erases it, so sync or export a backup now and then.'), el('div', { className: 'btns' }, btn('Export', exportData), btn('Import', () => imp.click())), imp, btn('Erase everything', eraseSheet, 'bad'),
     H('About'), el('div', { className: 'box' }, el('button', { className: 'set', onclick: newsSheet }, 'What’s new', el('b', {}, 'Version ' + NEWS.id))), el('div', { id: 'about' }, ['Just a Mid Focus App, by Jhamelar Ostad.', 'Beta tested by:', 'Ashriya Zannat Aarya', 'Zaarin Sabah Zinia', 'Built with Claude Opus 5.6'].map(t => el('p', {}, t))), el('p', { className: 'sub' }, 'Free, no ads, no sign-in needed. ', el('a', { href: 'privacy.html', target: '_blank', style: 'color:var(--p2)' }, 'Privacy'), '. The Hassium ring is adapted from the Android Open Source Project, under the Apache License 2.0. Fonts: Inter, Doto, Outfit, Nunito, Playfair Display, DSEG, Roboto, Selawik, Arimo, Patrick Hand and Jersey 10, under the SIL Open Font License, and DejaVu Sans. ', el('a', { href: 'licenses/', target: '_blank', style: 'color:var(--p2)' }, 'Licenses'))
@@ -549,26 +564,16 @@ function settingsSheet() {
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '2.0.0', seen: '2.0.0 final', list: [
-  ['Clock tab', 'The Timer tab is now Clock, with new cards for a calendar, reminders, to-dos, notes and alarms.'],
-  ['Move and resize', 'On a computer, drag a card to move it and pull its corner to resize it. A switch below the cards locks them in place. On a phone, hold a card’s name and drag it up or down. Your layout and your cards sync through your own Google Drive.'],
-  ['Notes', 'Notes are tiles now, with **bold**, *italic*, _underline_ and ==highlight==. Start a line with * or 1. for a list. Hold a tile to move it, or drag it with a mouse.'],
-  ['Aero theme', 'Deep water, rising light and glossy glass, in the spirit of Windows 7.'],
-  ['Metro theme', 'Flat tiles and huge thin words, like Windows Phone.'],
-  ['Luna theme', 'A summer sky, shiny blue plastic and a big green Start, in the spirit of Windows XP.'],
-  ['Classic theme', 'Grey keys that really press in, in the spirit of Windows 95.'],
-  ['Skeuomorphism theme', 'Stitched leather, paper, a wooden desk and a kitchen timer that turns, in the spirit of the first iPhones.'],
-  ['Material You theme', 'You pick one colour and the whole app follows it, like on newer Androids.'],
-  ['Flat theme', 'Clean and white, with a thin ring around the time, in the spirit of iPhones before the glass.'],
-  ['System 1 theme', 'Black, white and tiny patterns, like the first home screens with windows.'],
-  ['3310 theme', 'A green screen with chunky pixels. The progress bar is a snake.'],
-  ['Terminal theme', 'Green text on black. The smallest theme of all.'],
-  ['Holo theme', 'The old Android look, with everything still in it.'],
-  ['Dark mode', 'For Glass, Aero, Metro, Material You, Flat and System 1. It follows your device unless you turn it on or off.'],
-  ['Day off', 'One day a week can go without studying and your streak stays. It’s Friday until you pick another day in Settings. Weeks now start on Sunday.'],
-  ['Nicknames', 'Tap a friend to give them a nickname. Only you see it, and it syncs with your cards.'],
-  ['Nine new clocks', 'Glass, Aero, Player, Counter, Flip, Wheel, Outline, Brick and ASCII. Most themes now start with a clock of their own, and any clock works in any theme.'],
-  ['Holo clock', 'Bold minutes and thin blue seconds, in any theme. It’s with the fonts on the Style page.']
+const NEWS = { id: '3.0.0', seen: '3.0.0', list: [
+  ['Study together', 'Share one timer with friends, from the Friends tab. Chat a little while you focus and freely in breaks, send photos, voice notes and files, and call in rooms of up to 3. Messages are encrypted, and the server keeps none of them.'],
+  ['Your own Terminal', 'Pick any two colours for the Terminal look, in Settings.'],
+  ['Swipe between tabs', 'Swipe left or right to change tabs. The page follows your finger.'],
+  ['Metro moves', 'Pages swing open, tiles lean when you touch them, and Streak turns over to your best.'],
+  ['Break lengths', 'Breaks go up to 15 minutes and long breaks up to 60.'],
+  ...(typeof Native !== 'undefined' && Native.discord ? [['Discord status', 'Off unless you turn it on in Settings. While you focus, Discord shows “Watching Zimi study”.']] : []),
+  ['Syllabus', 'A new card for your subjects and chapters. Tick chapters off, see how long each one took, and share the list with a classmate. Tap your subject on the timer to pick a chapter.'],
+  ['AI day planner', 'Off unless you turn it on in Settings, under Planner. You bring your own AI and key, and it suggests to-dos and reminders for the day. You add only the ones you like.'],
+  ['Colours in Metro', 'Every card is a coloured tile now, on every tab.']
 ] };
 let newsDue = false, newsT = 0;
 function newsCheck() {
@@ -581,21 +586,22 @@ function newsSheet() {
   newsDue = false; store.set('news', NEWS.seen);
   sheet('What’s new', [el('p', { className: 'sub' }, `Version ${NEWS.id}. Themes and dark mode are in Settings, under Look.`), el('div', { className: 'box list' }, NEWS.list.map(([t, d]) => el('div', {}, el('b', {}, t), el('div', { className: 'sub' }, d)))), el('div', { className: 'btns' }, btn('Open Settings', () => settingsSheet()), btn('Got it', closeSheet, 'pri'))]);
 }
-function exportData() {
-  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st, cards: Cards.read() };
+async function exportData() {
+  const o = { app: 'midfocus', v: 1, exported: new Date().toISOString(), sessions: db.sessions, subjects: db.subjects, exams: db.exams, notes: db.notes, gone: db.gone, nu: db.nu, settings: st, cards: Cards.read(), study: Study.read() };
+  try { o.chats = await Rooms.backup(); } catch (e) {}
   download(new File([JSON.stringify(o)], `mid-focus-${Core.dayKey(Date.now())}.json`, { type: 'application/json' })); toast('Backup saved to your downloads.');
 }
 async function importData(f) {
   try {
-    if (f.size > 3e7) throw 0;
+    if (f.size > 9e7) throw 0;
     const o = JSON.parse(await f.text()), c = Core.clean(o, Date.now()), before = db.sessions.length, empty = !before && !db.subjects.length;
     editDb(d => { const had = d.notes; Object.assign(d, Core.merge(d, c)); for (const x of [...d.sessions, ...d.exams, ...d.subjects]) if (d.gone[x.id]) unbury(d, x); for (const k in d.notes) if (!had[k]) d.nu[k] = Date.now(); });
     if (empty && c.settings) { st = readSet(c.settings); saveSt(); if (idle()) setPhase('focus', 0); }
-    const more = Cards.add(o.cards), n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n || more ? 'Backup added.' : 'Nothing new in that backup.');
+    const more = [Cards.add(o.cards), Study.add(o.study, c.subjects), await Rooms.restore(o.chats).catch(() => 0)].some(Boolean), n = db.sessions.length - before; closeSheet(); sync(); if (page === 'style') stylePage(); toast(n || more ? 'Backup added.' : 'Nothing new in that backup.');
   } catch (e) { toast('That file isn’t a Mid Focus backup.'); }
 }
 function eraseSheet() {
-  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'auto' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
+  sheet('Erase everything?', [el('p', {}, 'Your sessions, subjects, syllabus, notes, to-dos, reminders, alarms, exams and settings will be gone from this device. This can’t be undone. A copy in your Google Drive stays there.'), el('div', { className: 'btns' }, btn('Export first', exportData), btn('Erase', () => { Rooms.wipe(); Sync.forget(); Friends.forget(); Bell.off(); Pals.forget(); Look.forget(); Planner.forget(); store.set('news', NEWS.seen); Look.set({ ui: 'glass', dark: 'auto' }); for (const k of ['data', 'settings', 'setAt', 'timer', 'subject', 'cards', 'study', 'chapter', 'chpend', 'snooze', 'missed']) { delete mem[k]; try { localStorage.removeItem(K + k); } catch (e) {} } load(); leaveFull(); closeSheet(); Cards.reload(); Study.reload(); sync(); if (page === 'style') stylePage(); toast('Erased.'); }, 'bad'))]);
 }
 
 /* ---------- style page ---------- */
@@ -631,20 +637,25 @@ const spring = e => { if (e.animate && !Look.retro() && !calm.matches) e.animate
 
 /* ---------- pages and buttons ---------- */
 function go(p) {
-  const tabs = ['timer', 'stats', 'style', 'friends'], first = !$('#nav [aria-current]'), side = Math.sign(tabs.indexOf(p) - tabs.indexOf(page)); if (page === 'style' && !black) Effects.stop(); page = p;
-  for (const b of $('#nav').querySelectorAll('button')) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-  pill($('#nav'), $('#nav [aria-current]'));
+  const tabs = ['timer', 'stats', 'style', 'friends'], first = !$('#nav [aria-current]'), side = Math.sign(tabs.indexOf(p) - tabs.indexOf(page)); mark(p); if (typeof MetroMotion !== 'undefined') MetroMotion.order(p);
   /* The bar answers the tap at once; the page itself is built right after, so the slide never waits for it. */
   clearTimeout(goT); if (first) show(p); else goT = setTimeout(show, 24, p, side);
 }
+function mark(p) {
+  if (page === 'style' && p !== 'style' && !black) Effects.stop(); page = p;
+  for (const b of $('#nav').querySelectorAll('button')) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  pill($('#nav'), $('#nav [aria-current]'));
+}
 let goT = 0, enterT = 0, enteredAt = 0;
-function show(p, side) {
-  document.documentElement.classList.toggle('deck', p === 'timer' && !onTv);
+/* still: the page is already drawn and in its place, brought there by a finger. It isn't drawn again, because the next touch may already be on it. */
+function show(p, side, still) {
+  document.documentElement.classList.toggle('deck', !onTv);
   Pals.close(); for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
   if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
-  if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
-  if (p === 'friends') Friends.show();
-  if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
+  if (p === 'style') { if (!still) stylePage(); startPreview(); } else $('#p-style').replaceChildren();
+  if (p === 'friends') still ? Friends.refresh() : Friends.show();
+  if (p === 'stats' && !still) { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
+  if (still) { enteredAt = 0; return; }
   /* Only the cards that are here now slide in. One that is drawn again later just stays in its place. */
   for (const x of document.querySelectorAll('.enter')) x.classList.remove('enter');
   const q = $('#p-' + p), cards = [...q.querySelectorAll('.g')]; q.style.setProperty('--from', side || 0); void q.offsetWidth;
@@ -652,9 +663,61 @@ function show(p, side) {
   clearTimeout(enterT); enterT = setTimeout(() => cards.forEach(c => c.classList.remove('enter')), 1000);
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.p); });
+/* ---------- swiping between tabs ----------
+   The page follows the finger, with the next one beside it. Let go past a third of the way, or quickly, and it goes on; otherwise it comes back.
+   Not where something moves sideways itself, and not after holding something to drag it. With reduced motion the tab only changes in the end. */
+{
+  const app = $('#app'), root = document.documentElement, own = e => { for (let x = e; x && x !== app; x = x.parentElement) if (x.matches('input,textarea,select,[contenteditable=true],.seg,.step,.noswipe') || x.scrollWidth > x.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(x).overflowX)) return true; return false; };
+  /* how each look lets go of a page: glass glides, Metro is quick and hard, the oldest screens jump in steps */
+  const EASE = { glass: [440, 'var'], metro: [350, 'cubic-bezier(.17,.79,.215,1.0025)'], holo: [280, 'cubic-bezier(0,0,.2,1)'], material: [380, 'cubic-bezier(.2,0,0,1)'], bw: [180, 'steps(5)'], brick: [160, 'steps(4)'], terminal: [160, 'steps(4)'] };
+  const feel = () => { const id = Object.keys(EASE).find(k => k !== 'glass' && root.classList.contains(k)), [d, e] = EASE[id || (Look.retro() ? 'x' : 'glass')] || [250, 'cubic-bezier(.2,.7,.3,1)']; return { duration: d, easing: e === 'var' ? getComputedStyle(root).getPropertyValue('--glide').trim() || 'ease-out' : e }; };
+  const main = p => $('#p-' + p), at = x => `translate3d(${x}px,0,0)`;
+  /* the cards' board has a height of its own there, so only these are touched */
+  const place = (n, o = {}) => { for (const k of ['position', 'left', 'top', 'width', 'margin', 'transform']) n.style[k] = o[k] ?? ''; };
+  let s = null, ending = null;
+  const beside = side => { const l = [...$('#nav').querySelectorAll('button:not([data-ghost])')].filter(b => !b.hidden).map(b => b.dataset.p); return l[l.indexOf(page) + side]; };
+  /* The next page is put beside this one, as high as it will be when it is the page and nothing is scrolled. */
+  function peek(side) {
+    const p = beside(side); if (s.p === p && s.side === side) return; unpeek(); s.side = side; s.p = p; if (!p) return;
+    const c = main(page), n = main(p); n.hidden = false; place(n, { position: 'absolute', left: c.offsetLeft + 'px', top: c.offsetTop + scrollY + 'px', width: c.offsetWidth + 'px', margin: 0 });
+    if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } else if (p === 'style') stylePage(); else if (p === 'friends') Friends.paint(); else { const d = allDays(Date.now()), k = Core.dayKey(Date.now()); drawSide(d, k, dayT(d, k), st.goal * MIN); }
+  }
+  function unpeek() { if (!s || !s.p) return; const n = main(s.p); n.hidden = true; place(n); if (s.p === 'style') n.replaceChildren(); s.p = ''; }
+  function put_(x) { s.at = x; main(page).style.transform = at(x); if (s.p) main(s.p).style.transform = at(x + s.side * innerWidth); }
+  function clear(c) { c.style.transform = ''; root.classList.remove('swiping'); }
+  function settle(yes) {
+    const c = main(page), old = s.at, side = s.side, p = s.p, n = p && main(p), o = Object.assign({ fill: 'both' }, feel()), w = innerWidth, a = [c.animate({ transform: [at(old), at(yes ? -side * w : 0)] }, o)]; if (n) a.push(n.animate({ transform: [at(old + side * w), at(yes ? 0 : side * w)] }, o));
+    if (yes) { buzz('tick'); mark(p); if (typeof MetroMotion !== 'undefined') MetroMotion.swiped(p, side); }
+    const end = () => { if (!ending) return; ending = null; clearTimeout(t); if (yes) { place(n); s = null; clear(c); show(p, 0, true); } else { unpeek(); s = null; clear(c); } a.forEach(x => x.cancel()); }, t = setTimeout(end, o.duration + 400);
+    ending = end; a[0].finished.then(end, () => {});
+  }
+  const tooLate = 350;
+  app.addEventListener('touchstart', e => {
+    if (ending) ending(); if (s) { if (s.on) settle(false); else s = null; return; }
+    const t = e.touches[0]; if (e.touches.length !== 1 || onTv || black || t.clientX < 18 || t.clientX > innerWidth - 18 || typeof MetroMotion !== 'undefined' && MetroMotion.busy || own(e.target)) return;
+    s = { x: t.clientX, y: t.clientY, t: Date.now(), on: false, at: 0, side: 0, p: '', tr: [] };
+  }, { passive: true });
+  app.addEventListener('touchmove', e => {
+    if (!s || ending) return; const t = e.touches[0], x = t.clientX - s.x, y = t.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(x) < 9 && Math.abs(y) < 9) return;
+      if (Math.abs(x) < Math.abs(y) * 1.4 || Date.now() - s.t > tooLate || e.touches.length > 1 || e.defaultPrevented || !e.cancelable || String(getSelection())) { s = null; return; }
+      s.on = true; s.from = x; hideMenu(); if (!calm.matches) root.classList.add('swiping');
+    }
+    if (e.cancelable) e.preventDefault(); s.tr.push([Date.now(), t.clientX]); if (s.tr.length > 6) s.tr.shift(); s.dx = x - s.from; if (calm.matches) return;
+    const side = s.dx < 0 ? 1 : -1; peek(side); put_(s.p ? Math.max(-innerWidth, Math.min(innerWidth, s.dx)) : s.dx * .28);
+  }, { passive: false });
+  const done = off => {
+    if (!s || ending) return; if (!s.on) { s = null; return; }
+    const l = s.tr, a = l[0], b = l[l.length - 1], v = Date.now() - b[0] > 90 || b[0] === a[0] ? 0 : (b[1] - a[1]) / (b[0] - a[0]), side = s.dx < 0 ? 1 : -1, yes = !off && (v * -side > .35 || Math.abs(s.dx) > innerWidth / 3 && v * -side > -.15);
+    if (calm.matches) { const p = beside(side); s = null; if (p && yes) { buzz('tick'); go(p); } return; }
+    if (!s.side) { s = null; return clear(main(page)); } settle(yes && !!s.p);
+  };
+  app.addEventListener('touchend', () => done(false), { passive: true }); app.addEventListener('touchcancel', () => done(true), { passive: true });
+}
 $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
 $('#play').onclick = () => tm.run ? pause() : start();
-$('#reset').onclick = () => { if (!idle()) stopEarly(false); else if (tm.mode === 'pomo' && (tm.cyc || tm.phase !== 'focus')) { setPhase('focus', 0); sync(); } };
+$('#reset').onclick = () => { if (!idle()) stopEarly(false); else if (tm.mode === 'pomo' && (tm.cyc || tm.phase !== 'focus')) { if (roomTakes('reset')) return; setPhase('focus', 0); sync(); } };
 $('#skip').onclick = () => { if (tm.mode === 'watch' && idle()) return; stopEarly(true); };
 $('#subject').onclick = () => {
   if (!Look.retro() || onTv) return subjectSheet();
