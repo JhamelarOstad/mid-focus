@@ -134,6 +134,7 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     await js(`location.reload()`); await nap(5000); await connect(); is('opens in Metro', await at('timer') && await js(`!document.querySelector('#mm-splash')`)); await js(`Look.set({ ui: 'glass' })`); await nap(500);
   });
   await test('rooms and push', async () => {
+    if (SDK >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
     await js(`MidNative.roomNote('@tester', 'Sent a message', 'msg')`); home(); await nap(700); await js(`MidNative.roomNote('@tester', 'Invites you to study together.', 'invite')`); await nap(1500); is('a room notification', /@tester/.test(sh('dumpsys notification --noredact'))); await js('MidNative.roomClear()'); open(); await nap(1200);
     /* Google's push library still works after everything unused was left out of it. */
 await js(`(() => { window.__to = ''; const was = Native.answer; Native.answer = (id, ...x) => { id === 987654 ? window.__to = 'got ' + x[1] : was(id, ...x); }; MidNative.pushToken(987654); })()`); let t = ''; for (let i = 0; i < 35 && !(t = await js('window.__to')); i++) await nap(1000); t = t.slice(4);
