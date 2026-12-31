@@ -30,7 +30,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
  radial-gradient(250px 250px at calc(50% - 126px) 300px,rgba(160,80,245,.62),rgba(160,80,245,.36) 45%,transparent 100%),
  radial-gradient(240px 240px at calc(50% + 160px) 420px,rgba(124,58,237,.5),rgba(124,58,237,.28) 45%,transparent 100%),
  radial-gradient(260px 190px at calc(50% + 20px) 680px,rgba(185,140,255,.7),rgba(185,140,255,.36) 45%,transparent 100%),var(--page)}
-#app{max-width:440px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(118px + env(safe-area-inset-bottom))}
+#app{touch-action:pan-y;max-width:440px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(118px + env(safe-area-inset-bottom))}
 header{display:flex;gap:12px;align-items:flex-start;padding:0 0 18px}
 header>div{flex:1;min-width:0}
 .logo{width:60px;height:60px;flex:none;margin-top:-2px}
@@ -111,6 +111,7 @@ button:active{transition:transform .13s ease-out}
 .pop svg{animation:pop .5s var(--spring)}
 @keyframes pop{from{transform:scale(.55);opacity:.2}}
 #app{transition:transform .5s var(--glide)}
+.swiping,.swiping body{overflow-x:clip}.swiping .page{will-change:transform}
 /* A sheet pushes the page back a little, but only on wide screens. On a phone the page is one long column of cards, and shrinking it made the sheet stutter.
    The bar's live blur rests there too: the sheet covers the bar, but the blur would be worked out again for every step of the slide. */
 @media (min-width:860px){body:has(dialog[open]) #app{transform:scale(.955)}}

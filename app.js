@@ -218,13 +218,14 @@ $('#black').addEventListener('click', leaveBlack);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && black) leaveBlack(); });
 /* ---------- haptics ----------
    buzz() checks the switch, haptic() does it. The Android app replaces haptic() with the phone's own effects.
-   Kinds: tap, tick (each step), on, off, confirm, reject. */
-const BUZZ = { tap: 8, tick: 5, on: 12, off: 8, confirm: [10, 60, 14], reject: [18, 50, 18] };
+   Kinds: tap, tick (each step), on, off, confirm, reject, send (a message). A button says its own with data-buzz, see feels(). */
+const BUZZ = { tap: 8, tick: 5, on: 12, off: 8, confirm: [10, 60, 14], reject: [18, 50, 18], send: [6, 34, 12] };
 function haptic(kind) { if (navigator.vibrate) navigator.vibrate(BUZZ[kind] || BUZZ.tap); }
 function buzz(kind) { if (st.haptics) haptic(kind); }
 const canBuzz = () => typeof Native !== 'undefined' || !!navigator.vibrate && coarse;
 addEventListener('click', e => {
   const b = e.isTrusted && e.target.closest && e.target.closest('button,a.btn'); if (!b || b.disabled) return;
+  if (b.dataset.buzz) return buzz(b.dataset.buzz);
   buzz(b.id === 'play' && !tm.run ? 'confirm' : b.closest('.step') ? 'tick' : b.classList.contains('bad') ? 'reject' : 'tap');
 }, { capture: true, passive: true });
 addEventListener('change', e => { const t = e.target; if (e.isTrusted && t.type === 'checkbox' && !t.dataset.quiet) buzz(t.checked ? 'on' : 'off'); else if (e.isTrusted && t.tagName === 'SELECT') buzz('tick'); }, { capture: true, passive: true });
@@ -343,6 +344,7 @@ const shutNow = () => { const f = onShut; onShut = null; lastInput = Date.now();
 const closeSheet = () => { dlg.close(); shutNow(); };
 dlg.addEventListener('close', () => { if (!dlg.open) shutNow(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) closeSheet(); });
+const feels = (kind, b) => { b.dataset.buzz = kind; return b; };
 const btn = (t, fn, c) => el('button', { className: 'btn ' + (c || ''), onclick: fn }, t);
 
 const saveNote = (sid, v) => { v = Core.str(v, 140); if ((db.notes[sid] || '') !== v) { editDb(d => { if (v) d.notes[sid] = v; else delete d.notes[sid]; d.nu[sid] = Date.now(); }); if (page === 'stats') statsPage(); } };
@@ -562,10 +564,11 @@ function settingsSheet() {
 }
 /* ---------- what's new ----------
    Shown once after an update, never to someone new and never over a running timer. For the next update, change the id and the list. */
-const NEWS = { id: '3.0.0 beta 3', seen: '3.0.0 beta 3', list: [
+const NEWS = { id: '3.0.0', seen: '3.0.0', list: [
   ['Study together', 'Share one timer with friends, from the Friends tab. Chat a little while you focus and freely in breaks, send photos, voice notes and files, and call in rooms of up to 3. Messages are encrypted, and the server keeps none of them.'],
   ['Your own Terminal', 'Pick any two colours for the Terminal look, in Settings.'],
-  ['Swipe between tabs', 'Swipe left or right to change tabs.'],
+  ['Swipe between tabs', 'Swipe left or right to change tabs. The page follows your finger.'],
+  ['Metro moves', 'Pages swing open, tiles lean when you touch them, and Streak turns over to your best.'],
   ['Break lengths', 'Breaks go up to 15 minutes and long breaks up to 60.'],
   ...(typeof Native !== 'undefined' && Native.discord ? [['Discord status', 'Off unless you turn it on in Settings. While you focus, Discord shows “Watching Zimi study”.']] : []),
   ['Syllabus', 'A new card for your subjects and chapters. Tick chapters off, see how long each one took, and share the list with a classmate. Tap your subject on the timer to pick a chapter.'],
@@ -634,20 +637,25 @@ const spring = e => { if (e.animate && !Look.retro() && !calm.matches) e.animate
 
 /* ---------- pages and buttons ---------- */
 function go(p) {
-  const tabs = ['timer', 'stats', 'style', 'friends'], first = !$('#nav [aria-current]'), side = Math.sign(tabs.indexOf(p) - tabs.indexOf(page)); if (page === 'style' && !black) Effects.stop(); page = p;
-  for (const b of $('#nav').querySelectorAll('button')) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
-  pill($('#nav'), $('#nav [aria-current]'));
+  const tabs = ['timer', 'stats', 'style', 'friends'], first = !$('#nav [aria-current]'), side = Math.sign(tabs.indexOf(p) - tabs.indexOf(page)); mark(p); if (typeof MetroMotion !== 'undefined') MetroMotion.order(p);
   /* The bar answers the tap at once; the page itself is built right after, so the slide never waits for it. */
   clearTimeout(goT); if (first) show(p); else goT = setTimeout(show, 24, p, side);
 }
+function mark(p) {
+  if (page === 'style' && p !== 'style' && !black) Effects.stop(); page = p;
+  for (const b of $('#nav').querySelectorAll('button')) b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  pill($('#nav'), $('#nav [aria-current]'));
+}
 let goT = 0, enterT = 0, enteredAt = 0;
-function show(p, side) {
+/* still: the page is already drawn and in its place, brought there by a finger. It isn't drawn again, because the next touch may already be on it. */
+function show(p, side, still) {
   document.documentElement.classList.toggle('deck', !onTv);
   Pals.close(); for (const n of ['timer', 'stats', 'style', 'friends']) $('#p-' + n).hidden = n !== p;
   if (p === 'timer') pill($('#mode'), $('#mode [aria-pressed=true]') || $('#mode button'));
-  if (p === 'style') { stylePage(); startPreview(); } else $('#p-style').replaceChildren();
-  if (p === 'friends') Friends.show();
-  if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
+  if (p === 'style') { if (!still) stylePage(); startPreview(); } else $('#p-style').replaceChildren();
+  if (p === 'friends') still ? Friends.refresh() : Friends.show();
+  if (p === 'stats' && !still) { wkOff = 0; selDay = ''; showN = 12; statsPage(); } sideKey = ''; draw(); scrollTo(0, 0);
+  if (still) { enteredAt = 0; return; }
   /* Only the cards that are here now slide in. One that is drawn again later just stays in its place. */
   for (const x of document.querySelectorAll('.enter')) x.classList.remove('enter');
   const q = $('#p-' + p), cards = [...q.querySelectorAll('.g')]; q.style.setProperty('--from', side || 0); void q.offsetWidth;
@@ -655,15 +663,57 @@ function show(p, side) {
   clearTimeout(enterT); enterT = setTimeout(() => cards.forEach(c => c.classList.remove('enter')), 1000);
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.p); });
-/* A quick sideways swipe goes to the next tab. Not where something moves sideways itself, and not after holding something to drag it. */
-{ let from = null; const app = $('#app'), own = e => { for (let x = e; x && x !== app; x = x.parentElement) if (x.matches('input,textarea,select,[contenteditable=true],.seg,.step,.noswipe') || x.scrollWidth > x.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(x).overflowX)) return true; return false; };
-  app.addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length === 1 && !black && !own(e.target) ? [t.clientX, t.clientY, Date.now()] : null; }, { passive: true });
-  app.addEventListener('touchcancel', () => { from = null; }, { passive: true });
-  app.addEventListener('touchend', e => {
-    if (!from || onTv) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1], quick = Date.now() - from[2] < 500; from = null;
-    if (!quick || Math.abs(x) < 56 || Math.abs(x) < Math.abs(y) * 1.8 || String(getSelection())) return;
-    const tabs = [...$('#nav').querySelectorAll('button')].filter(b => !b.hidden).map(b => b.dataset.p), to = tabs[tabs.indexOf(page) + (x < 0 ? 1 : -1)]; if (to) { buzz('tick'); go(to); }
+/* ---------- swiping between tabs ----------
+   The page follows the finger, with the next one beside it. Let go past a third of the way, or quickly, and it goes on; otherwise it comes back.
+   Not where something moves sideways itself, and not after holding something to drag it. With reduced motion the tab only changes in the end. */
+{
+  const app = $('#app'), root = document.documentElement, own = e => { for (let x = e; x && x !== app; x = x.parentElement) if (x.matches('input,textarea,select,[contenteditable=true],.seg,.step,.noswipe') || x.scrollWidth > x.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(x).overflowX)) return true; return false; };
+  /* how each look lets go of a page: glass glides, Metro is quick and hard, the oldest screens jump in steps */
+  const EASE = { glass: [440, 'var'], metro: [350, 'cubic-bezier(.17,.79,.215,1.0025)'], holo: [280, 'cubic-bezier(0,0,.2,1)'], material: [380, 'cubic-bezier(.2,0,0,1)'], bw: [180, 'steps(5)'], brick: [160, 'steps(4)'], terminal: [160, 'steps(4)'] };
+  const feel = () => { const id = Object.keys(EASE).find(k => k !== 'glass' && root.classList.contains(k)), [d, e] = EASE[id || (Look.retro() ? 'x' : 'glass')] || [250, 'cubic-bezier(.2,.7,.3,1)']; return { duration: d, easing: e === 'var' ? getComputedStyle(root).getPropertyValue('--glide').trim() || 'ease-out' : e }; };
+  const main = p => $('#p-' + p), at = x => `translate3d(${x}px,0,0)`;
+  /* the cards' board has a height of its own there, so only these are touched */
+  const place = (n, o = {}) => { for (const k of ['position', 'left', 'top', 'width', 'margin', 'transform']) n.style[k] = o[k] ?? ''; };
+  let s = null, ending = null;
+  const beside = side => { const l = [...$('#nav').querySelectorAll('button:not([data-ghost])')].filter(b => !b.hidden).map(b => b.dataset.p); return l[l.indexOf(page) + side]; };
+  /* The next page is put beside this one, as high as it will be when it is the page and nothing is scrolled. */
+  function peek(side) {
+    const p = beside(side); if (s.p === p && s.side === side) return; unpeek(); s.side = side; s.p = p; if (!p) return;
+    const c = main(page), n = main(p); n.hidden = false; place(n, { position: 'absolute', left: c.offsetLeft + 'px', top: c.offsetTop + scrollY + 'px', width: c.offsetWidth + 'px', margin: 0 });
+    if (p === 'stats') { wkOff = 0; selDay = ''; showN = 12; statsPage(); } else if (p === 'style') stylePage(); else if (p === 'friends') Friends.paint(); else { const d = allDays(Date.now()), k = Core.dayKey(Date.now()); drawSide(d, k, dayT(d, k), st.goal * MIN); }
+  }
+  function unpeek() { if (!s || !s.p) return; const n = main(s.p); n.hidden = true; place(n); if (s.p === 'style') n.replaceChildren(); s.p = ''; }
+  function put_(x) { s.at = x; main(page).style.transform = at(x); if (s.p) main(s.p).style.transform = at(x + s.side * innerWidth); }
+  function clear(c) { c.style.transform = ''; root.classList.remove('swiping'); }
+  function settle(yes) {
+    const c = main(page), old = s.at, side = s.side, p = s.p, n = p && main(p), o = Object.assign({ fill: 'both' }, feel()), w = innerWidth, a = [c.animate({ transform: [at(old), at(yes ? -side * w : 0)] }, o)]; if (n) a.push(n.animate({ transform: [at(old + side * w), at(yes ? 0 : side * w)] }, o));
+    if (yes) { buzz('tick'); mark(p); if (typeof MetroMotion !== 'undefined') MetroMotion.swiped(p, side); }
+    const end = () => { if (!ending) return; ending = null; clearTimeout(t); if (yes) { place(n); s = null; clear(c); show(p, 0, true); } else { unpeek(); s = null; clear(c); } a.forEach(x => x.cancel()); }, t = setTimeout(end, o.duration + 400);
+    ending = end; a[0].finished.then(end, () => {});
+  }
+  const tooLate = 350;
+  app.addEventListener('touchstart', e => {
+    if (ending) ending(); if (s) { if (s.on) settle(false); else s = null; return; }
+    const t = e.touches[0]; if (e.touches.length !== 1 || onTv || black || t.clientX < 18 || t.clientX > innerWidth - 18 || typeof MetroMotion !== 'undefined' && MetroMotion.busy || own(e.target)) return;
+    s = { x: t.clientX, y: t.clientY, t: Date.now(), on: false, at: 0, side: 0, p: '', tr: [] };
   }, { passive: true });
+  app.addEventListener('touchmove', e => {
+    if (!s || ending) return; const t = e.touches[0], x = t.clientX - s.x, y = t.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(x) < 9 && Math.abs(y) < 9) return;
+      if (Math.abs(x) < Math.abs(y) * 1.4 || Date.now() - s.t > tooLate || e.touches.length > 1 || e.defaultPrevented || !e.cancelable || String(getSelection())) { s = null; return; }
+      s.on = true; s.from = x; hideMenu(); if (!calm.matches) root.classList.add('swiping');
+    }
+    if (e.cancelable) e.preventDefault(); s.tr.push([Date.now(), t.clientX]); if (s.tr.length > 6) s.tr.shift(); s.dx = x - s.from; if (calm.matches) return;
+    const side = s.dx < 0 ? 1 : -1; peek(side); put_(s.p ? Math.max(-innerWidth, Math.min(innerWidth, s.dx)) : s.dx * .28);
+  }, { passive: false });
+  const done = off => {
+    if (!s || ending) return; if (!s.on) { s = null; return; }
+    const l = s.tr, a = l[0], b = l[l.length - 1], v = Date.now() - b[0] > 90 || b[0] === a[0] ? 0 : (b[1] - a[1]) / (b[0] - a[0]), side = s.dx < 0 ? 1 : -1, yes = !off && (v * -side > .35 || Math.abs(s.dx) > innerWidth / 3 && v * -side > -.15);
+    if (calm.matches) { const p = beside(side); s = null; if (p && yes) { buzz('tick'); go(p); } return; }
+    if (!s.side) { s = null; return clear(main(page)); } settle(yes && !!s.p);
+  };
+  app.addEventListener('touchend', () => done(false), { passive: true }); app.addEventListener('touchcancel', () => done(true), { passive: true });
 }
 $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
 $('#play').onclick = () => tm.run ? pause() : start();
