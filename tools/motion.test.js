@@ -35,6 +35,11 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright'), a = req
     await drag(p, [[100, 330], [320, 332]], { gap: 60 }); await calmDown(p, 'stats'); await p.waitForTimeout(100); clean(await state(p), 'stats');
     a.deepEqual(p.errs, [], look); await p.context().close();
   }
+  { /* the clock ticks, and the page is drawn again, under the finger */
+    const p = await open('glass'); await p.evaluate(() => start()); await p.waitForTimeout(300); const r = await p.evaluate(() => { const b = $('#clock').lastElementChild.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    await drag(p, line(r[0], r[0] - 180, r[1]), { gap: 160 }); await calmDown(p, 'stats'); await p.waitForTimeout(100); clean(await state(p), 'stats');
+    await drag(p, line(100, 280), { stop: async () => { await p.evaluate(() => statsPage()); await p.waitForTimeout(20); } }); await calmDown(p, 'timer'); await p.waitForTimeout(100); clean(await state(p), 'timer'); a.deepEqual(p.errs, []); await p.context().close();
+  }
   console.log('swipe ok');
 
   { /* Metro on a phone */

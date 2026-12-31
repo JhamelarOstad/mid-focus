@@ -4,6 +4,7 @@
 const Native = (() => {
   const N = MidNative, load = k => N.get(k), save = (k, v) => N.set(k, v), wait = {};
   let next = 1, inits = null;
+  { const e = (load('edges') || '').split(','), s = document.documentElement.style; s.setProperty('--sat', (e.length === 2 ? e[0] : N.bar()) + 'px'); if (e.length === 2) s.setProperty('--sab', e[1] + 'px'); } /* before anything is drawn, so the header never sits under the status bar */
   /* Ask Java for something slow and wait for the answer. */
   const ask = (what, ...a) => new Promise((ok, no) => { const id = next++; wait[id] = [ok, no]; N[what](id, ...a); });
   const answer = (id, ok, v) => { const w = wait[id]; delete wait[id]; if (w) ok ? w[0](v) : w[1](Error(v || 'That didn’t work. Try again.')); };
@@ -275,7 +276,6 @@ const Native = (() => {
     setInterval(() => { if (tm.run) tellSoon(); }, 60000);
     /* Turning sync or Friends off also gives Google's key back. */
     const set0 = store.set; store.set = (k, v) => { const was = store.get(k) || {}; if (k === 'sync' && was.on && !v.on) signOut('sync'); if (k === 'friends' && was.token && !v.token) signOut('friends'); return set0(k, v); };
-    const edges = (load('edges') || '').split(',').map(Number); if (edges.length === 2) Native.insets(...edges); /* a reloaded page knows its distances at once */
     addEventListener('load', () => { N.ready(); tellPlan(); tellSoon(); renew(); setTimeout(() => {
       if (!CSS.supports('width', '1cqw')) toast('Your Android System WebView is old, so some things may look wrong. Please update it.', null, null, 12000);
       if (load('setup') !== '1' && !tm.run && !N.tv()) setup(); else check();

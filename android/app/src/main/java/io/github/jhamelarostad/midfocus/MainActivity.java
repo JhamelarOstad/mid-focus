@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
     }
 
     @SuppressLint({"InternalInsetResource", "DiscouragedApi"})
-    private int statusBar() { int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); return id == 0 ? 0 : getResources().getDimensionPixelSize(id); }
+    static int statusBar() { android.content.res.Resources r = App.it.getResources(); int id = r.getIdentifier("status_bar_height", "dimen", "android"); return id == 0 ? 0 : r.getDimensionPixelSize(id); }
 
     /** Applies black mode, screen-on and dimming to the window. The bars hide only for the black screen. */
     void look() {

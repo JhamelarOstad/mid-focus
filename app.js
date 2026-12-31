@@ -697,7 +697,7 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button');
     const t = e.touches[0]; if (e.touches.length !== 1 || onTv || black || t.clientX < 18 || t.clientX > innerWidth - 18 || typeof MetroMotion !== 'undefined' && MetroMotion.busy || own(e.target)) return;
     s = { x: t.clientX, y: t.clientY, t: e.timeStamp, on: false, at: 0, side: 0, p: '', tr: [[e.timeStamp, t.clientX]] };
   }, { passive: true });
-  app.addEventListener('touchmove', e => {
+  const move = e => {
     if (!s || ending) return; const t = e.touches[0], x = t.clientX - s.x, y = t.clientY - s.y;
     if (!s.on) {
       if (Math.abs(x) < 9 && Math.abs(y) < 9) return;
@@ -706,7 +706,7 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button');
     }
     if (e.cancelable) e.preventDefault(); s.tr.push([e.timeStamp, t.clientX]); if (s.tr.length > 6) s.tr.shift(); s.dx = x - s.from; if (calm.matches) return;
     const side = s.dx < 0 ? 1 : -1; peek(side); put_(s.p ? Math.max(-innerWidth, Math.min(innerWidth, s.dx)) : s.dx * .28);
-  }, { passive: false });
+  };
   /* The times are the finger's own, not when a busy phone got round to them. */
   const done = (e, off) => {
     if (!s || ending) return; if (!s.on) { s = null; return; }
@@ -714,7 +714,14 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button');
     if (calm.matches) { const p = beside(side); s = null; if (p && yes) { buzz('tick'); go(p); } return; }
     if (!s.side) { s = null; return clear(main(page)); } settle(yes && !!s.p);
   };
-  app.addEventListener('touchend', e => done(e, false), { passive: true }); app.addEventListener('touchcancel', e => done(e, true), { passive: true });
+  const all = { touchmove: move, touchend: e => done(e, false), touchcancel: e => done(e, true) };
+  for (const k in all) app.addEventListener(k, all[k], { passive: false });
+  /* What the finger touched may be drawn again under it, like a digit of the clock. The browser then tells only the old, removed piece about the finger. */
+  app.addEventListener('touchstart', e => {
+    const o = e.target; if (e.touches.length !== 1) return;
+    const lost = x => { if (!app.contains(o)) all[x.type](x); if (x.type !== 'touchmove') for (const k in all) o.removeEventListener(k, lost); };
+    for (const k in all) o.addEventListener(k, lost, { passive: false });
+  }, { passive: true });
 }
 $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
 $('#play').onclick = () => tm.run ? pause() : start();

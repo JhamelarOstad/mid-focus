@@ -75,6 +75,8 @@ final class Bridge {
     /** A remote moves onto a text field without opening the keyboard, so the TV page asks for it. */
     @JavascriptInterface public void keyboard() { ui(() -> App.it.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(Web.get(), 0)); }
 
+    /** The status bar's height for the very first page, which is drawn before insets() can reach it. */
+    @JavascriptInterface public int bar() { return tv() || Build.VERSION.SDK_INT < 30 ? 0 : Math.round(MainActivity.statusBar() / App.it.getResources().getDisplayMetrics().density); }
     @JavascriptInterface public boolean tv() { return BuildConfig.FLAVOR.equals("tv"); }
 
     @JavascriptInterface public String setup() { try { return Setup.state().toString(); } catch (Exception e) { return "{}"; } }
