@@ -1,5 +1,6 @@
 package io.github.jhamelarostad.midfocus;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -26,6 +27,7 @@ public class MainActivity extends Activity {
 
     /* What the page last asked for. Kept here so a new screen starts the same way. */
     static boolean awake, black, dim;
+    static final int MIC = 7;
     private String sentInsets = "";
 
     protected FrameLayout box;
@@ -111,6 +113,8 @@ public class MainActivity extends Activity {
     /** A tap on a widget. */
     private static void asked(Intent i) {
         String card = i == null ? null : i.getStringExtra("card"), id = card == null ? null : i.getStringExtra("id");
+        String room = i == null ? null : i.getStringExtra("room");
+        if (room != null) { i.removeExtra("room"); Web.js("Rooms.opened(" + JSONObject.quote(room) + ")"); }
         if (card != null) Web.js("Native.open(" + JSONObject.quote(card) + "," + JSONObject.quote(id == null ? "" : id) + "," + i.getBooleanExtra("add", false) + ")");
     }
 
@@ -130,10 +134,15 @@ public class MainActivity extends Activity {
         boolean typing = ime.bottom > bars.bottom;
         box.setPadding(black ? 0 : bars.left, 0, black ? 0 : bars.right, typing ? ime.bottom : 0);
         float d = getResources().getDisplayMetrics().density;
-        String s = Math.round(bars.top / d) + "," + (typing ? 0 : Math.round(bars.bottom / d));
+        /* Some systems say there is no status bar right after the black screen gave it back. The phone's own measure for it never changes, so the page never slides under it. */
+        int top = Math.max(bars.top, isInMultiWindowMode() || BuildConfig.FLAVOR.equals("tv") ? 0 : statusBar());
+        String s = Math.round(top / d) + "," + (typing ? 0 : Math.round(bars.bottom / d));
         /* Android calls this for every step of a bar or keyboard animation. Each message makes the page lay itself out again, so only send news. */
         if (!s.equals(sentInsets)) { sentInsets = s; Web.js("Native.insets(" + s + ")"); }
     }
+
+    @SuppressLint({"InternalInsetResource", "DiscouragedApi"})
+    static int statusBar() { android.content.res.Resources r = App.it.getResources(); int id = r.getIdentifier("status_bar_height", "dimen", "android"); return id == 0 ? 0 : r.getDimensionPixelSize(id); }
 
     /** Applies black mode, screen-on and dimming to the window. The bars hide only for the black screen. */
     void look() {
@@ -157,7 +166,7 @@ public class MainActivity extends Activity {
         int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         c.setSystemBarsAppearance(black || !light() ? 0 : dark, dark);
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        if (black) c.hide(WindowInsets.Type.systemBars()); else c.show(WindowInsets.Type.systemBars());
+        if (black) c.hide(WindowInsets.Type.systemBars()); else { c.show(WindowInsets.Type.systemBars()); box.requestApplyInsets(); }
     }
 
     /** Many phones leave web pages at 60 Hz. Ask for the screen's best rate; the black screen goes back to the normal one to save power. */
@@ -171,6 +180,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
+        Discord.sync();
         current = this;
         visible = true;
         TimerService.clearAlert();
@@ -196,8 +206,8 @@ public class MainActivity extends Activity {
         Web.get().evaluateJavascript("Native.back()", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
     }
 
-    boolean pickFile() {
-        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK); return true; }
+    boolean pickFile(String type) {
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type), PICK); return true; }
         catch (ActivityNotFoundException e) { return false; }
     }
 
@@ -208,6 +218,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] got) {
         super.onRequestPermissionsResult(code, names, got);
+        if (code == MIC) Chrome.heard(got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED);
         if (code != NOTIFY) return;
         boolean ok = got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED;
         /* Refused for good: Android shows no question any more, so open the settings page instead. */

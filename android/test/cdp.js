@@ -124,6 +124,23 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
   /* The Android 16 emulator itself sometimes dies while it draws the themes, so there everything else is checked first. */
   if (SDK < 36) await looks();
   await test('what\'s new', async () => { is('not for someone new', (await js(`store.get('news') === NEWS.seen && !newsDue`))); await js(`store.set('timer', tm); localStorage.removeItem('midfocus.news'); location.reload()`); await nap(5000); await connect(); is('shown after an update', (await js(`dlg.open && dlg.getAttribute('aria-label')`)) === 'What’s new'); shot('26-news'); await js('closeSheet(); location.reload()'); await nap(5000); await connect(); is('only once', !(await js('dlg.open'))); });
+  await test('swipes and Metro', async () => {
+    const [w, h] = sh('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number), swipe = (a, b) => sh(`input swipe ${Math.round(w * a)} ${Math.round(h * .3)} ${Math.round(w * b)} ${Math.round(h * .3)} 180`), at = async p => { for (let i = 0; i < 20 && (await js('page')) !== p; i++) await nap(300); await nap(900); return (await js('page')) === p && await js(`['timer','stats','style','friends'].filter(n => !$('#p-' + n).hidden).join() === '${p}' && !document.documentElement.classList.contains('swiping') && !MetroMotion.busy`); };
+    await js(`if (sheetOpen()) closeSheet(); if (!idle()) stopEarly(false); go('timer')`); await nap(900);
+    await js(`window.__ev = []; for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) addEventListener(k, e => __ev.push([k.slice(5), Math.round(e.timeStamp), e.changedTouches[0] && Math.round(e.changedTouches[0].clientX), e.cancelable, page]), { capture: true, passive: true })`);
+    swipe(.85, .2); is('a swipe goes on', await at('stats'), await js('__ev.splice(0)')); swipe(.2, .85); is('and back', await at('timer'), await js('__ev.splice(0)'));
+    await js(`(async () => { await Look.ready('metro'); Look.set({ ui: 'metro' }); })()`); await nap(900); swipe(.85, .2); is('in Metro too', await at('stats'), await js('[page, sheetOpen(), String(getSelection()), __ev.splice(0)]')); shot('30-metro-stats'); sh('input keyevent BACK'); is('back button turns the page', await at('timer'));
+    await js(`$('#settings').click()`); await nap(1200); is('Settings swings in', await js(`dlg.open && !MetroMotion.busy`)); shot('31-metro-settings'); sh('input keyevent BACK'); await nap(1200); is('back button closes it', !(await js('dlg.open')) && await at('timer'));
+    await js(`$('#today').click()`); is('a tile opens its page', await at('stats')); await js(`$('#nav [data-p=timer]').click()`); is('a title turns back', await at('timer')); shot('32-metro-timer');
+    await js(`location.reload()`); await nap(5000); await connect(); is('opens in Metro', await at('timer') && await js(`!document.querySelector('#mm-splash')`)); await js(`Look.set({ ui: 'glass' })`); await nap(500);
+  });
+  await test('rooms and push', async () => {
+    if (SDK >= 33) sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
+    await js(`MidNative.roomNote('@tester', 'Sent a message', 'msg')`); home(); await nap(700); await js(`MidNative.roomNote('@tester', 'Invites you to study together.', 'invite')`); await nap(1500); is('a room notification', /@tester/.test(sh('dumpsys notification --noredact'))); await js('MidNative.roomClear()'); open(); await nap(1200);
+    /* Google's push library still works after everything unused was left out of it. */
+await js(`(() => { window.__to = ''; const was = Native.answer; Native.answer = (id, ...x) => { id === 987654 ? window.__to = 'got ' + x[1] : was(id, ...x); }; MidNative.pushToken(987654); })()`); let t = ''; for (let i = 0; i < 35 && !(t = await js('window.__to')); i++) await nap(1000); t = t.slice(4);
+    is('Google gives a push address', /^[\w:-]{100,}$/.test(t), String(t).slice(0, 24));
+  });
   await test('haptics', async () => { is('haptics reach Android', (await js(`(() => { let k = ''; const h = haptic; haptic = x => { k = x; h(x); }; buzz('tick'); haptic = h; return k; })()`)) === 'tick'); is('haptics switch', (await js(`settingsSheet(), dlg.textContent`)).includes('Haptics')); is('no full screen switch', !/Full screen(?! alarms)/.test(await js('dlg.textContent'))); await js('closeSheet()'); });
   const stylePage = () => test('style', async () => { await js(`go('style')`); await nap(2500); shot('6-style'); await js('scrollTo(0, 420)'); await nap(900); shot('6b-bar-over-page'); await js('scrollTo(0, 0)'); is('dim switch', (await js(`$('#p-style').textContent`)).includes('Dim the screen too')); sh('input keyevent BACK'); for (let i = 0; i < 20 && (await js('page')) !== 'timer'; i++) await nap(500); is('back goes to the timer', (await js('page')) === 'timer'); });
   if (SDK < 36) await stylePage();
@@ -199,6 +216,20 @@ const rang = () => +(sh(`run-as ${PKG} cat shared_prefs/native.xml`).match(/name
     await js('stopEarly(true)'); await nap(4000); is('skip waits at the next focus', c.stage === 2 && c.state !== 'running', see());
     await js(`(() => { tm = T.fresh(st, 'pomo'); saveTm(); sync(); })()`); await nap(4000); is('clock is free after a reset', c.state === 'ready' && c.stage === 0 && c.mode === 'time', see());
     c.server.close(); if (c.server.closeAllConnections) c.server.closeAllConnections(); await js('start()'); await nap(14000); is('timer runs without the clock', (await state()).run && JSON.parse(await js('MidNative.tube()')).say.includes('can’t be reached'), await js('MidNative.tube()')); await js('stopEarly(false); MidNative.tubeForget()');
+  });
+  await test('planner', async () => {
+    const c = require('./ai.js')(8098), web = (path, key) => js(`Native.web('GET', 'http://10.0.2.2:8098${path}', '${key}', '').then(r => r, e => ({ s: 0, t: e.message }))`), there = () => js(`(() => { const x = document.querySelector('.s-plan'); return !!x && x.getClientRects().length > 0; })()`);
+    try {
+      await js(`(() => { closeSheet(); if (!idle()) stopEarly(false); go('timer'); })()`); is('no planner card at first', !(await there()));
+      let r = await web('/v1/models', 'k1'); for (let i = 0; i < 2 && !r.s; i++) { await nap(4000); r = await web('/v1/models', 'k1'); }
+      is('reaches the AI', r.s === 200 && r.t.includes('m-a'), r); r = await web('/v1/models', 'no'); is('tells a wrong key', r.s === 401 && r.t.includes('bad key'), r); r = await web('/away', 'k1'); is('follows no redirect', r.s === 302, r);
+      is('the internet needs https', (await js(`Native.web('GET', 'http://8.8.8.8/', 'k1', '').then(() => '', e => e.message)`)).includes('https'));
+      /* due while the app is out of sight and the phone sleeps */
+      await js(`store.set('ai', { on: true, ok: 1, url: 'http://10.0.2.2:8098/v1', key: 'k1', model: 'm-a', auto: 'time', time: '00:00' }); store.set('plan', null); store.set('planTry', null); Native.planAt(Date.now() + 12000)`);
+      home(); sh('input keyevent SLEEP'); await nap(35000); is('makes the plan by itself', c.asked === 1, c.asked); is('says it is ready', notes().some(n => /plan for today is ready/.test(n.title)), notes());
+      sh('input keyevent WAKEUP; wm dismiss-keyguard'); open(); await nap(2000); await js('location.reload()'); await nap(4000); await connect(); is('planner card is there', await there()); await js(`document.querySelector('.s-plan').scrollIntoView()`); await nap(600); shot('60-plan');
+      await js('Planner.forget(); location.reload()'); await nap(4000); await connect(); is('card is gone when off', !(await there())); shot('61-syllabus');
+    } finally { c.server.close(); if (c.server.closeAllConnections) c.server.closeAllConnections(); }
   });
   await test('files and updates', async () => { await js('exportData()'); await nap(2500); is('backup in Downloads', sh('ls /sdcard/Download').includes('mid-focus-'), sh('ls /sdcard/Download')); is('update check answers', (await js(`Native.check(true).then(() => $('#toast').textContent)`)).length > 5, await js(`$('#toast').textContent`)); });
   await test('sign-in link', async () => { await js(`window.__got = null; window.AppSignIn = Object.assign(window.AppSignIn || {}, { returned: (c, s) => { window.__got = c + '|' + s; } })`); sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'midfocus://signin?code=4%2Fab%22c&state=p.x'`); await nap(2000); is('code reaches the page', (await js('window.__got')) === '4/ab"c|p.x', await js('window.__got')); });

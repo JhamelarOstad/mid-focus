@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <!-- Only for the optional MarvelTubes clock: finding the Wi-Fi, and plain http to an address on the home network (Tube.java checks that). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Do Not Disturb while focusing. The person allows it in the phone's settings (Dnd.java). -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- The optional Discord status (Discord.java): only to see whether the Discord app is there, and to reach it. -->
+    <queries>
+        <package android:name="com.discord" />
+        <intent><action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" /></intent>
+    </queries>
     <application android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
@@ -25,6 +30,7 @@
                 <data android:scheme="midfocus" android:host="signin" />
             </intent-filter>
         </activity>
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
         <!-- One widget for each card on the Clock tab. -->
         <receiver android:name=".WidgetsTimer" android:exported="true" android:label="@string/w_timer">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

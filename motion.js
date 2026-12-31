@@ -101,6 +101,7 @@ const MetroMotion = (() => {
   }
   /* the tile turns over while it grows, and its back is the page's colour */
   async function fly(tile, icon, colour, change, back) {
+    if (!HTMLElement.prototype.showPopover) return change();   // browsers from before 2024 can't lay it over a dialog
     if (back) change();   // the tile has to be on the page before it can be measured
     colour = colour || getComputedStyle(tile).backgroundColor;
     const r = tile.getBoundingClientRect(), W = innerWidth, H = innerHeight, box = document.createElement('div'); box.id = 'mm-fly'; box.popover = 'manual';
@@ -138,7 +139,10 @@ const MetroMotion = (() => {
     run(() => wide() ? (open(p), (async a => { await all(a); drop(a); })(sweep(side, .45))) : pivot(p, () => { go(p); clearTimeout(goT); show(p, 0); }, side));
   }, true);
   /* back to the tile that was opened */
-  const back = () => !on() ? go('timer') : run(() => { const t = from; from = null; return wide() && t ? fly(t, iconOf('stats'), 0, () => open('timer'), true) : turn(() => open('timer'), true); });
+  const back = () => !on() || busy ? go('timer') : run(() => { const t = from; from = null; return wide() && t ? fly(t, iconOf('stats'), 0, () => open('timer'), true) : turn(() => open('timer'), true); });
+
+  /* Android's back button closes Settings the way its own button does */
+  const shut = () => { const x = $('dialog[open][aria-label=Settings] .x'); x && on() && !busy ? x.click() : closeSheet(); };
 
   /* tiles lean towards the finger */
   let held = null;
@@ -172,5 +176,5 @@ const MetroMotion = (() => {
   addEventListener('midfocus-look', () => order(page)); order(page);
   /* Opening the app. Not when it was only loaded again, or opened for something. */
   { const nav = performance.getEntriesByType('navigation')[0]; if (on() && !document.hidden && page === 'timer' && !black && !sheetOpen() && !tm.run && !location.search && !location.hash && !(nav && nav.type === 'reload')) launch(); }
-  return { launch, back, flipLive, order, swiped, on, get busy() { return busy; } };
+  return { launch, back, shut, flipLive, order, swiped, on, get busy() { return busy; } };
 })();

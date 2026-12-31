@@ -57,23 +57,24 @@ const Native = (() => {
      Null means the clock is free: nothing has started, or the stopwatch is on. */
   function tubePlan(now) {
     if (tm.mode !== 'pomo' || idle() && tm.phase === 'focus' && !tm.cyc) return null;
-    const plan = []; for (let i = 1; i <= st.cycles; i++) plan.push(st.focus, i < st.cycles ? st.short : st.long);
+    const s = lenSt(), plan = []; for (let i = 1; i <= s.cycles; i++) plan.push(s.focus, i < s.cycles ? s.short : s.long);
     const stage = tm.phase === 'long' ? plan.length - 1 : tm.phase === 'short' ? 2 * tm.cyc - 1 : 2 * tm.cyc;
     return { run: tm.run, at: tm.run ? T.endAt(tm) : 0, left: tm.run ? 0 : T.left(tm, now), len: tm.len, stage: Math.max(0, Math.min(plan.length - 1, stage)), plan };
   }
   function tellPlan() {
     if (hold) return;
+    if (load('discord') === '1') dcPal();
     const watch = tm.mode === 'watch', now = Date.now();
     const p = JSON.stringify({ run: tm.run, paused: !tm.run && !idle(), watch, focus: tm.phase === 'focus', at: !tm.run ? 0 : watch ? now - T.elapsed(tm, now) : T.endAt(tm),
       name: watch ? 'Stopwatch' : { focus: 'Focus', short: 'Break', long: 'Long break' }[tm.phase], tube: tubePlan(now), sub: tm.sub && (watch || tm.phase === 'focus') ? subName(tm.sub) : '', color: tm.sub && tm.phase === 'focus' ? subColor(tm.sub) : '',
-      len: watch ? 0 : tm.len, left: tm.run ? 0 : watch ? T.elapsed(tm, now) : T.left(tm, now), cycle: watch ? '' : `Cycle ${Math.min(st.cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${st.cycles}`, ring: st.ring, vol: st.vol, vibrate: st.vibrate });
+      len: watch ? 0 : tm.len, left: tm.run ? 0 : watch ? T.elapsed(tm, now) : T.left(tm, now), cycle: watch ? '' : `Cycle ${Math.min(lenSt().cycles, tm.phase === 'focus' ? tm.cyc + 1 : Math.max(1, tm.cyc))} of ${lenSt().cycles}`, ring: st.ring, vol: st.vol, vibrate: st.vibrate });
     if (p !== sent) { sent = p; N.plan(p); }
   }
 
   /* Skip in the notification: the next round starts right away, because the app isn't there to start it in. Java hears of it once,
      in the end, so its service never stops in between. A stopwatch just ends. */
   function skip() {
-    if (idle()) return; const watch = tm.mode === 'watch';
+    if (idle() || roomTakes('skip')) return; const watch = tm.mode === 'watch';
     hold = true; try { stopEarly(true); if (!watch) start(); } finally { hold = false; } tellPlan();
   }
 
@@ -198,6 +199,11 @@ const Native = (() => {
       el('p', { className: 'sub' }, 'Your focus lengths replace the ones saved on the clock.')]);
   }
 
+  /* ---------- the day planner ----------
+     The page makes the plan. Java wakes it up for that, also when the app is closed. */
+  const web = (method, url, key, body) => ask('web', method, url, key, body);
+  function planWake() { Planner.auto().catch(() => false).then(ok => N.planDone(ok === true)); }
+
   /* ---------- Do Not Disturb ----------
      Java turns it on and off with the timer. The switch is only on while the phone allows it. */
   let dndBox = null;
@@ -212,11 +218,19 @@ const Native = (() => {
     save('dnd', '0'); save('dndSeen', '0'); if (dndBox && dndBox.isConnected) dndBox.querySelector('input').checked = false;
   }
 
+  /* ---------- the Discord status ----------
+     Java follows the timer. The page says whether it is wanted and who studies along. */
+  const dcState = () => N.discordState ? N.discordState() : '';
+  function dcPal() { const n = !st.pal || st.pal === 'none' ? '' : Pals.NAMES[st.pal] || 'Zimi'; if (n !== (load('pal') ?? 'Zimi')) { save('pal', n); N.discord(); } }
+  const dcRow = () => ['ok', 'get'].includes(dcState()) && toggle('Discord status while you focus', 'Friends see “Watching Zimi study”, with your companion’s name, and the time. Never your subject.', load('discord') === '1', v => {
+    save('discord', v ? '1' : '0'); dcPal(); N.discord(); if (v && dcState() === 'get') toast('It shows once the Discord app is installed and signed in.');
+  });
+
   /* ---------- small changes to the app's own screens ---------- */
   function settingsExtras() {
     const ps = [...dlg.querySelectorAll('p')], find = t => ps.find(p => p.textContent.startsWith(t)), H = t => el('h3', { style: 'margin-top:8px' }, t);
     const on = k => load(k) !== '0', flip = k => v => save(k, v ? '1' : '0');
-    const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm')), !N.tv() && dndRow()));
+    const late = find('If your phone is locked'); if (late) late.replaceWith(el('div', { className: 'box' }, toggle('Ring like an alarm', 'Also in silent mode. Turn it off to use the media volume and keep it in your headphones.', on('alarm'), flip('alarm')), !N.tv() && dndRow(), !N.tv() && dcRow()));
     const kept = find('Your history is kept'); if (kept) put(kept, 'Your history is kept on this device. Removing the app erases it, so sync or export a backup now and then.');
     const about = [...dlg.querySelectorAll('h3')].find(h => h.textContent === 'About');
     if (about) about.before(H('This app'), setupRows(), el('div', { className: 'box' }, N.canPin() && el('button', { className: 'set', onclick: widgetSheet }, 'Home screen widgets', el('b', {}, 'Add')), toggle('Look for updates', 'About once a day, from GitHub', on('auto'), flip('auto')), !N.tv() && el('button', { className: 'set', onclick: tubeSheet }, 'MarvelTubes clock', el('b', {}, tube().addr ? 'On' : 'Off')), el('button', { className: 'set', onclick: () => check(true) }, 'Check for updates', el('b', {}, N.version()))));
@@ -226,15 +240,29 @@ const Native = (() => {
     p.replaceWith(toggle('Dim the screen too', 'Only while it’s black. It saves the most battery.', load('dim') === '1', v => save('dim', v ? '1' : '0')));
   }
 
+  /* ---------- study rooms ----------
+     rooms.js asks these when it runs in the app. */
+  const rooms = {
+    note: (title, text, kind) => N.roomNote(title, String(text).slice(0, 300), kind), clear: () => N.roomClear(), quiet: () => N.quiet(), call: on => N.mic(on), copy: t => N.copy(t),
+    openFile: async f => ask('openFile', f.name, f.type, await b64(f)),
+    /* With an address at the server, the app needs no line of its own while it is out of sight. */
+    pushed: () => !!load('pushTo') && load('pushFor') === ((store.get('friends') || {}).name || ''),
+    async ready() {
+      const f = store.get('friends') || {}; if (!f.token || !f.name) return;
+      if (load('roomAsked') !== '1' && !document.hidden) { save('roomAsked', '1'); if (!setupState().notify) N.ask('notify'); }
+      const to = await ask('pushToken').catch(() => ''); if (!to || to === load('pushTo') && rooms.pushed()) return;
+      try { await Rooms.post('/push', { kind: 'fcm', to }); save('pushTo', to); save('pushFor', f.name); } catch (e) {}
+    },
+    out() { save('pushTo', ''); N.pushForget(); }
+  };
+
   function init() {
-    if (!N.tv()) { NEWS.list.splice(1, 0, ['Alarms that ring', 'Alarms and reminders ring on time, also when the app is closed or your phone is locked.'], ['Home screen widgets', 'One for each card on the Clock tab. Add them in Settings, under This app.']); NEWS.list.push(['MarvelTubes clock', 'Your focus and breaks on a MarvelTubes clock at home. It’s in Settings, under This app.']); }
     /* The page scrolls behind the status bar. This keeps the clock and icons there readable. */
     document.head.append(el('style', {}, 'body::before{content:"";position:fixed;z-index:4;left:0;right:0;top:0;height:calc(var(--sat,0px) + 10px);pointer-events:none;background:linear-gradient(var(--page) 62%,transparent)}.isblack::before{visibility:hidden}'
       /* these two have a Settings title bar of the other brightness than the page, so the phone's clock keeps the page's colour behind it */
       + ':is(.brick,.classic) dialog[aria-label=Settings] .in>.row:first-child{background-image:linear-gradient(var(--page),var(--page));background-size:100% var(--sat,0px);background-repeat:no-repeat;box-shadow:none}'));
     ring = (name, test) => { N.ring(name || st.ring, st.vol, !test && st.vibrate); if (!test) setTimeout(() => N.timeUp(tm.phase === 'focus' ? 'Break’s over.' : 'Focus done.', tm.run ? (tm.phase === 'focus' ? 'Focus has started.' : 'Your break has started.') : tm.phase === 'focus' ? 'Ready for the next one?' : 'Time for a break.')); };
     if (typeof haptic === 'function') haptic = kind => N.haptic(String(kind || 'tap'));
-    if (!N.tv()) NEWS.list.splice(2, 0, ['Do Not Disturb while you focus', 'Only calls and alarms come through until your break. Turn it on in Settings, under Ring like an alarm.']);
     unlockAudio = () => {}; ringSrc = async () => '';
     download = async f => { try { await ask('save', f.name, f.type, await b64(f)); if (f.type.startsWith('image/')) toast('Saved to your downloads.'); } catch (e) { toast('Saving didn’t work.'); } };
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => N.hush(), { passive: true, capture: true });
@@ -254,11 +282,11 @@ const Native = (() => {
     setInterval(renew, 240000);
   }
   return {
-    init, answer, cards, settle, open, remind, check, setup,
-    insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); },
+    init, answer, rooms, cards, settle, open, remind, check, setup,
+    insets(top, bottom) { const s = document.documentElement.style; s.setProperty('--sat', top + 'px'); s.setProperty('--sab', bottom + 'px'); save('edges', top + ',' + bottom); },
     shown() { if (setupBox && setupBox.isConnected) fillSetup(); dndShown(); renew(); check(); },
-    skip,
-    back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) closeSheet(); else if (page !== 'timer') go('timer'); else return false; return true; },
+    discord: ['ok', 'get'].includes(dcState()), skip, web, planWake, planAt: at => N.planAt(at),
+    back() { if (black) leaveBlack(); else if (hideMenu()) return true; else if (sheetOpen()) MetroMotion.shut(); else if (page !== 'timer') MetroMotion.back(); else return false; return true; },
     progress(p) { if (bar) put(bar, `Downloading… ${p}%`); },
     installFailed(byYou) { const t = byYou ? 'Update cancelled.' : 'Android couldn’t install the update.'; if (bar && bar.isConnected) put(bar, t); else toast(t); }
   };

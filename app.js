@@ -694,26 +694,40 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button');
   const tooLate = 350;
   app.addEventListener('touchstart', e => {
     if (ending) ending(); if (s) { if (s.on) settle(false); else s = null; return; }
-    const t = e.touches[0]; if (e.touches.length !== 1 || onTv || black || t.clientX < 18 || t.clientX > innerWidth - 18 || typeof MetroMotion !== 'undefined' && MetroMotion.busy || own(e.target)) return;
-    s = { x: t.clientX, y: t.clientY, t: Date.now(), on: false, at: 0, side: 0, p: '', tr: [] };
+    const t = e.touches[0]; if (e.touches.length !== 1 || onTv || black || t.clientX < 18 || t.clientX > innerWidth - 18 || own(e.target)) return;
+    s = { x: t.clientX, y: t.clientY, t: e.timeStamp, on: false, wait: true, at: 0, side: 0, p: '', tr: [[e.timeStamp, t.clientX]] };
   }, { passive: true });
-  app.addEventListener('touchmove', e => {
-    if (!s || ending) return; const t = e.touches[0], x = t.clientX - s.x, y = t.clientY - s.y;
+  const turning = () => typeof MetroMotion !== 'undefined' && MetroMotion.busy;
+  const move = e => {
+    if (!s || ending) return; const t = e.touches[0] || e.changedTouches[0], x = t.clientX - s.x, y = t.clientY - s.y;
     if (!s.on) {
+      if (turning()) { s.t = e.timeStamp; return; } /* the touch itself hurries the page's turn to its end; then the finger takes over */
       if (Math.abs(x) < 9 && Math.abs(y) < 9) return;
-      if (Math.abs(x) < Math.abs(y) * 1.4 || Date.now() - s.t > tooLate || e.touches.length > 1 || e.defaultPrevented || !e.cancelable || String(getSelection())) { s = null; return; }
-      s.on = true; s.from = x; hideMenu(); if (!calm.matches) root.classList.add('swiping');
+      if (Math.abs(x) < Math.abs(y) * 1.4 || e.timeStamp - s.t > tooLate || e.touches.length > 1 || e.defaultPrevented || String(getSelection())) { s = null; return; }
+      s.on = true; s.wait = false; s.from = x < 0 ? -9 : 9; hideMenu(); if (!calm.matches) root.classList.add('swiping');
     }
-    if (e.cancelable) e.preventDefault(); s.tr.push([Date.now(), t.clientX]); if (s.tr.length > 6) s.tr.shift(); s.dx = x - s.from; if (calm.matches) return;
+    if (e.cancelable) e.preventDefault(); s.tr.push([e.timeStamp, t.clientX]); if (s.tr.length > 6) s.tr.shift(); s.dx = x - s.from; if (calm.matches) return;
     const side = s.dx < 0 ? 1 : -1; peek(side); put_(s.p ? Math.max(-innerWidth, Math.min(innerWidth, s.dx)) : s.dx * .28);
-  }, { passive: false });
-  const done = off => {
-    if (!s || ending) return; if (!s.on) { s = null; return; }
-    const l = s.tr, a = l[0], b = l[l.length - 1], v = Date.now() - b[0] > 90 || b[0] === a[0] ? 0 : (b[1] - a[1]) / (b[0] - a[0]), side = s.dx < 0 ? 1 : -1, yes = !off && (v * -side > .35 || Math.abs(s.dx) > innerWidth / 3 && v * -side > -.15);
+  };
+  /* The times are the finger's own, not when a busy phone got round to them. */
+  const done = (e, off) => {
+    if (!s || ending) return;
+    /* A phone too busy to report any move still says where the finger was lifted. */
+    if (!s.on && !off && s.wait && !turning() && Math.abs(e.changedTouches[0].clientX - s.x) > innerWidth / 4) { s.t = e.timeStamp; move(e); if (s && s.on && e.cancelable) e.preventDefault(); }
+    if (!s || !s.on) { s = null; return; }
+    const f = e.changedTouches[0]; if (!off && f && f.clientX !== s.tr[s.tr.length - 1][1]) { s.dx = f.clientX - s.x - s.from; s.tr.push([e.timeStamp, f.clientX]); } /* a busy phone may leave out the last moves */
+    const l = s.tr, a = l[0], b = l[l.length - 1], v = e.timeStamp - b[0] > 90 || b[0] === a[0] ? 0 : (b[1] - a[1]) / (b[0] - a[0]), side = s.dx < 0 ? 1 : -1, yes = !off && (v * -side > .35 || Math.abs(s.dx) > innerWidth / 3 && v * -side > -.15);
     if (calm.matches) { const p = beside(side); s = null; if (p && yes) { buzz('tick'); go(p); } return; }
     if (!s.side) { s = null; return clear(main(page)); } settle(yes && !!s.p);
   };
-  app.addEventListener('touchend', () => done(false), { passive: true }); app.addEventListener('touchcancel', () => done(true), { passive: true });
+  const all = { touchmove: move, touchend: e => done(e, false), touchcancel: e => done(e, true) };
+  for (const k in all) app.addEventListener(k, all[k], { passive: false });
+  /* What the finger touched may be drawn again under it, like a digit of the clock. The browser then tells only the old, removed piece about the finger. */
+  app.addEventListener('touchstart', e => {
+    const o = e.target; if (e.touches.length !== 1) return;
+    const lost = x => { if (!app.contains(o)) all[x.type](x); if (x.type !== 'touchmove') for (const k in all) o.removeEventListener(k, lost); };
+    for (const k in all) o.addEventListener(k, lost, { passive: false });
+  }, { passive: true });
 }
 $('#mode').addEventListener('click', e => { if (e.target.dataset.v) setMode(e.target.dataset.v); });
 $('#play').onclick = () => tm.run ? pause() : start();

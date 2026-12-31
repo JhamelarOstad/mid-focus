@@ -8,20 +8,36 @@ android {
     defaultConfig {
         applicationId 'io.github.jhamelarostad.midfocus'
         targetSdk 36
-        /* 1.2.3 becomes 10203. -PappVersion=0.9.9 makes an old one, for testing updates. */
-        versionName findProperty('appVersion') ?: '2.0.0'
-        versionCode versionName.split('\\.').inject(0) { a, n -> a * 100 + (n as int) }
+        /* 1.2.3 becomes 10203, and 3.0.0-beta.4 becomes 29904: over every 2.x, under the real 3.0.0. -PappVersion=0.9.9 makes an old one, for testing updates. */
+        versionName findProperty('appVersion') ?: '3.0.0'
+        def parts = versionName.split('-beta\\.')
+        versionCode parts[0].split('\\.').inject(0) { a, n -> a * 100 + (n as int) } + (parts.length > 1 ? (parts[1] as int) - 100 : 0)
     }
+    /* The Firebase project's public values, from google-services.json. They only name the project; what may send is on the server. Empty: no push. */
+    defaultConfig { ['FCM_APP': '1:379541008092:android:6a438f92effb46f241ce19', 'FCM_API': 'AIzaSyCbCnPyEOSmnldPJyvyt3Tey1OcAFg4k4s', 'FCM_PROJECT': 'mid-focus', 'FCM_SENDER': '379541008092'].each { k, v -> buildConfigField 'String', k, '"' + v + '"' } }
     flavorDimensions = ['device']
     productFlavors {
         phone { dimension 'device'; minSdk 31 }
         tv { dimension 'device'; minSdk 26; applicationIdSuffix '.tv' }
     }
+    /* The Discord status needs Discord's library, which may not be public: -Pdiscord=/path/to/mid-focus-discord. Without it the app is built without the status. */
+    def discord = findProperty('discord')
+    sourceSets {
+        phone { java.srcDir(discord ? 'src/discord/java' : 'src/nodiscord/java'); if (discord) { jniLibs.srcDir "$discord/jni"; assets.srcDir "$discord/assets" } }
+        tv { java.srcDir 'src/nodiscord/java' }
+    }
+    packaging { jniLibs { useLegacyPackaging = true }; dex { useLegacyPackaging = true } } /* packed, or the download would be much bigger */
     /* Release APKs leave here unsigned. They are signed by hand, so the key never touches GitHub. */
-    buildTypes { release { minifyEnabled false } } /* no libraries inside, so there is nothing worth shrinking */
+    /* R8 only leaves out what nothing uses, mostly in Google's library; keep.pro says what it can't see. The debug app gets the same, so the tests run what people get. */
+    buildTypes { [release, debug].each { it.minifyEnabled = true; it.proguardFiles 'keep.pro' } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig = true }
     lint { abortOnError = true; checkReleaseBuilds = false }
+}
+
+dependencies {
+    phoneImplementation 'com.google.firebase:firebase-messaging:25.0.1'
+    if (findProperty('discord')) phoneImplementation fileTree(dir: "${findProperty('discord')}/libs", include: '*.jar')
 }
 
 /* Copies the web app into the APK, with native.js in front and a call to it just before the app starts.
@@ -46,7 +62,7 @@ abstract class WebAssets extends DefaultTask {
         new File(www, 'companions').listFiles().findAll { it.name != 'zimi.js' }*.delete()
         fs.copy { from(extra.files); into www }
         def edit = { String name, Map<String, String> swaps -> def f = new File(www, name); def t = f.getText('UTF-8'); swaps.each { a, b -> t = swap(t, a, b, name) }; f.setText(t, 'UTF-8') }
-        edit('index.html', ['<script src="core.js">': '<script src="native.js"></script><script src="core.js">', '<link rel="manifest" href="manifest.webmanifest">': ''])
+        edit('index.html', ['<script src="core.js">': '<script src="native.js"></script><script src="core.js">', '<link rel="manifest" href="manifest.webmanifest">': '', '<script src="look.js">': '<script src="edges.js"></script><script src="look.js">'])
         if (new File(www, 'signin.js').exists()) edit('index.html', ['</body>': '<script src="signin.js"></script></body>'])
         /* The TV app adds its own script and styles at the end. */
         if (new File(www, 'tv.js').exists()) edit('index.html', ['</body>': '<script src="tv.js"></script></body>', '</head>': '<link rel="stylesheet" href="tv.css"></head>'])

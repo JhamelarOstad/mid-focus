@@ -13,6 +13,7 @@ public class Boot extends BroadcastReceiver {
         Dnd.again();
         TimerService.resume();
         Cards.resume();
+        PlanService.resume();
         Widgets.refresh();
     }
 }

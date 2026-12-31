@@ -51,6 +51,13 @@ public class Files extends ContentProvider {
         App.it.startActivity(Intent.createChooser(i, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
+    /** For opening a file from a study room in another app. */
+    static Intent view(String name, String type, byte[] data) throws IOException {
+        try (OutputStream o = new FileOutputStream(shared(App.it))) { o.write(data); }
+        Uri u = new Uri.Builder().scheme("content").authority(App.it.getPackageName() + ".files").appendPath(clean(name)).appendQueryParameter(TYPE, type).build();
+        return new Intent(Intent.ACTION_VIEW).setDataAndType(u, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
     @Override public boolean onCreate() { return true; }
     @Override public String getType(Uri u) { return u.getQueryParameter(TYPE); }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {

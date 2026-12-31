@@ -30,6 +30,7 @@ final class Bridge {
             case "on" -> now >= 34 ? HapticFeedbackConstants.TOGGLE_ON : HapticFeedbackConstants.CONTEXT_CLICK;
             case "off" -> now >= 34 ? HapticFeedbackConstants.TOGGLE_OFF : HapticFeedbackConstants.CLOCK_TICK;
             case "confirm" -> now >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.CONTEXT_CLICK;
+            case "send" -> now >= 30 ? HapticFeedbackConstants.GESTURE_END : HapticFeedbackConstants.CONTEXT_CLICK;
             case "reject" -> now >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
             default -> HapticFeedbackConstants.CONTEXT_CLICK;
         };
@@ -38,6 +39,10 @@ final class Bridge {
 
     /** The Do Not Disturb switch was changed. */
     @JavascriptInterface public void dnd() { ui(Dnd::switched); }
+
+    /** The Discord status: its switch or the companion was changed, and what this phone can do. */
+    @JavascriptInterface public void discord() { ui(Discord::sync); }
+    @JavascriptInterface public String discordState() { return Discord.state(); }
 
     /** What rings next, after every change on the cards. */
     @JavascriptInterface public void cards(String json) { ui(() -> Cards.set(json)); }
@@ -70,6 +75,8 @@ final class Bridge {
     /** A remote moves onto a text field without opening the keyboard, so the TV page asks for it. */
     @JavascriptInterface public void keyboard() { ui(() -> App.it.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(Web.get(), 0)); }
 
+    /** The status bar's height for the very first page, which is drawn before insets() can reach it. */
+    @JavascriptInterface public int bar() { return tv() || Build.VERSION.SDK_INT < 30 ? 0 : Math.round(MainActivity.statusBar() / App.it.getResources().getDisplayMetrics().density); }
     @JavascriptInterface public boolean tv() { return BuildConfig.FLAVOR.equals("tv"); }
 
     @JavascriptInterface public String setup() { try { return Setup.state().toString(); } catch (Exception e) { return "{}"; } }
@@ -89,6 +96,20 @@ final class Bridge {
     @JavascriptInterface public void tubeConnect(int id, String address) { work(id, () -> Tube.connect(address)); }
     @JavascriptInterface public void tubeFind(int id) { work(id, () -> { try { return Tube.find(); } catch (java.io.IOException e) { throw new Updater.Say(e.getMessage()); } }); }
     @JavascriptInterface public void tubeForget() { Tube.forget(); }
+
+    /** The day planner: a call to the AI the person chose, when to wake up for the next plan (0: never), and how that went. */
+    @JavascriptInterface public void web(int id, String method, String url, String key, String body) { work(id, () -> Ai.call(method, url, key, body)); }
+    @JavascriptInterface public void planAt(double at) { ui(() -> PlanService.at((long) at)); }
+    @JavascriptInterface public void planDone(boolean made) { ui(() -> PlanService.done(made)); }
+
+    /** Study together: notifications, the phone's silent switch, files, the call's microphone and the push address. */
+    @JavascriptInterface public void roomNote(String title, String text, String kind) { ui(() -> RoomNotes.show(title, text, kind)); }
+    @JavascriptInterface public void roomClear() { ui(RoomNotes::clear); }
+    @JavascriptInterface public boolean quiet() { return RoomNotes.quiet(); }
+    @JavascriptInterface public void openFile(int id, String name, String type, String b64) { work(id, () -> { RoomNotes.open(name, type, Base64.decode(b64, 0)); return true; }); }
+    @JavascriptInterface public void mic(boolean on) { ui(() -> CallService.set(on)); }
+    @JavascriptInterface public void pushToken(int id) { work(id, Push::token); }
+    @JavascriptInterface public void pushForget() { new Thread(Push::forget).start(); }
 
     interface Job { Object run() throws Exception; }
     static void work(int id, Job j) {

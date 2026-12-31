@@ -3,14 +3,14 @@ name: Android
 on:
   push:
     paths: ['android/**', '!android/app/src/tv/**', '.github/workflows/android.yml']
-    branches-ignore: ['android-build']
+    branches-ignore: ['android-build', 'beta-build']
   workflow_dispatch:
 concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -19,13 +19,26 @@ jobs:
         working-directory: android
       - uses: actions/upload-artifact@v4
         with: { name: apks, path: 'android/app/build/outputs/apk/**/*.apk' }
+  # A beta's APKs go out at once; the publish job below replaces them, with the screenshots, when the tests are done.
+  early:
+    needs: build
+    if: github.ref_name == 'beta'
+    runs-on: ubuntu-22.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: out/apks }
+      - run: |
+          cd out && rm -rf apks/phone/debug && echo "$GITHUB_SHA" > commit.txt && git init -q -b beta-build && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" beta-build
   phone:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { include: [{ api: '31' }, { api: '35', only: 'notes,do not disturb' }] } # Android 15 changed Do Not Disturb and has a newer browser engine, so these two run there too. Newer Androids are tried by hand on a real phone: their emulators keep crashing
+      matrix: { include: [{ api: '31' }, { api: '35', only: 'notes,do not disturb,planner,swipes and Metro,rooms and push' }] } # Android 15 changed Do Not Disturb and has a newer browser engine, so these two run there too. Newer Androids are tried by hand on a real phone: their emulators keep crashing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,16 +63,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'shots-${{ matrix.api }}', path: shots }
-  # Puts the unsigned APKs and the screenshots on the throwaway branch "android-build", where they can be fetched for signing.
+  # Puts the unsigned APKs and the screenshots on a throwaway branch, "android-build" or "beta-build", where they can be fetched for signing.
   publish:
     needs: [build, phone]
-    if: always() && needs.build.result == 'success' && github.ref_name == 'android'
+    if: always() && needs.build.result == 'success' && (github.ref_name == 'android' || github.ref_name == 'beta')
     runs-on: ubuntu-24.04
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v4
         with: { path: out }
       - run: |
-          cd out && rm -rf apks/phone/debug && echo "$GITHUB_SHA" > commit.txt && git init -q -b android-build && git add -A
+          cd out && rm -rf apks/phone/debug && echo "$GITHUB_SHA" > commit.txt && git init -q -b ${{ github.ref_name }}-build && git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" android-build
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ${{ github.ref_name }}-build
